@@ -81,7 +81,7 @@ export default async function ContactPage() {
           >
             Send a message
           </h2>
-          <ContactForm to={profile.email} />
+          <ContactForm />
         </section>
         <div className="flex flex-col gap-8">
           <section

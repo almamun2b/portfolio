@@ -6,39 +6,34 @@ import { ActionForm } from "@/components/forms/action-form";
 import { TextField, TextareaField } from "@/components/forms/form-fields";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { submitContactAction } from "@/server/modules/messages/messages.actions";
-import { MailFallback } from "./mail-fallback";
 
 const BODY_MAX = 4000;
 
 /**
  * Stores the message through a Server Action (zod-validated, rate limited,
  * honeypot-checked) and shows a confirmation. It works without JS (the form
- * posts to the action). The email links underneath stay for anyone who would
- * rather write from their own mail app.
+ * posts to the action).
  */
-export function ContactForm({ to }: { to: string }) {
+export function ContactForm() {
   const [sent, setSent] = useState(false);
   const [length, setLength] = useState(0);
 
   if (sent) {
     return (
-      <div className="flex flex-col gap-6">
-        <div
-          role="status"
-          className="flex items-start gap-3 rounded-2xl border border-success/40 bg-success/10 p-5"
-        >
-          <CircleCheck
-            aria-hidden="true"
-            className="mt-0.5 size-5 shrink-0 text-success"
-          />
-          <div className="flex flex-col gap-1">
-            <p className="font-medium text-foreground">Message sent.</p>
-            <p className="text-sm text-muted-foreground">
-              Thanks for writing. I read every message and reply by email.
-            </p>
-          </div>
+      <div
+        role="status"
+        className="flex items-start gap-3 rounded-2xl border border-success/40 bg-success/10 p-5"
+      >
+        <CircleCheck
+          aria-hidden="true"
+          className="mt-0.5 size-5 shrink-0 text-success"
+        />
+        <div className="flex flex-col gap-1">
+          <p className="font-medium text-foreground">Message sent.</p>
+          <p className="text-sm text-muted-foreground">
+            Thanks for writing. I read every message and reply by email.
+          </p>
         </div>
-        <MailFallback to={to} />
       </div>
     );
   }
@@ -103,7 +98,6 @@ export function ContactForm({ to }: { to: string }) {
           <Send aria-hidden="true" /> Send message
         </SubmitButton>
       </div>
-      <MailFallback to={to} />
     </ActionForm>
   );
 }
