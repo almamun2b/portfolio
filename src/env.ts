@@ -8,7 +8,8 @@ import { PASSWORD_MIN } from "./lib/auth/password-params";
 // Nothing here is checked on import: DATABASE_URL is checked when the first
 // query runs (src/server/core/db.ts; the build needs it because pages are
 // prerendered from Postgres), and AUTH_SECRET when the admin area first needs
-// it. Tooling such as `prisma generate` runs without either.
+// it. DIRECT_URL is optional and used by Prisma CLI commands when configured.
+// Tooling such as `prisma generate` runs without either database URL.
 // .env.example ships empty values; treat "" as unset.
 const blankToUndefined = (value: unknown) => (value === "" ? undefined : value);
 
@@ -22,6 +23,7 @@ const flag = z.preprocess(blankToUndefined, z.stringbool().default(false));
 
 const schema = z.object({
   DATABASE_URL: z.string().trim().min(1).optional(),
+  DIRECT_URL: z.string().trim().min(1).optional(),
   // Signs and encrypts the session cookie. Optional at build time; the admin
   // area refuses to sign anyone in without it (src/server/auth.ts).
   AUTH_SECRET: z.preprocess(
@@ -74,6 +76,7 @@ const schema = z.object({
 
 const parsed = schema.safeParse({
   DATABASE_URL: process.env.DATABASE_URL,
+  DIRECT_URL: process.env.DIRECT_URL,
   AUTH_SECRET: process.env.AUTH_SECRET,
   AUTH_TRUST_HOST: process.env.AUTH_TRUST_HOST,
   // Inlined at build time for client bundles, so it must be read by name.
