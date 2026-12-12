@@ -6,5 +6,5 @@ import { ADMIN_COOKIE } from "./nav-config";
 // `rail:` and `collapsed:` variants in globals.css).
 export const SIDEBAR_ATTR = "data-admin-sidebar";
 
-/** Inline in the dashboard layout: copies the remembered cookie to <html>. */
+/** Runs in the root layout before hydration and copies the cookie to <html>. */
 export const SIDEBAR_INIT_SCRIPT = `try{if(document.cookie.split("; ").includes("${ADMIN_COOKIE}=collapsed"))document.documentElement.setAttribute("${SIDEBAR_ATTR}","collapsed")}catch(e){}`;

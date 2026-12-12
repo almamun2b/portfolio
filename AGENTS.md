@@ -72,7 +72,7 @@ Husky installs the hooks on `pnpm install` (`prepare` script):
 - `commit-msg` runs commitlint. Commit messages must follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `refactor:`, `chore:`, `docs:`, `ci:`, `build:`, `style:`, `test:`, `perf:`, `revert:`), optionally with a scope (`feat(auth): …`).
 - `pre-push` runs `pnpm typecheck`.
 
-Don't bypass hooks with `--no-verify`. CI (`.github/workflows/ci.yml`) runs the same checks plus `prisma validate`/`format --check`, `pnpm build`, a report-only `pnpm audit`, a migrations-vs-schema drift check against a Postgres service, and commitlint on every pushed or PR commit. Dependabot (`.github/dependabot.yml`) opens weekly update PRs.
+Don't bypass hooks with `--no-verify`. CI (`.github/workflows/ci.yml`) runs the same checks plus `prisma validate`/`format --check`, `pnpm build`, a report-only `pnpm audit`, and a migrations-vs-schema drift check against a Postgres service. Dependabot (`.github/dependabot.yml`) opens weekly update PRs.
 
 When pnpm prompts about an install script from a new dependency, add the package to `allowBuilds` in `pnpm-workspace.yaml` instead of disabling the check.
 

@@ -275,6 +275,15 @@ test.describe("signed in", () => {
       testInfo.project.name === "mobile",
       "the collapsible sidebar is desktop-only (lg and up)",
     );
+    const scriptWarnings: string[] = [];
+    page.on("console", (message) => {
+      if (
+        message.type() === "error" &&
+        message.text().includes("Encountered a script tag")
+      ) {
+        scriptWarnings.push(message.text());
+      }
+    });
     await signIn(page, EMAIL ?? "", PASSWORD ?? "");
     await expect(page).toHaveURL(/\/admin$/);
     const sidebar = page.locator("#admin-sidebar");
@@ -286,6 +295,7 @@ test.describe("signed in", () => {
       "collapsed",
     );
     await expect(sidebar).toHaveCSS("width", "72px");
+    expect(scriptWarnings).toEqual([]);
     await expect(
       page.getByRole("button", { name: "Expand sidebar" }),
     ).toHaveAttribute("aria-expanded", "false");
