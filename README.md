@@ -56,7 +56,6 @@ prisma/schema/        Prisma schema (multi-file)
 prisma/migrations/    SQL migrations (committed)
 prisma/seed.ts        Seed script
 prisma.config.ts      Prisma 7 config (schema path, datasource URL, seed command)
-prisma.compute.ts     Prisma Compute deploy config
 src/app/              Next.js App Router (globals.css holds the Tailwind v4 design tokens)
 src/components/       Shared components: ui/ primitives, forms/ (ActionForm, fields, submit button), admin/ (shell, nav registry)
 src/env.ts            Zod-validated environment (the only reader of process.env)
@@ -82,13 +81,7 @@ See [`.env.example`](.env.example). `DATABASE_URL` is required to build and run 
 
 **Vercel (production):** the live site deploys from `main` to `portfolio-mamun.vercel.app`. On Vercel the standalone output and its copy script are unused but harmless. If the site moves to a custom domain, set `NEXT_PUBLIC_SITE_URL` for the **build** (it's inlined), or canonicals, the sitemap, and JSON-LD keep pointing at the old host. Old URLs from the previous portfolio redirect through `next.config.ts`; after launch, submit `/sitemap.xml` in Search Console.
 
-**Prisma Compute (alternative):** put the production values (at least `DATABASE_URL` for the hosted database) in `.env.compute`, which is gitignored. `prisma.compute.ts` deploys with that file. Never put production values in `.env`: every local command (`pnpm dev`, `db:migrate`, `db:seed`) reads it. Then run:
-
-```bash
-pnpm dlx @prisma/cli@8.0.0-rc.20 app deploy
-```
-
-Or run the standalone build on any Node 22.22.1+ host.
+The standalone build can also run on any Node 22.22.1+ host.
 
 **Migrations** are not part of the deploy. Run `pnpm exec prisma migrate deploy` (and `pnpm db:seed` the first time) against the production database, from CI or a machine with dev dependencies installed (the `prisma` CLI is not in the standalone output), **before the build**, because the build reads it. The database must allow the `citext` extension.
 

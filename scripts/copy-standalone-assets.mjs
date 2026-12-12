@@ -1,6 +1,5 @@
 // `output: "standalone"` leaves out the static assets that server.js serves.
 // Copy them in so `pnpm start` (node .next/standalone/server.js) works.
-// Prisma Compute does the same copy on deploy; running both is harmless.
 import { cpSync, existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
