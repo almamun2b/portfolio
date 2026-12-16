@@ -24,11 +24,11 @@ export function formatMonth(value: string): string {
   return `${MONTHS[month - 1] ?? ""} ${String(year)}`.trim();
 }
 
-/** Whole years from a "YYYY-MM" start until now (floored). */
+/** Completed half-year increments from a "YYYY-MM" start until now. */
 export function yearsSince(start: string, now = new Date()): number {
   const { year, month } = parseMonth(start);
   const months = (now.getFullYear() - year) * 12 + (now.getMonth() + 1 - month);
-  return Math.max(0, Math.floor(months / 12));
+  return Math.max(0, Math.floor(months / 6) / 2);
 }
 
 /** "Mar 2022 – Feb 2026 · 4 yrs" style range with an inclusive duration. */

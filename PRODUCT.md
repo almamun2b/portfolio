@@ -15,7 +15,7 @@ Both carry equal weight. The primary action for both is to get in touch (email, 
 
 ## Product Purpose
 
-The personal portfolio of **Md Abdul Mamun**, a Full-Stack Software Engineer at Xubitar with 4+ years of experience. It presents who he is, what he builds, and the work that proves it, and turns a visit into a conversation.
+The personal portfolio of **Md Abdul Mamun**, a Full-Stack Software Engineer at Xubitar with 4.5+ years of experience. It presents who he is, what he builds, and the work that proves it, and turns a visit into a conversation.
 
 Success means a visitor understands his level and stack within the first viewport, finds a project close to what they need, and contacts him or takes the CV.
 

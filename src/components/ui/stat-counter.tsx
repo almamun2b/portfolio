@@ -32,10 +32,11 @@ export function StatCounter({
         if (!entry?.isIntersecting) return;
         observer.disconnect();
         const start = performance.now();
+        const step = Number.isInteger(value) ? 1 : 0.5;
         const tick = (now: number) => {
           const progress = Math.min(1, (now - start) / duration);
           const eased = 1 - (1 - progress) ** 4;
-          el.textContent = String(Math.round(value * eased));
+          el.textContent = String(Math.round((value * eased) / step) * step);
           if (progress < 1) frame = requestAnimationFrame(tick);
         };
         frame = requestAnimationFrame(tick);
