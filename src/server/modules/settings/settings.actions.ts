@@ -1,12 +1,26 @@
 "use server";
 
 import {
+  updateAssistantSchema,
   updateProfileSchema,
   updateSocialsSchema,
 } from "@/lib/schemas/settings";
 import { adminAction } from "@/server/core/action";
 import { settingsTags } from "./settings.constants";
-import { updateProfile, updateSocials } from "./settings.service";
+import {
+  updateAssistantEnabled,
+  updateProfile,
+  updateSocials,
+} from "./settings.service";
+
+export const updateAssistantAction = adminAction(
+  "settings.updateAssistant",
+  updateAssistantSchema,
+  async ({ assistantEnabled }) => {
+    await updateAssistantEnabled(assistantEnabled);
+  },
+  { tags: settingsTags.updateAssistant },
+);
 
 export const updateProfileAction = adminAction(
   "settings.updateProfile",

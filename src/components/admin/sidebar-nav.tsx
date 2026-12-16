@@ -80,7 +80,7 @@ function NavLink({
       aria-current={active ? "page" : undefined}
       onClick={onNavigate}
       className={cn(
-        "relative flex h-11 items-center gap-3 rounded-full px-3.5 text-sm font-medium transition-[background-color,color,box-shadow] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        "relative flex h-11 w-full items-center gap-3 rounded-full px-3.5 text-sm font-medium transition-[background-color,color,box-shadow] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         active
           ? "bg-muted text-foreground shadow-[inset_0_0_0_1.5px_var(--primary)]"
           : "text-muted-foreground hover:bg-muted hover:text-foreground",

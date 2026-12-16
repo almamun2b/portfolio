@@ -11,7 +11,11 @@ import {
 } from "@/content/services";
 import { yearsSince } from "@/lib/dates";
 import { CACHE_TAGS } from "@/server/core/cache";
-import { readProfile, readSocials } from "../settings/settings.model";
+import {
+  readAssistantEnabled,
+  readProfile,
+  readSocials,
+} from "../settings/settings.model";
 import {
   educationSchema,
   experienceSchema,
@@ -64,6 +68,13 @@ export async function getSocials(): Promise<Social[]> {
   cacheTag(CACHE_TAGS.SETTINGS);
   cacheLife("days");
   return readSocials();
+}
+
+export async function getAssistantEnabled(): Promise<boolean> {
+  "use cache";
+  cacheTag(CACHE_TAGS.SETTINGS);
+  cacheLife("days");
+  return readAssistantEnabled();
 }
 
 export function getEducation(): Promise<Education[]> {

@@ -120,6 +120,7 @@ describe("content mutation tags reach the public site", () => {
   it("settings changes refresh the public profile", () => {
     expect(settingsTags.updateProfile()).toContain(CACHE_TAGS.SETTINGS);
     expect(settingsTags.updateSocials()).toContain(CACHE_TAGS.SETTINGS);
+    expect(settingsTags.updateAssistant()).toContain(CACHE_TAGS.SETTINGS);
   });
 
   it("a visitor's message updates the inbox count but writes no audit row", () => {

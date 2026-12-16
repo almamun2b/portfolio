@@ -1,15 +1,32 @@
 import "server-only";
 import {
+  updateAssistantSchema,
   updateProfileSchema,
   updateSocialsSchema,
 } from "@/lib/schemas/settings";
 import { apiRoute } from "@/server/core/http/route";
 import { settingsTags } from "./settings.constants";
-import { getSettings, updateProfile, updateSocials } from "./settings.service";
+import {
+  getSettings,
+  updateAssistantEnabled,
+  updateProfile,
+  updateSocials,
+} from "./settings.service";
 
 export const getSettingsRoute = apiRoute(
   { name: "settings.get", auth: "admin" },
   () => getSettings(),
+);
+
+export const updateAssistantRoute = apiRoute(
+  {
+    name: "settings.updateAssistant",
+    auth: "admin",
+    body: updateAssistantSchema,
+    message: "Assistant visibility updated.",
+    tags: () => settingsTags.updateAssistant(),
+  },
+  ({ body }) => updateAssistantEnabled(body.assistantEnabled),
 );
 
 export const updateProfileRoute = apiRoute(

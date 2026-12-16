@@ -3,8 +3,13 @@ import { emailSchema } from "./common";
 import { checkbox, csvField, linesField, optionalText } from "./form-helpers";
 import { monthSchema, socialSchema, techIdSchema } from "./content";
 
-export const SETTING_KEYS = ["profile", "socials"] as const;
+export const SETTING_KEYS = ["profile", "socials", "assistant"] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
+
+export const assistantEnabledSchema = z.boolean().default(false);
+export const updateAssistantSchema = z.object({
+  assistantEnabled: checkbox,
+});
 
 const text = (max: number) => z.string().trim().min(1, "Required.").max(max);
 

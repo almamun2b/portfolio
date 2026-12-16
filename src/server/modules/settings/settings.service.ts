@@ -1,5 +1,6 @@
 import type { Profile, Social } from "@/lib/schemas/content";
 import {
+  assistantEnabledSchema,
   profileFormSchema,
   updateSocialsSchema,
   type ProfileFormInput,
@@ -13,6 +14,7 @@ import type { z } from "zod";
 import "server-only";
 import {
   readProfile,
+  readAssistantEnabled,
   readSocials,
   toProfile,
   toSocials,
@@ -21,6 +23,7 @@ import {
 export interface SettingsDTO {
   profile: Profile;
   socials: Social[];
+  assistantEnabled: boolean;
 }
 
 /** The stored documents, raw (`{years}` unexpanded), for the settings editor. */
@@ -33,8 +36,12 @@ async function getSettingsCached(): Promise<SettingsDTO> {
   "use cache";
   cacheTag(CACHE_TAGS.SETTINGS);
   cacheLife("admin");
-  const [profile, socials] = await Promise.all([readProfile(), readSocials()]);
-  return { profile, socials };
+  const [profile, socials, assistantEnabled] = await Promise.all([
+    readProfile(),
+    readSocials(),
+    readAssistantEnabled(),
+  ]);
+  return { profile, socials, assistantEnabled };
 }
 
 export async function updateProfile(input: ProfileFormInput): Promise<Profile> {
@@ -81,4 +88,26 @@ export async function updateSocials(
     );
   });
   return socials;
+}
+
+export async function updateAssistantEnabled(input: boolean): Promise<boolean> {
+  const actor = await assertAdmin();
+  const assistantEnabled = assistantEnabledSchema.parse(input);
+  await db.$transaction(async (tx) => {
+    await tx.siteSetting.upsert({
+      where: { key: "assistant" },
+      create: { key: "assistant", value: assistantEnabled },
+      update: { value: assistantEnabled },
+    });
+    await writeAudit(
+      {
+        actorId: actor.id,
+        action: "settings.update",
+        targetType: "settings",
+        targetId: "assistant",
+      },
+      tx,
+    );
+  });
+  return assistantEnabled;
 }

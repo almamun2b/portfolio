@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
   await requireAdmin();
-  const { profile, socials } = await getSettings();
+  const { profile, socials, assistantEnabled } = await getSettings();
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -21,6 +21,7 @@ export default async function SettingsPage() {
       <SettingsTabs
         profile={toProfileForm(profile)}
         socials={Object.fromEntries(socials.map((s) => [s.id, s.href]))}
+        assistantEnabled={assistantEnabled}
         techOptions={TECH_IDS.map((id) => ({
           value: id,
           label: getTech(id).label,

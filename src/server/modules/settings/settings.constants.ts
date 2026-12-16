@@ -7,4 +7,5 @@ const changed = () => [CACHE_TAGS.SETTINGS, CACHE_TAGS.AUDIT];
 export const settingsTags = {
   updateProfile: changed,
   updateSocials: changed,
+  updateAssistant: changed,
 } satisfies MutationTags;

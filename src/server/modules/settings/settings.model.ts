@@ -7,6 +7,7 @@ import {
   type Social,
 } from "@/lib/schemas/content";
 import {
+  assistantEnabledSchema,
   socialsStoredSchema,
   type ProfileFormInput,
   type profileFormSchema,
@@ -29,6 +30,11 @@ export async function readSocials(): Promise<Social[]> {
   const row = await db.siteSetting.findUnique({ where: { key: "socials" } });
   if (!row) return socialsStoredSchema.parse(defaultSocials);
   return socialsStoredSchema.parse(row.value);
+}
+
+export async function readAssistantEnabled(): Promise<boolean> {
+  const row = await db.siteSetting.findUnique({ where: { key: "assistant" } });
+  return assistantEnabledSchema.parse(row?.value);
 }
 
 type ProfileForm = z.output<typeof profileFormSchema>;
