@@ -5,7 +5,7 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 10
-    # Conventional Commit titles, so the commitlint CI job accepts them.
+    # Keep generated commit titles in Conventional Commit format.
     commit-message:
       prefix: build
       include: scope

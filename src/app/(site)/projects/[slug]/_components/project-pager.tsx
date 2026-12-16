@@ -2,7 +2,7 @@ import { cn } from "cn";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import type { Project } from "@/lib/schemas/content";
-import { projectHref } from "@/lib/site";
+import { projectHref } from "@/lib/routes";
 
 export function ProjectPager({
   previous,

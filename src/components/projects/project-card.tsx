@@ -5,7 +5,7 @@ import { TechIcon } from "@/components/icons/tech-icon";
 import { Badge } from "@/components/ui/badge";
 import { CONTEXT_LABELS } from "@/lib/content-labels";
 import type { Project } from "@/lib/schemas/content";
-import { projectHref } from "@/lib/site";
+import { projectHref } from "@/lib/routes";
 import { getTech } from "@/lib/tech";
 import { ProjectCover } from "./project-cover";
 

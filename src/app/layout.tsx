@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import Script from "next/script";
+import { SIDEBAR_INIT_SCRIPT } from "@/components/admin/sidebar-init";
 import { motionInitScript } from "@/components/layout/motion-toggle";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { brand } from "@/lib/brand-colors";
@@ -10,7 +12,7 @@ import {
   getExperience,
   getProfile,
   getSocials,
-} from "@/server/dal/profile";
+} from "@/server/modules/content/profile.service";
 import "./globals.css";
 
 const inter = Inter({
@@ -32,11 +34,6 @@ const jetbrainsMono = JetBrains_Mono({
   variable: "--font-jetbrains-mono",
   preload: false,
 });
-
-// Durations ("3 mo"), the years-of-experience figures, and the footer's ©
-// year are computed when a page renders. Every page is static, so re-render
-// daily (ISR) rather than freezing them at deploy time.
-export const revalidate = 86400;
 
 export async function generateMetadata(): Promise<Metadata> {
   const { years } = await getCareerStats();
@@ -96,7 +93,12 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`dark ${fonts}`} suppressHydrationWarning>
       <body>
-        <script dangerouslySetInnerHTML={{ __html: motionInitScript }} />
+        <Script id="motion-init" strategy="beforeInteractive">
+          {motionInitScript}
+        </Script>
+        <Script id="sidebar-init" strategy="beforeInteractive">
+          {SIDEBAR_INIT_SCRIPT}
+        </Script>
         <ThemeProvider>{children}</ThemeProvider>
         <script
           type="application/ld+json"

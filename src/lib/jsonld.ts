@@ -1,6 +1,7 @@
 import portrait from "@/assets/portrait-square.jpg";
 import type { Experience, Profile, Project, Social } from "./schemas/content";
-import { absoluteUrl, projectHref, site } from "./site";
+import { absoluteUrl, site } from "./site";
+import { projectHref } from "./routes";
 import { getTech } from "./tech";
 
 type JsonLd = Record<string, unknown>;
@@ -103,5 +104,27 @@ export function projectJsonLd(project: Project): JsonLd {
     keywords: project.stack.join(", "),
     ...(shot ? { image: absoluteUrl(shot.src) } : {}),
     ...(project.links.live ? { sameAs: project.links.live } : {}),
+  };
+}
+
+export function blogPostingJsonLd(post: {
+  slug: string;
+  title: string;
+  excerpt: string;
+  coverUrl: string | null;
+  publishedAt: string | null;
+  updatedAt: string;
+}): JsonLd {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: post.title,
+    description: post.excerpt,
+    url: absoluteUrl(`/blog/${post.slug}`),
+    datePublished: post.publishedAt ?? post.updatedAt,
+    dateModified: post.updatedAt,
+    author: { "@id": absoluteUrl("/#person") },
+    mainEntityOfPage: absoluteUrl(`/blog/${post.slug}`),
+    ...(post.coverUrl ? { image: absoluteUrl(post.coverUrl) } : {}),
   };
 }
