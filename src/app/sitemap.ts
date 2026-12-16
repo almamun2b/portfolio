@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
-import { absoluteUrl, projectHref } from "@/lib/site";
+import { absoluteUrl } from "@/lib/site";
+import { projectHref } from "@/lib/routes";
 import { getSiteLastModified } from "@/server/modules/content/clock.service";
 import { getPostSlugs } from "@/server/modules/content/posts.service";
 import { getProjectSlugs } from "@/server/modules/content/projects.service";

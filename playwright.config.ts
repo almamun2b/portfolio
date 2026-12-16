@@ -1,11 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 import { env } from "./src/env-node";
 
-// Smoke tests against a production build. CI runs `pnpm build` first; locally
-// either do the same, or point BASE_URL at a running server
-// (BASE_URL=http://localhost:3000 pnpm test:e2e).
+// Use E2E_BASE_URL for an existing server; otherwise Playwright starts standalone.
 const port = 3100;
-const external = env.BASE_URL;
+const external = env.E2E_BASE_URL;
 
 export default defineConfig({
   testDir: "tests/e2e",

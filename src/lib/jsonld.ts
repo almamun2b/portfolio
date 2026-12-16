@@ -1,6 +1,7 @@
 import portrait from "@/assets/portrait-square.jpg";
 import type { Experience, Profile, Project, Social } from "./schemas/content";
-import { absoluteUrl, projectHref, site } from "./site";
+import { absoluteUrl, site } from "./site";
+import { projectHref } from "./routes";
 import { getTech } from "./tech";
 
 type JsonLd = Record<string, unknown>;

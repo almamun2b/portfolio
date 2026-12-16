@@ -111,7 +111,7 @@ const nextConfig: NextConfig = {
       })),
     ];
   },
-  allowedDevOrigins: [new URL(env.NEXT_PUBLIC_SITE_URL).hostname],
+  allowedDevOrigins: [new URL(env.SITE_URL).hostname],
 };
 
 export default nextConfig;

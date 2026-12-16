@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ButtonLink } from "@/components/ui/button-link";
 import { PageHeader } from "@/components/ui/page-header";
-import { projectHref } from "@/lib/site";
+import { projectHref } from "@/lib/routes";
 import { TECH_IDS } from "@/lib/tech-ids";
 import { getTech } from "@/lib/tech";
 import { requireAdmin } from "@/server/modules/auth/auth.guard";

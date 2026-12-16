@@ -28,26 +28,26 @@ pnpm dev                    # http://localhost:3000
 `/admin` is a private, noindex console for managing the site: Auth.js sign-in (email and password, one **Admin** role), user management (add, edit, disable, delete, set or change password), an audit log, and the CMS: Projects, Blogs (with a rich-text editor), Categories, Messages (the contact-form inbox), and Settings (profile and social links). Professions is still a "Coming soon" page.
 
 1. Set `DATABASE_URL`, `AUTH_SECRET`, and (optionally) `SEED_ADMIN_EMAIL` / `SEED_ADMIN_NAME` / `SEED_ADMIN_PASSWORD` in `.env`.
-2. `pnpm db:migrate && pnpm db:seed` creates the default admin once and fills the database with the site content from `src/content` (categories, projects with their screenshots, profile and social links). The content seed only creates what is missing, so it never overwrites edits made in the admin; `SEED_ADMIN_PASSWORD` (minimum 8 characters) is required for that first seed. Re-running the seed never changes an existing admin (`SEED_ADMIN_RESET=true` resets the password, which again requires `SEED_ADMIN_PASSWORD`).
+2. `pnpm db:migrate && pnpm db:seed` creates the default admin once and fills the database with the site content from `src/content` (categories, projects with their screenshots, profile and social links). The content seed only creates what is missing, so it never overwrites edits made in the admin; `SEED_ADMIN_PASSWORD` (minimum 6 characters) is required for that first seed. Re-running the seed never changes an existing admin (`SEED_ADMIN_RESET=true` resets the password, which again requires `SEED_ADMIN_PASSWORD`).
 3. Sign in at `/admin/sign-in` and change the password from **Account**.
 
 Sessions end after 12 hours, or after 60 minutes without activity, and can be revoked from the Account and user pages. Sign-in is rate limited. In production set `AUTH_SECRET`, `DATABASE_URL`, and `AUTH_TRUST_HOST=true` behind a proxy such as Vercel. `DIRECT_URL` is optional and is used by Prisma CLI commands for direct, non-pooled database connections. The public site needs `DATABASE_URL` at build time (see Deployment), because its pages are prerendered from the database. How the module is built, and how to add the next one: [ARCHITECTURE.md §4 and §14](ARCHITECTURE.md#14-admin-modules).
 
 ## Scripts
 
-| Script                         | What it does                                                                                                                                                                                                            |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm dev`                     | Dev server (Turbopack)                                                                                                                                                                                                  |
-| `pnpm build` / `pnpm start`    | Generate the Prisma client, then a standalone production build (static assets copied in) / run `.next/standalone/server.js`                                                                                             |
-| `pnpm typecheck`               | Generate route types (`next typegen`), then `tsc --noEmit`                                                                                                                                                              |
-| `pnpm lint` / `lint:fix`       | ESLint (Next.js + typescript-eslint strict, type-aware)                                                                                                                                                                 |
-| `pnpm format` / `format:check` | Format with Prettier / check formatting (CI)                                                                                                                                                                            |
-| `pnpm test`                    | Vitest unit and content tests (`tests/unit`)                                                                                                                                                                            |
-| `pnpm test:e2e`                | Playwright + axe tests (`tests/e2e`) against the standalone build; run `pnpm build` first, or set `BASE_URL`. The admin specs also need `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD` (a seeded admin) and skip without them |
-| `pnpm db:generate`             | Generate the Prisma client (`pnpm install` does it; rerun after every schema change, then restart the editor's TS and ESLint servers)                                                                                   |
-| `pnpm db:migrate`              | Create and apply a migration in development                                                                                                                                                                             |
-| `pnpm db:push`                 | Push the schema without a migration (prototyping only)                                                                                                                                                                  |
-| `pnpm db:seed`                 | Run `prisma/seed.ts` (creates the default admin)                                                                                                                                                                        |
+| Script                         | What it does                                                                                                                          |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                     | Dev server (Turbopack)                                                                                                                |
+| `pnpm build` / `pnpm start`    | Generate the Prisma client, then a standalone production build (static assets copied in) / run `.next/standalone/server.js`           |
+| `pnpm typecheck`               | Generate route types (`next typegen`), then `tsc --noEmit`                                                                            |
+| `pnpm lint` / `lint:fix`       | ESLint (Next.js + typescript-eslint strict, type-aware)                                                                               |
+| `pnpm format` / `format:check` | Format with Prettier / check formatting (CI)                                                                                          |
+| `pnpm test`                    | Vitest unit and content tests (`tests/unit`)                                                                                          |
+| `pnpm test:e2e`                | Playwright + axe tests; build first or use `E2E_BASE_URL`. Admin tests need both `E2E_ADMIN_*` vars and skip if unset                 |
+| `pnpm db:generate`             | Generate the Prisma client (`pnpm install` does it; rerun after every schema change, then restart the editor's TS and ESLint servers) |
+| `pnpm db:migrate`              | Create and apply a migration in development                                                                                           |
+| `pnpm db:push`                 | Push the schema without a migration (prototyping only)                                                                                |
+| `pnpm db:seed`                 | Run `prisma/seed.ts` (creates the default admin)                                                                                      |
 
 ## Project layout
 
@@ -71,7 +71,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the full target structure, layering r
 
 ## Environment variables
 
-See [`.env.example`](.env.example). `DATABASE_URL` is required to build and run the site (the pages are prerendered from the database); `AUTH_SECRET` is required for `/admin`. The full list of variables is in [ARCHITECTURE.md §13](ARCHITECTURE.md#13-environments-and-deployment).
+See [`.env.example`](.env.example). `DATABASE_URL` is required to build and run the site because public pages are prerendered from Postgres. `AUTH_SECRET` is required for `/admin`; in production, also set `SITE_URL` to the canonical HTTPS origin and `AUTH_TRUST_HOST=true` behind a trusted proxy. `DIRECT_URL` is optional and defaults to `DATABASE_URL` for Prisma CLI commands. Seed credentials are needed only when creating or resetting the first admin, and E2E/capture variables are optional tooling settings. Let Next.js manage `NODE_ENV`; do not set it in `.env`. The full list is in [ARCHITECTURE.md §13](ARCHITECTURE.md#13-environments-and-deployment).
 
 ## Deployment
 
@@ -79,7 +79,7 @@ See [`.env.example`](.env.example). `DATABASE_URL` is required to build and run 
 
 `pnpm build` runs `prisma generate` first, because `src/generated/` is gitignored. The public pages are prerendered at build time from Postgres, so the build needs `DATABASE_URL` pointing at a database that has been migrated and seeded; `DATABASE_URL` is also used by the running app. Set `DIRECT_URL` to the provider's direct, non-pooled connection for `prisma migrate deploy`; if the provider gives only one connection string, use it for both. Run `pnpm exec prisma migrate deploy && pnpm db:seed` before the build. `AUTH_SECRET` is only needed at runtime for `/admin`. After deploy, an admin save refreshes the affected pages through cache tags, with no rebuild.
 
-**Vercel (production):** the live site deploys from `main` to `portfolio-mamun.vercel.app`. Set `DATABASE_URL` and `DIRECT_URL` in the Vercel project's environment variables: use the pooled URL for `DATABASE_URL` and the direct URL for `DIRECT_URL`. Both must point to the same migrated, seeded database, and `DATABASE_URL` must be available to the build because Vercel prerenders public pages. On Vercel the standalone output and its copy script are unused but harmless. If the site moves to a custom domain, set `NEXT_PUBLIC_SITE_URL` for the **build** (it's inlined), or canonicals, the sitemap, and JSON-LD keep pointing at the old host. Old URLs from the previous portfolio redirect through `next.config.ts`; after launch, submit `/sitemap.xml` in Search Console.
+**Vercel (production):** the live site deploys from `main` to `portfolio-mamun.vercel.app`. Set `DATABASE_URL`, `DIRECT_URL`, and `SITE_URL` in the Vercel project's environment variables: use the pooled URL for `DATABASE_URL` and the direct URL for `DIRECT_URL`. Both database URLs must point to the same migrated, seeded database, and `DATABASE_URL` must be available to the build because Vercel prerenders public pages. `SITE_URL` sets the canonical origin and secure auth-cookie behavior; if the site moves to a custom domain, update it accordingly. On Vercel the standalone output and its copy script are unused but harmless. Old URLs from the previous portfolio redirect through `next.config.ts`; after launch, submit `/sitemap.xml` in Search Console.
 
 The standalone build can also run on any Node 22.22.1+ host.
 

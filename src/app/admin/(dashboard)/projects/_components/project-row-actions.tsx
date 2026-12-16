@@ -7,7 +7,7 @@ import { useConfirmAction } from "@/components/forms/use-confirm-action";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dropdown, DropdownItem, DropdownLink } from "@/components/ui/dropdown";
 import type { ProjectAdminDTO } from "@/lib/dto";
-import { projectHref } from "@/lib/site";
+import { projectHref } from "@/lib/routes";
 import { deleteProjectAction } from "@/server/modules/projects/projects.actions";
 
 export function ProjectRowActions({ project }: { project: ProjectAdminDTO }) {

@@ -12,12 +12,16 @@ import {
 const GOOD = "Sup3r-secret-pass";
 
 describe("passwordSchema", () => {
+  it("accepts exactly six characters when complexity requirements are met", () => {
+    expect(passwordSchema.safeParse("Aa1b2c").success).toBe(true);
+  });
+
   it("accepts a long mixed-case password with a number", () => {
     expect(passwordSchema.safeParse(GOOD).success).toBe(true);
   });
 
   it.each([
-    ["too short", "Ab1"],
+    ["too short", "Aa1b2"],
     ["no number", "Supersecretpassword"],
     ["no upper case", "supersecret-pass-1"],
     ["no lower case", "SUPERSECRET-PASS-1"],

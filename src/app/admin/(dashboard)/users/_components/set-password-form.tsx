@@ -29,7 +29,7 @@ export function SetPasswordForm({
         name="password"
         label="New password"
         autoComplete="new-password"
-        hint="At least 8 characters, with upper and lower case letters and a number."
+        hint="At least 6 characters, with upper and lower case letters and a number."
         required
       />
       <PasswordField

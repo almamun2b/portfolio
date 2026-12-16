@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { Container } from "@/components/layout/container";
 import { breadcrumbJsonLd, projectJsonLd, serializeJsonLd } from "@/lib/jsonld";
 import { pageMetadata } from "@/lib/metadata";
-import { projectHref } from "@/lib/site";
+import { projectHref } from "@/lib/routes";
 import { getProjectCategories } from "@/server/modules/content/categories.service";
 import {
   getAdjacentProjects,

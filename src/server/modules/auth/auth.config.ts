@@ -24,7 +24,7 @@ import {
 // with the __Secure- prefix over https.
 
 // Over https (every deployment) the cookie is Secure and __Secure- prefixed.
-const secureCookies = env.NEXT_PUBLIC_SITE_URL.startsWith("https://");
+const secureCookies = env.SITE_URL.startsWith("https://");
 
 /** The fields we put in the JWT (Auth.js types its token as an open record). */
 interface AppToken {

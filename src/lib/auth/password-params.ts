@@ -7,5 +7,5 @@ export const ARGON2_PARAMS = {
   parallelism: 1,
 } as const;
 
-export const PASSWORD_MIN = 8;
+export const PASSWORD_MIN = 6;
 export const PASSWORD_MAX = 128;
