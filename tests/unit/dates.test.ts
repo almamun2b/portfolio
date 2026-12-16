@@ -9,10 +9,15 @@ describe("formatMonth", () => {
 });
 
 describe("yearsSince", () => {
-  it("floors whole years", () => {
-    const now = new Date(2026, 9, 21); // Oct 2026
-    expect(yearsSince("2022-03", now)).toBe(4);
-    expect(yearsSince("2022-11", now)).toBe(3);
+  it("floors experience to completed half-year increments", () => {
+    const now = new Date(2026, 11, 17); // Dec 2026
+    expect(yearsSince("2022-03", now)).toBe(4.5);
+    expect(yearsSince("2022-11", now)).toBe(4);
+  });
+
+  it("advances at six-month boundaries without rounding up early", () => {
+    expect(yearsSince("2022-03", new Date(2026, 7, 1))).toBe(4);
+    expect(yearsSince("2022-03", new Date(2026, 8, 1))).toBe(4.5);
   });
 
   it("never goes negative", () => {
