@@ -286,7 +286,7 @@ The site must be operable by AI agents and assistive tech alike. Most of this fo
 | Env var                                                                          | Scope       | Purpose                                                                                                    |
 | -------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------- |
 | `DATABASE_URL`                                                                   | server      | App and prerender connection string (use a pooled URL on Vercel/serverless)                                |
-| `DIRECT_URL`                                                                     | Prisma CLI  | Optional direct, non-pooled connection for migrations; falls back to `DATABASE_URL`                        |
+| `DIRECT_URL`                                                                     | CLI + seed  | Optional direct, non-pooled connection for migrations and seeding; falls back to `DATABASE_URL`            |
 | `AUTH_SECRET`                                                                    | server      | JWT encryption and cookie signing (≥ 32 random bytes: `openssl rand -base64 48`); needed for `/admin` only |
 | `AUTH_TRUST_HOST`                                                                | server      | `true` when running behind a reverse proxy                                                                 |
 | `SEED_ADMIN_EMAIL`, `SEED_ADMIN_NAME`, `SEED_ADMIN_PASSWORD`, `SEED_ADMIN_RESET` | seed script | Default admin for `pnpm db:seed` (read by `prisma/seed.ts`, not `src/env.ts`)                              |

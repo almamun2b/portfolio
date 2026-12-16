@@ -1,17 +1,23 @@
 import { hash } from "@node-rs/argon2";
 import { PrismaPg } from "@prisma/adapter-pg";
+// import { setDefaultResultOrder } from "node:dns";
+// import { setDefaultAutoSelectFamily } from "node:net";
 import { env } from "../src/env-node";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { ARGON2_PARAMS } from "../src/lib/auth/password-params";
 import { seedContent } from "./seed-content";
 
+// Prefer reachable IPv4 addresses when Node's dual-stack connection racing fails.
+// setDefaultResultOrder("ipv4first");
+// setDefaultAutoSelectFamily(false);
+
 // The seed runs under tsx, outside Next.js, so it builds its own client. It
 // must not import src/server/*: `server-only` throws outside React Server
 // Components. It may import isomorphic src/lib/* files and src/env-node.ts,
 // which loads .env and validates every variable (src/env.ts).
-const databaseUrl = env.DATABASE_URL;
+const databaseUrl = env.DIRECT_URL ?? env.DATABASE_URL;
 if (!databaseUrl) {
-  throw new Error("DATABASE_URL is required");
+  throw new Error("DIRECT_URL or DATABASE_URL is required");
 }
 
 const prisma = new PrismaClient({
