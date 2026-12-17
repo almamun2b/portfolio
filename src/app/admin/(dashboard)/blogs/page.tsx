@@ -10,6 +10,7 @@ import { postListParamsSchema } from "@/lib/schemas/posts";
 import { first, firstOf, withParams } from "@/lib/url-state";
 import { requireAdmin } from "@/server/modules/auth/auth.guard";
 import { listPosts } from "@/server/modules/posts/posts.service";
+import { listAllBlogCategories } from "@/server/modules/blog-categories/blog-categories.service";
 import { PostsTable } from "./_components/posts-table";
 
 export const metadata: Metadata = { title: "Blogs" };
@@ -25,11 +26,15 @@ export default async function BlogsPage({
       "limit",
       "searchTerm",
       "status",
+      "categoryId",
       "sortBy",
       "sortOrder",
     ]),
   );
-  const data = await listPosts(params);
+  const [data, categories] = await Promise.all([
+    listPosts(params),
+    listAllBlogCategories(),
+  ]);
   if (data.meta.total > 0 && params.page > data.meta.totalPage) {
     redirect(
       withParams("/admin/blogs", query, { page: data.meta.totalPage }) as Route,
@@ -55,6 +60,7 @@ export default async function BlogsPage({
           defaultValue={params.searchTerm}
           preserve={{
             status: params.status,
+            categoryId: params.categoryId,
             sortBy: first(query.sortBy),
             sortOrder: first(query.sortOrder),
             limit: first(query.limit),
@@ -69,6 +75,13 @@ export default async function BlogsPage({
             { value: "PUBLISHED", label: "Published" },
             { value: "DRAFT", label: "Draft" },
           ]}
+        />
+        <FilterSelect
+          param="categoryId"
+          label="Filter by blog category"
+          value={params.categoryId}
+          allLabel="All blog categories"
+          options={categories.map((c) => ({ value: c.id, label: c.name }))}
         />
       </div>
       <ListBody>

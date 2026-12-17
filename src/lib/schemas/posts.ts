@@ -19,6 +19,7 @@ export const POST_SORT_KEYS = [
 export const postListParamsSchema = z.object({
   ...listBase,
   status: publishStatus.optional().catch(undefined),
+  categoryId: idSchema.optional().catch(undefined),
   sortBy: sortByParam(POST_SORT_KEYS, "updatedAt"),
   sortOrder,
 });

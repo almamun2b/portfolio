@@ -1,11 +1,11 @@
-// CMS content: categories shared by projects and blog posts, the projects
-// themselves, and blog posts. Public pages read only PUBLISHED rows.
+// CMS content: categories, projects, and blog posts. Public pages read only PUBLISHED rows.
 enum PublishStatus {
   DRAFT
   PUBLISHED
 }
 
-model Category {
+// Project categories - only for projects (tech stack, domain focus)
+model ProjectCategory {
   id          String   @id @default(cuid())
   slug        String   @unique
   name        String
@@ -15,7 +15,21 @@ model Category {
   updatedAt   DateTime @updatedAt
 
   projects Project[]
-  posts    Post[]
+
+  @@index([sortOrder])
+}
+
+// Blog categories - only for blog posts (topics, themes)
+model BlogCategory {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  description String?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  posts Post[]
 
   @@index([sortOrder])
 }
@@ -50,7 +64,7 @@ model Project {
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 
-  categories Category[]
+  projectCategories ProjectCategory[]
 
   @@index([status, sortOrder])
   @@index([featured])
@@ -76,7 +90,7 @@ model Post {
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
-  categories Category[]
+  blogCategories BlogCategory[]
 
   @@index([status, publishedAt])
   @@index([authorId])

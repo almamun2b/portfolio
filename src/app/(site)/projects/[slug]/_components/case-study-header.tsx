@@ -1,3 +1,4 @@
+import type { Route } from "next";
 import { ArrowUpRight, ChevronRight, Code, Server } from "lucide-react";
 import Link from "next/link";
 import { Container } from "@/components/layout/container";
@@ -52,9 +53,15 @@ export function CaseStudyHeader({
             {CONTRIBUTION_LABELS[project.contribution]}
           </Badge>
           {project.categories.map((category) => (
-            <Badge key={category} variant="outline" size="md">
-              {names.get(category) ?? category}
-            </Badge>
+            <Link
+              key={category}
+              href={`/projects?category=${category}` as Route}
+              className="inline-flex rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <Badge variant="outline" size="md">
+                {names.get(category) ?? category}
+              </Badge>
+            </Link>
           ))}
         </div>
 

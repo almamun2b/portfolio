@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
-import { CategoryForm } from "./category-form";
+import { ProjectCategoryForm } from "./project-category-form";
 
-export function AddCategoryButton() {
+export function AddProjectCategoryButton() {
   const [open, setOpen] = useState(false);
   const router = useRouter();
   return (
@@ -17,16 +17,16 @@ export function AddCategoryButton() {
           setOpen(true);
         }}
       >
-        <Plus aria-hidden="true" /> Add category
+        <Plus aria-hidden="true" /> Add project category
       </Button>
       <Drawer
         open={open}
         onOpenChange={setOpen}
-        title="Add category"
-        description="Projects and blog posts can use it as soon as it exists."
+        title="Add project category"
+        description="Projects can use it as soon as it exists."
       >
         {open ? (
-          <CategoryForm
+          <ProjectCategoryForm
             onDone={() => {
               setOpen(false);
               router.refresh();

@@ -1,8 +1,16 @@
+import { Suspense } from "react";
+import { PostCard } from "@/components/blog/post-card";
 import { Container } from "@/components/layout/container";
 import { PageHero } from "@/components/layout/page-hero";
-import { PostCard } from "@/components/blog/post-card";
+import {
+  CategoryFilter,
+  CategoryFilterNav,
+} from "@/components/ui/category-filter";
 import { pageMetadata } from "@/lib/metadata";
+import { getBlogCategories } from "@/server/modules/content/categories.service";
 import { getPosts } from "@/server/modules/content/posts.service";
+
+const LIST_ID = "blog-list";
 
 export const metadata = pageMetadata({
   title: "Blog",
@@ -12,7 +20,26 @@ export const metadata = pageMetadata({
 });
 
 export default async function BlogPage() {
-  const posts = await getPosts();
+  const [posts, categories] = await Promise.all([
+    getPosts(),
+    getBlogCategories(),
+  ]);
+  const counts: Record<string, number> = { all: posts.length };
+  for (const post of posts) {
+    for (const category of post.categories) {
+      counts[category.slug] = (counts[category.slug] ?? 0) + 1;
+    }
+  }
+  const filterBase = {
+    listId: LIST_ID,
+    basePath: "/blog",
+    param: "category",
+    navLabel: "Filter posts by category",
+    allLabel: "All",
+    noun: { singular: "post", plural: "posts" },
+    counts,
+    categories,
+  };
   return (
     <>
       <PageHero
@@ -27,13 +54,29 @@ export default async function BlogPage() {
             No posts yet. Check back soon.
           </p>
         ) : (
-          <ul className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-            {posts.map((post) => (
-              <li key={post.slug}>
-                <PostCard post={post} className="h-full" />
-              </li>
-            ))}
-          </ul>
+          <div className="flex flex-col gap-8">
+            {categories.length > 0 ? (
+              <Suspense
+                fallback={<CategoryFilterNav {...filterBase} active="all" />}
+              >
+                <CategoryFilter {...filterBase} />
+              </Suspense>
+            ) : null}
+            <ul
+              id={LIST_ID}
+              data-filter="all"
+              className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3"
+            >
+              {posts.map((post) => (
+                <li
+                  key={post.slug}
+                  data-categories={post.categories.map((c) => c.slug).join(" ")}
+                >
+                  <PostCard post={post} className="h-full" />
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </Container>
     </>

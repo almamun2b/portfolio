@@ -7,13 +7,17 @@ import { useConfirmAction } from "@/components/forms/use-confirm-action";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Drawer } from "@/components/ui/drawer";
 import { Dropdown, DropdownItem } from "@/components/ui/dropdown";
-import type { CategoryDTO } from "@/lib/dto";
-import { deleteCategoryAction } from "@/server/modules/categories/categories.actions";
-import { CategoryForm } from "./category-form";
+import type { ProjectCategoryDTO } from "@/lib/dto";
+import { deleteProjectCategoryAction } from "@/server/modules/project-categories/project-categories.actions";
+import { ProjectCategoryForm } from "./project-category-form";
 
 type Panel = "edit" | "delete" | null;
 
-export function CategoryRowActions({ category }: { category: CategoryDTO }) {
+export function ProjectCategoryRowActions({
+  category,
+}: {
+  category: ProjectCategoryDTO;
+}) {
   const [panel, setPanel] = useState<Panel>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const router = useRouter();
@@ -26,8 +30,8 @@ export function CategoryRowActions({ category }: { category: CategoryDTO }) {
     router.refresh();
   };
   const remove = useConfirmAction({
-    run: () => deleteCategoryAction(null, { id: category.id }),
-    successMessage: "Category deleted.",
+    run: () => deleteProjectCategoryAction(null, { id: category.id }),
+    successMessage: "Project category deleted.",
     onDone: done,
   });
 
@@ -50,7 +54,7 @@ export function CategoryRowActions({ category }: { category: CategoryDTO }) {
           icon={<Trash2 aria-hidden="true" />}
           disabledReason={
             category.projectCount > 0
-              ? "Move its projects to another category first."
+              ? "Move its projects to another project category first."
               : undefined
           }
           onSelect={() => {
@@ -66,11 +70,15 @@ export function CategoryRowActions({ category }: { category: CategoryDTO }) {
         onOpenChange={(open) => {
           if (!open) close();
         }}
-        title="Edit category"
+        title="Edit project category"
         description={category.slug}
       >
         {panel === "edit" ? (
-          <CategoryForm category={category} onDone={done} onCancel={close} />
+          <ProjectCategoryForm
+            category={category}
+            onDone={done}
+            onCancel={close}
+          />
         ) : null}
       </Drawer>
       <ConfirmDialog
@@ -82,8 +90,8 @@ export function CategoryRowActions({ category }: { category: CategoryDTO }) {
           }
         }}
         title={`Delete ${category.name}?`}
-        description="Blog posts using it lose the label. This can't be undone."
-        confirmLabel="Delete category"
+        description="This can't be undone. Projects using it must be moved first."
+        confirmLabel="Delete project category"
         tone="danger"
         confirmPhrase={category.slug}
         pending={remove.pending}

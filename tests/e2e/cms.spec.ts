@@ -2,16 +2,23 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { env } from "../../src/env-node";
 
-// CMS flows: contact messages, categories, projects, blog posts, settings.
-// They need a seeded admin and a database, like admin.spec.ts.
+// CMS flows: contact messages, project/blog categories, projects, blog posts,
+// settings. They need a seeded admin and a database, like admin.spec.ts.
 const EMAIL = env.E2E_ADMIN_EMAIL;
 const PASSWORD = env.E2E_ADMIN_PASSWORD;
 
-test.describe.configure({ mode: "serial" });
+test.describe.configure({ mode: "serial", timeout: 90_000 });
 test.skip(!EMAIL || !PASSWORD, "Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD.");
 
 const stamp = Date.now().toString(36);
-const category = { name: `E2E Cat ${stamp}`, slug: `e2e-cat-${stamp}` };
+const projectCategory = {
+  name: `E2E ProjCat ${stamp}`,
+  slug: `e2e-projcat-${stamp}`,
+};
+const blogCategory = {
+  name: `E2E BlogCat ${stamp}`,
+  slug: `e2e-blogcat-${stamp}`,
+};
 const project = { title: `E2E Project ${stamp}`, slug: `e2e-project-${stamp}` };
 const post = { title: `E2E Post ${stamp}`, slug: `e2e-post-${stamp}` };
 
@@ -99,19 +106,34 @@ test("the contact form stores a message the admin can read", async ({
   await admin.close();
 });
 
-test("categories, a project, and a post go from draft to the public site", async ({
+test("separate project and blog categories, a project, and a post go from draft to the public site", async ({
   page,
 }) => {
   await signIn(page);
 
-  // Category
-  await page.goto("/admin/categories");
-  await page.getByRole("button", { name: "Add category" }).first().click();
-  const drawer = page.getByRole("dialog", { name: "Add category" });
-  await drawer.getByLabel("Name").fill(category.name);
-  await drawer.getByLabel("Slug").fill(category.slug);
-  await drawer.getByRole("button", { name: "Add category" }).click();
-  await expect(page.getByText(category.name).first()).toBeVisible();
+  // Project category
+  await page.goto("/admin/project-categories");
+  await page.getByRole("button", { name: "Add project category" }).click();
+  const projectDrawer = page.getByRole("dialog", {
+    name: "Add project category",
+  });
+  await projectDrawer.getByLabel("Name").fill(projectCategory.name);
+  await projectDrawer.getByLabel("Slug").fill(projectCategory.slug);
+  await projectDrawer
+    .getByRole("button", { name: "Add project category" })
+    .click();
+  await expect(page.getByText(projectCategory.name).first()).toBeVisible();
+
+  // Blog category
+  await page.goto("/admin/blog-categories");
+  await page.getByRole("button", { name: "Add blog category" }).click();
+  const blogDrawer = page.getByRole("dialog", {
+    name: "Add blog category",
+  });
+  await blogDrawer.getByLabel("Name").fill(blogCategory.name);
+  await blogDrawer.getByLabel("Slug").fill(blogCategory.slug);
+  await blogDrawer.getByRole("button", { name: "Add blog category" }).click();
+  await expect(page.getByText(blogCategory.name).first()).toBeVisible();
 
   // Project: a draft is not public yet.
   await page.goto("/admin/projects/new");
@@ -122,7 +144,7 @@ test("categories, a project, and a post go from draft to the public site", async
     "A summary that is long enough to pass validation.",
   );
   await field(page, "Role line").fill("Sole developer on the whole thing");
-  await page.getByRole("checkbox", { name: category.name }).check();
+  await page.getByRole("checkbox", { name: projectCategory.name }).check();
   await page.getByRole("checkbox", { name: "React", exact: true }).check();
   await field(page, "The problem").fill("The problem statement for the test.");
   await field(page, "Approach").fill("First point\nSecond point");
@@ -146,6 +168,16 @@ test("categories, a project, and a post go from draft to the public site", async
   await expect(page.getByText("Project saved.")).toBeVisible();
   const list = await (await page.request.get("/projects")).text();
   expect(list).toContain(project.title);
+  expect(list).toContain(projectCategory.name);
+  const filtered = await (
+    await page.request.get(`/projects?category=${projectCategory.slug}`)
+  ).text();
+  expect(filtered).toContain(project.title);
+  await page.goto(`/projects?category=${projectCategory.slug}`);
+  await expect(page.locator("#project-list > li:not([hidden])")).toHaveCount(1);
+  await expect(page.locator("#project-list > li:not([hidden])")).toContainText(
+    project.title,
+  );
   const detail = await (
     await page.request.get(`/projects/${project.slug}`)
   ).text();
@@ -162,6 +194,7 @@ test("categories, a project, and a post go from draft to the public site", async
   await page.keyboard.type("Hello from the editor");
   await page.getByRole("button", { name: "Bold" }).click();
   await page.keyboard.type(" and bold text");
+  await page.getByRole("checkbox", { name: blogCategory.name }).check();
   await field(page, "Status").selectOption("PUBLISHED");
   await page.getByRole("button", { name: "Create post" }).click();
   await expect(page).toHaveURL(/\/admin\/blogs\/[a-z0-9]+$/);
@@ -173,6 +206,14 @@ test("categories, a project, and a post go from draft to the public site", async
   expect(article).toContain("<strong>");
   const nav = await (await page.request.get("/")).text();
   expect(nav).toContain('href="/blog"');
+  const blog = await (await page.request.get("/blog")).text();
+  expect(blog).toContain(blogCategory.name);
+  expect(blog).toContain(`/blog?category=${blogCategory.slug}`);
+  await page.goto(`/blog?category=${blogCategory.slug}`);
+  await expect(page.locator("#blog-list > li:not([hidden])")).toHaveCount(1);
+  await expect(page.locator("#blog-list > li:not([hidden])")).toContainText(
+    post.title,
+  );
   await expectNoSeriousA11yIssues(page);
 
   // Clean up so the run leaves the data as it found it.
@@ -180,8 +221,22 @@ test("categories, a project, and a post go from draft to the public site", async
   await deleteRow(page, post.title, "Delete post", post.slug);
   await page.goto(`/admin/projects?searchTerm=${project.slug}`);
   await deleteRow(page, project.title, "Delete project", project.slug);
-  await page.goto(`/admin/categories?searchTerm=${category.slug}`);
-  await deleteRow(page, category.name, "Delete category", category.slug);
+  await page.goto(
+    `/admin/project-categories?searchTerm=${projectCategory.slug}`,
+  );
+  await deleteRow(
+    page,
+    projectCategory.name,
+    "Delete project category",
+    projectCategory.slug,
+  );
+  await page.goto(`/admin/blog-categories?searchTerm=${blogCategory.slug}`);
+  await deleteRow(
+    page,
+    blogCategory.name,
+    "Delete blog category",
+    blogCategory.slug,
+  );
 });
 
 test("settings load, validate, and save", async ({ page }) => {

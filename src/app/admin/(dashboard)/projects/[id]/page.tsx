@@ -6,7 +6,7 @@ import { projectHref } from "@/lib/routes";
 import { TECH_IDS } from "@/lib/tech-ids";
 import { getTech } from "@/lib/tech";
 import { requireAdmin } from "@/server/modules/auth/auth.guard";
-import { listAllCategories } from "@/server/modules/categories/categories.service";
+import { listAllProjectCategories } from "@/server/modules/project-categories/project-categories.service";
 import { getProjectById } from "@/server/modules/projects/projects.service";
 import { ExternalLink } from "lucide-react";
 import { ProjectForm } from "../_components/project-form";
@@ -20,7 +20,7 @@ export default async function EditProjectPage({
   const { id } = await params;
   const [project, categories] = await Promise.all([
     getProjectById(id),
-    listAllCategories(),
+    listAllProjectCategories(),
   ]);
   if (!project) notFound();
   return (

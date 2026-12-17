@@ -1,7 +1,7 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import type { ProjectAdminDTO, ProjectShotDTO } from "@/lib/dto";
-import { categoryRefSelect } from "../categories/categories.model";
+import { projectCategoryRefSelect } from "../project-categories/project-categories.model";
 
 export const projectSelect = {
   id: true,
@@ -27,8 +27,8 @@ export const projectSelect = {
   publishedAt: true,
   createdAt: true,
   updatedAt: true,
-  categories: {
-    select: categoryRefSelect,
+  projectCategories: {
+    select: projectCategoryRefSelect,
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
   },
 } satisfies Prisma.ProjectSelect;
@@ -99,7 +99,7 @@ export function toProjectAdminDTO(row: ProjectRow): ProjectAdminDTO {
     links: parseLinks(row.links),
     coverArt: row.coverArt,
     media: parseShots(row.media),
-    categories: row.categories,
+    categories: row.projectCategories,
     publishedAt: row.publishedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),

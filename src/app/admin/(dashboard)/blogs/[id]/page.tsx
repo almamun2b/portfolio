@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ButtonLink } from "@/components/ui/button-link";
 import { PageHeader } from "@/components/ui/page-header";
 import { requireAdmin } from "@/server/modules/auth/auth.guard";
-import { listAllCategories } from "@/server/modules/categories/categories.service";
+import { listAllBlogCategories } from "@/server/modules/blog-categories/blog-categories.service";
 import { getPostById } from "@/server/modules/posts/posts.service";
 import { PostForm } from "../_components/post-form";
 
@@ -17,7 +17,7 @@ export default async function EditPostPage({
   const { id } = await params;
   const [post, categories] = await Promise.all([
     getPostById(id),
-    listAllCategories(),
+    listAllBlogCategories(),
   ]);
   if (!post) notFound();
   return (

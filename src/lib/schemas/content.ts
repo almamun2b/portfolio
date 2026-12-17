@@ -166,7 +166,7 @@ export type ProjectMedia = z.infer<typeof projectMediaSchema>;
 
 /**
  * A project as pages receive it from the database: the content record, its
- * category slugs (rows in `Category`, so any string), and its screenshots.
+ * category slugs (rows in `ProjectCategory`, so any string), and its screenshots.
  */
 export type Project = Omit<ProjectRecord, "categories"> & {
   categories: string[];
@@ -179,6 +179,13 @@ export interface PublicCategory {
   name: string;
   description: string | null;
   projectCount: number;
+}
+
+/** A blog category with the number of published posts in it. */
+export interface PublicBlogCategory {
+  slug: string;
+  name: string;
+  postCount: number;
 }
 
 export {

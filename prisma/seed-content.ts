@@ -29,7 +29,7 @@ async function seedCategories(
 ): Promise<Map<string, string>> {
   const ids = new Map<string, string>();
   for (const [index, slug] of PROJECT_CATEGORIES.entries()) {
-    const row = await prisma.category.upsert({
+    const row = await prisma.projectCategory.upsert({
       where: { slug },
       update: {},
       create: { slug, name: CATEGORY_LABELS[slug], sortOrder: index },
@@ -37,7 +37,7 @@ async function seedCategories(
     });
     ids.set(slug, row.id);
   }
-  console.log(`Categories ready (${String(ids.size)}).`);
+  console.log(`Project categories ready (${String(ids.size)}).`);
   return ids;
 }
 
@@ -81,7 +81,7 @@ async function seedProjects(
         coverArt: p.coverArt,
         media: shots,
         publishedAt: new Date(),
-        categories: {
+        projectCategories: {
           connect: p.categories.map((slug) => {
             const id = categoryIds.get(slug);
             if (!id) throw new Error(`Unknown category "${slug}" on ${p.slug}`);

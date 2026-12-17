@@ -2,7 +2,7 @@ import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import type { PostDTO } from "@/lib/dto";
 import { readingMinutes } from "@/server/core/rich-text";
-import { categoryRefSelect } from "../categories/categories.model";
+import { blogCategoryRefSelect } from "../blog-categories/blog-categories.model";
 
 export const postSelect = {
   id: true,
@@ -19,8 +19,8 @@ export const postSelect = {
   seoDescription: true,
   createdAt: true,
   updatedAt: true,
-  categories: {
-    select: categoryRefSelect,
+  blogCategories: {
+    select: blogCategoryRefSelect,
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
   },
 } satisfies Prisma.PostSelect;
@@ -41,7 +41,7 @@ export function toPostDTO(row: PostRow): PostDTO {
     publishedAt: row.publishedAt?.toISOString() ?? null,
     seoTitle: row.seoTitle,
     seoDescription: row.seoDescription,
-    categories: row.categories,
+    categories: row.blogCategories,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };

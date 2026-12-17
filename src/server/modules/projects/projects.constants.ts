@@ -16,7 +16,7 @@ interface WithId {
 const changed = ({ id }: WithId) => [
   CACHE_TAGS.PROJECTS,
   CACHE_TAGS.project(id),
-  CACHE_TAGS.CATEGORIES,
+  CACHE_TAGS.PROJECT_CATEGORIES,
   CACHE_TAGS.DASHBOARD,
   CACHE_TAGS.AUDIT,
 ];
@@ -24,7 +24,7 @@ const changed = ({ id }: WithId) => [
 export const projectTags = {
   create: () => [
     CACHE_TAGS.PROJECTS,
-    CACHE_TAGS.CATEGORIES,
+    CACHE_TAGS.PROJECT_CATEGORIES,
     CACHE_TAGS.DASHBOARD,
     CACHE_TAGS.AUDIT,
   ],

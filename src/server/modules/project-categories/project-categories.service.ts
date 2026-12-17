@@ -1,10 +1,10 @@
-import type { CategoryDTO, Paginated } from "@/lib/dto";
+import type { ProjectCategoryDTO, Paginated } from "@/lib/dto";
 import type {
-  CategoryInput,
-  CategoryListParams,
-  UpdateCategoryInput,
-} from "@/lib/schemas/categories";
-import { categoryBodySchema } from "@/lib/schemas/categories";
+  ProjectCategoryInput,
+  ProjectCategoryListParams,
+  UpdateProjectCategoryInput,
+} from "@/lib/schemas/project-categories";
+import { projectCategoryBodySchema } from "@/lib/schemas/project-categories";
 import { writeAudit } from "@/server/core/audit";
 import { CACHE_TAGS } from "@/server/core/cache";
 import { db } from "@/server/core/db";
@@ -13,13 +13,13 @@ import { assertAdmin, requireAdmin } from "@/server/modules/auth/auth.guard";
 import { cacheLife, cacheTag } from "next/cache";
 import { QueryBuilder } from "query-builder-prisma";
 import "server-only";
-import { CATEGORY_SEARCHABLE_FIELDS } from "./categories.constants";
+import { PROJECT_CATEGORY_SEARCHABLE_FIELDS } from "./project-categories.constants";
 import {
-  categorySelect,
+  projectCategorySelect,
   isUniqueViolation,
-  toCategoryDTO,
-  type CategoryRow,
-} from "./categories.model";
+  toProjectCategoryDTO,
+  type ProjectCategoryRow,
+} from "./project-categories.model";
 
 const slugTaken = () =>
   AppError.conflict("That slug is already in use.", {
@@ -29,87 +29,96 @@ const gone = () => AppError.notFound("That category no longer exists.");
 
 // ---- reads -----------------------------------------------------------------
 
-export async function listCategories(
-  params: CategoryListParams,
-): Promise<Paginated<CategoryDTO>> {
+export async function listProjectCategories(
+  params: ProjectCategoryListParams,
+): Promise<Paginated<ProjectCategoryDTO>> {
   await requireAdmin();
-  return listCategoriesCached(params);
+  return listProjectCategoriesCached(params);
 }
 
-async function listCategoriesCached(
-  params: CategoryListParams,
-): Promise<Paginated<CategoryDTO>> {
+async function listProjectCategoriesCached(
+  params: ProjectCategoryListParams,
+): Promise<Paginated<ProjectCategoryDTO>> {
   "use cache";
-  cacheTag(CACHE_TAGS.CATEGORIES);
+  cacheTag(CACHE_TAGS.PROJECT_CATEGORIES);
   cacheLife("admin");
-  const { data, meta } = await new QueryBuilder(db.category)
+  const { data, meta } = await new QueryBuilder(db.projectCategory)
     .search({
       searchText: params.searchTerm,
-      fields: [...CATEGORY_SEARCHABLE_FIELDS],
+      fields: [...PROJECT_CATEGORY_SEARCHABLE_FIELDS],
     })
     .orderBy([{ [params.sortBy]: params.sortOrder }, { id: "asc" }])
     .paginate({ page: params.page, limit: params.limit })
-    .select(categorySelect)
+    .select(projectCategorySelect)
     .executeWithMeta();
-  return { data: data.map((row) => toCategoryDTO(row as CategoryRow)), meta };
+  return {
+    data: data.map((row) => toProjectCategoryDTO(row as ProjectCategoryRow)),
+    meta,
+  };
 }
 
-/** Every category, ordered, for pickers in the project and post forms. */
-export async function listAllCategories(): Promise<CategoryDTO[]> {
+/** Every project category, ordered, for pickers in the project form. */
+export async function listAllProjectCategories(): Promise<
+  ProjectCategoryDTO[]
+> {
   await requireAdmin();
-  return listAllCategoriesCached();
+  return listAllProjectCategoriesCached();
 }
 
-async function listAllCategoriesCached(): Promise<CategoryDTO[]> {
+async function listAllProjectCategoriesCached(): Promise<ProjectCategoryDTO[]> {
   "use cache";
-  cacheTag(CACHE_TAGS.CATEGORIES);
+  cacheTag(CACHE_TAGS.PROJECT_CATEGORIES);
   cacheLife("admin");
-  const rows = await db.category.findMany({
-    select: categorySelect,
+  const rows = await db.projectCategory.findMany({
+    select: projectCategorySelect,
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
   });
-  return rows.map(toCategoryDTO);
+  return rows.map(toProjectCategoryDTO);
 }
 
-export async function getCategoryById(id: string): Promise<CategoryDTO | null> {
+export async function getProjectCategoryById(
+  id: string,
+): Promise<ProjectCategoryDTO | null> {
   await requireAdmin();
-  return getCategoryByIdCached(id);
+  return getProjectCategoryByIdCached(id);
 }
 
-async function getCategoryByIdCached(id: string): Promise<CategoryDTO | null> {
+async function getProjectCategoryByIdCached(
+  id: string,
+): Promise<ProjectCategoryDTO | null> {
   "use cache";
-  cacheTag(CACHE_TAGS.CATEGORIES, CACHE_TAGS.category(id));
+  cacheTag(CACHE_TAGS.PROJECT_CATEGORIES, CACHE_TAGS.projectCategory(id));
   cacheLife("admin");
-  const row = await db.category.findUnique({
+  const row = await db.projectCategory.findUnique({
     where: { id },
-    select: categorySelect,
+    select: projectCategorySelect,
   });
-  return row ? toCategoryDTO(row) : null;
+  return row ? toProjectCategoryDTO(row) : null;
 }
 
 // ---- writes ----------------------------------------------------------------
 
-export async function createCategory(
-  input: CategoryInput,
-): Promise<CategoryDTO> {
+export async function createProjectCategory(
+  input: ProjectCategoryInput,
+): Promise<ProjectCategoryDTO> {
   const actor = await assertAdmin();
-  const data = categoryBodySchema.parse(input);
+  const data = projectCategoryBodySchema.parse(input);
   try {
     const row = await db.$transaction(async (tx) => {
-      const created = await tx.category.create({
+      const created = await tx.projectCategory.create({
         data: {
           name: data.name,
           slug: data.slug,
           description: data.description ?? null,
           sortOrder: data.sortOrder,
         },
-        select: categorySelect,
+        select: projectCategorySelect,
       });
       await writeAudit(
         {
           actorId: actor.id,
-          action: "category.create",
-          targetType: "category",
+          action: "projectCategory.create",
+          targetType: "projectCategory",
           targetId: created.id,
           metadata: { slug: data.slug },
         },
@@ -117,27 +126,27 @@ export async function createCategory(
       );
       return created;
     });
-    return toCategoryDTO(row);
+    return toProjectCategoryDTO(row);
   } catch (error) {
     if (isUniqueViolation(error)) throw slugTaken();
     throw error;
   }
 }
 
-export async function updateCategory(
-  input: UpdateCategoryInput,
-): Promise<CategoryDTO> {
+export async function updateProjectCategory(
+  input: UpdateProjectCategoryInput,
+): Promise<ProjectCategoryDTO> {
   const actor = await assertAdmin();
   const { id, ...rest } = input;
-  const data = categoryBodySchema.parse(rest);
-  const before = await db.category.findUnique({
+  const data = projectCategoryBodySchema.parse(rest);
+  const before = await db.projectCategory.findUnique({
     where: { id },
     select: { slug: true, name: true },
   });
   if (!before) throw gone();
   try {
     const row = await db.$transaction(async (tx) => {
-      const updated = await tx.category.update({
+      const updated = await tx.projectCategory.update({
         where: { id },
         data: {
           name: data.name,
@@ -145,13 +154,13 @@ export async function updateCategory(
           description: data.description ?? null,
           sortOrder: data.sortOrder,
         },
-        select: categorySelect,
+        select: projectCategorySelect,
       });
       await writeAudit(
         {
           actorId: actor.id,
-          action: "category.update",
-          targetType: "category",
+          action: "projectCategory.update",
+          targetType: "projectCategory",
           targetId: id,
           metadata: { from: before, to: { slug: data.slug, name: data.name } },
         },
@@ -159,16 +168,16 @@ export async function updateCategory(
       );
       return updated;
     });
-    return toCategoryDTO(row);
+    return toProjectCategoryDTO(row);
   } catch (error) {
     if (isUniqueViolation(error)) throw slugTaken();
     throw error;
   }
 }
 
-export async function deleteCategory(id: string): Promise<void> {
+export async function deleteProjectCategory(id: string): Promise<void> {
   const actor = await assertAdmin();
-  const target = await db.category.findUnique({
+  const target = await db.projectCategory.findUnique({
     where: { id },
     select: { slug: true, _count: { select: { projects: true } } },
   });
@@ -182,13 +191,13 @@ export async function deleteCategory(id: string): Promise<void> {
     await writeAudit(
       {
         actorId: actor.id,
-        action: "category.delete",
-        targetType: "category",
+        action: "projectCategory.delete",
+        targetType: "projectCategory",
         targetId: id,
         metadata: { slug: target.slug },
       },
       tx,
     );
-    await tx.category.delete({ where: { id } });
+    await tx.projectCategory.delete({ where: { id } });
   });
 }

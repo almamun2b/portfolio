@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { profile } from "@/content/profile";
-import { categoryBodySchema } from "@/lib/schemas/categories";
+import { blogCategoryBodySchema } from "@/lib/schemas/blog-categories";
 import { contactMessageSchema } from "@/lib/schemas/messages";
 import { postBodySchema } from "@/lib/schemas/posts";
+import { projectCategoryBodySchema } from "@/lib/schemas/project-categories";
 import { projectBodySchema } from "@/lib/schemas/projects";
 import {
   checkbox,
@@ -142,9 +143,14 @@ describe("post, category, and contact schemas", () => {
     expect(post.categoryIds).toEqual([]);
   });
 
-  it("defaults a category's order", () => {
+  it("defaults a project or blog category's order", () => {
     expect(
-      categoryBodySchema.parse({ name: "Web", slug: "web" }).sortOrder,
+      projectCategoryBodySchema.parse({ name: "Shopify", slug: "shopify" })
+        .sortOrder,
+    ).toBe(0);
+    expect(
+      blogCategoryBodySchema.parse({ name: "Next.js", slug: "nextjs" })
+        .sortOrder,
     ).toBe(0);
   });
 

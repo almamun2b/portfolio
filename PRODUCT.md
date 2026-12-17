@@ -26,7 +26,7 @@ A frontend-strong full-stack engineer who ships production systems end to end: R
 ## Operating Context
 
 - Visitors arrive from the resume PDF, LinkedIn (`linkedin.com/in/mamun-cse`), GitHub (`github.com/almamun2b`), or a direct link, often on a phone.
-- Content lives in Postgres (Prisma) and is edited in a private admin CMS (projects, categories, blog posts, contact messages, profile and social links). Pages are still prerendered, so they open instantly with no loader, and an admin save refreshes them. Content goes through one data-access layer per domain.
+- Content lives in Postgres (Prisma) and is edited in a private admin CMS (projects, project categories, blog posts, blog categories, contact messages, profile and social links). Pages are still prerendered, so they open instantly with no loader, and an admin save refreshes them. Content goes through one data-access layer per domain.
 
 ## Capabilities and Constraints
 

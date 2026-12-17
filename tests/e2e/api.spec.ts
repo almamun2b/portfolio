@@ -120,4 +120,61 @@ test.describe("with a session", () => {
     expect(response.status()).toBe(409);
     expect(await response.json()).toMatchObject({ code: "CONFLICT" });
   });
+
+  test("project and blog categories are separate endpoints", async () => {
+    const stamp = Date.now().toString(36);
+    const slug = `e2e-api-cat-${stamp}`;
+    for (const path of ["/api/project-categories", "/api/blog-categories"]) {
+      const list = await admin.get(path);
+      expect(list.status(), path).toBe(200);
+      expect(await list.json()).toMatchObject({
+        success: true,
+        statusCode: 200,
+        meta: { page: 1, limit: 10 },
+      });
+    }
+
+    // The same slug can exist in both taxonomies: they are independent.
+    const projectResponse = await admin.post("/api/project-categories", {
+      data: { name: `API ProjectCat ${stamp}`, slug },
+    });
+    expect(projectResponse.status()).toBe(201);
+    const projectCategory = (
+      (await projectResponse.json()) as {
+        data: { id: string; slug: string; projectCount: number };
+      }
+    ).data;
+    expect(projectCategory).toMatchObject({ slug, projectCount: 0 });
+
+    const blogResponse = await admin.post("/api/blog-categories", {
+      data: { name: `API BlogCat ${stamp}`, slug },
+    });
+    expect(blogResponse.status()).toBe(201);
+    const blogCategory = (
+      (await blogResponse.json()) as { data: { id: string; slug: string } }
+    ).data;
+    expect(blogCategory).toMatchObject({ slug });
+
+    const renamed = `API ProjectCat ${stamp} renamed`;
+    const update = await admin.patch(
+      `/api/project-categories/${projectCategory.id}`,
+      { data: { name: renamed, slug, sortOrder: 5 } },
+    );
+    expect(update.status()).toBe(200);
+    expect(await update.json()).toMatchObject({
+      data: { name: renamed, sortOrder: 5 },
+    });
+
+    for (const path of [
+      `/api/project-categories/${projectCategory.id}`,
+      `/api/blog-categories/${blogCategory.id}`,
+    ]) {
+      const response = await admin.delete(path);
+      expect(response.status(), path).toBe(200);
+    }
+    const gone = await admin.get(
+      `/api/project-categories/${projectCategory.id}`,
+    );
+    expect(gone.status()).toBe(404);
+  });
 });
