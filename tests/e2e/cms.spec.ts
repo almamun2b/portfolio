@@ -126,7 +126,8 @@ test("separate project and blog categories, a project, and a post go from draft 
 
   // Blog category
   await page.goto("/admin/blog-categories");
-  await page.getByRole("button", { name: "Add blog category" }).click();
+  // On a fresh database the empty state repeats the button; take the header one.
+  await page.getByRole("button", { name: "Add blog category" }).first().click();
   const blogDrawer = page.getByRole("dialog", {
     name: "Add blog category",
   });
