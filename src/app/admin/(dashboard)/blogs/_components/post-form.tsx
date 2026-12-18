@@ -74,8 +74,8 @@ export function PostForm({
         <h2 className="text-lg font-semibold">Details</h2>
         <CheckboxGroupField
           name="categoryIds"
-          legend="Categories"
-          hint="Optional. Manage them under Categories."
+          legend="Blog categories"
+          hint="Optional. Manage them under Blog categories."
           options={categories}
           defaultValues={post?.categories.map((c) => c.id)}
         />

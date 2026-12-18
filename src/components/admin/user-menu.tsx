@@ -1,8 +1,9 @@
 "use client";
 
 import { cn } from "cn";
-import { ChevronsUpDown, LogOut, UserRound } from "lucide-react";
+import { ChevronsUpDown, ExternalLink, LogOut, UserRound } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import {
   Dropdown,
   DropdownForm,
@@ -15,6 +16,7 @@ import { signOutAction } from "@/server/modules/auth/auth.actions";
 export interface MenuUser {
   name: string | null;
   email: string;
+  role: "ADMIN";
 }
 
 /**
@@ -55,21 +57,34 @@ export function UserMenu({ user }: { user: MenuUser }) {
         }
       >
         <div role="presentation" className="px-3 py-2">
-          <p className="truncate text-sm font-semibold">
-            {user.name ?? "Admin"}
-          </p>
+          <p className="truncate text-sm font-semibold">Mamun Admin</p>
           <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+          <div className="mt-2">
+            <Badge variant="secondary" size="sm">
+              Administrator
+            </Badge>
+          </div>
         </div>
         <DropdownSeparator />
         <DropdownLink
           href="/admin/account"
           icon={<UserRound aria-hidden="true" />}
         >
-          Account
+          Profile
+        </DropdownLink>
+        <DropdownLink
+          href="/"
+          icon={<ExternalLink aria-hidden="true" />}
+          target="_blank"
+        >
+          View website
         </DropdownLink>
         <DropdownForm action={signOutAction}>
-          <DropdownSubmit icon={<LogOut aria-hidden="true" />}>
-            Sign out
+          <DropdownSubmit
+            icon={<LogOut aria-hidden="true" />}
+            className="text-error"
+          >
+            Log out
           </DropdownSubmit>
         </DropdownForm>
       </Dropdown>

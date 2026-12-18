@@ -56,7 +56,12 @@ export function PostCard({
           <ul className="mt-auto flex flex-wrap gap-2 pt-1">
             {post.categories.map((category) => (
               <li key={category.id}>
-                <Badge variant="outline">{category.name}</Badge>
+                <Link
+                  href={`/blog?category=${category.slug}` as Route}
+                  className="relative z-20 inline-flex rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  <Badge variant="outline">{category.name}</Badge>
+                </Link>
               </li>
             ))}
           </ul>

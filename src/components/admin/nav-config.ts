@@ -1,6 +1,7 @@
 import {
   BriefcaseBusiness,
   FolderKanban,
+  FolderTree,
   Inbox,
   LayoutDashboard,
   Newspaper,
@@ -79,10 +80,24 @@ export const NAV_GROUPS: NavGroup[] = [
         status: "ready",
       },
       {
+        href: "/admin/project-categories",
+        label: "Project categories",
+        description: "Categories shown on /projects and case studies.",
+        icon: FolderTree,
+        status: "ready",
+      },
+      {
         href: "/admin/blogs",
         label: "Blogs",
         description: "Articles and notes.",
         icon: Newspaper,
+        status: "ready",
+      },
+      {
+        href: "/admin/blog-categories",
+        label: "Blog categories",
+        description: "Categories shown on /blog and posts.",
+        icon: Tags,
         status: "ready",
       },
       {
@@ -91,13 +106,6 @@ export const NAV_GROUPS: NavGroup[] = [
         description: "Roles, experience, and services.",
         icon: BriefcaseBusiness,
         status: "soon",
-      },
-      {
-        href: "/admin/categories",
-        label: "Categories",
-        description: "Shared taxonomy for content.",
-        icon: Tags,
-        status: "ready",
       },
     ],
   },

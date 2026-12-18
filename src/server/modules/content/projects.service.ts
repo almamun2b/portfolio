@@ -18,7 +18,7 @@ import { contentContextSchema, toCoverArt } from "./content.model";
 /** Ordered as /projects shows them. Plain data, so it caches and serializes. */
 async function listPublished(): Promise<Project[]> {
   "use cache";
-  cacheTag(CACHE_TAGS.PROJECTS, CACHE_TAGS.CATEGORIES);
+  cacheTag(CACHE_TAGS.PROJECTS, CACHE_TAGS.PROJECT_CATEGORIES);
   cacheLife("days");
   const rows = await db.project.findMany({
     where: { status: "PUBLISHED" },
@@ -36,7 +36,7 @@ async function listPublished(): Promise<Project[]> {
       contribution,
       role: row.role,
       year: row.year,
-      categories: row.categories.map((c) => c.slug),
+      categories: row.projectCategories.map((c) => c.slug),
       featured: row.featured,
       stack: row.stack as Project["stack"],
       problem: row.problem,

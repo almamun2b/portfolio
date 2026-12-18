@@ -3,14 +3,14 @@ import { PageHeader } from "@/components/ui/page-header";
 import { TECH_IDS } from "@/lib/tech-ids";
 import { getTech } from "@/lib/tech";
 import { requireAdmin } from "@/server/modules/auth/auth.guard";
-import { listAllCategories } from "@/server/modules/categories/categories.service";
+import { listAllProjectCategories } from "@/server/modules/project-categories/project-categories.service";
 import { ProjectForm } from "../_components/project-form";
 
 export const metadata: Metadata = { title: "Add project" };
 
 export default async function NewProjectPage() {
   await requireAdmin();
-  const categories = await listAllCategories();
+  const categories = await listAllProjectCategories();
   return (
     <div className="flex flex-col gap-6">
       <PageHeader

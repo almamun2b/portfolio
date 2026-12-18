@@ -154,10 +154,12 @@ export function DropdownLink({
   href,
   icon,
   children,
+  target,
 }: {
   href: string;
   icon?: ReactNode;
   children: ReactNode;
+  target?: "_blank" | "_self" | "_parent" | "_top";
 }) {
   const close = useContext(CloseContext);
   return (
@@ -165,6 +167,7 @@ export function DropdownLink({
       href={href as Route}
       role="menuitem"
       onClick={close}
+      target={target}
       className={itemClass}
     >
       {icon}
@@ -189,12 +192,14 @@ export function DropdownForm({ children, ...props }: ComponentProps<"form">) {
 export function DropdownSubmit({
   icon,
   children,
+  className,
 }: {
   icon?: ReactNode;
   children: ReactNode;
+  className?: string;
 }) {
   return (
-    <button type="submit" role="menuitem" className={itemClass}>
+    <button type="submit" role="menuitem" className={cn(itemClass, className)}>
       {icon}
       {children}
     </button>

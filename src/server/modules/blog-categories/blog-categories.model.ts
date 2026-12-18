@@ -1,41 +1,40 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
-import type { CategoryDTO, CategoryRefDTO } from "@/lib/dto";
+import type { BlogCategoryDTO, BlogCategoryRefDTO } from "@/lib/dto";
 
-export const categoryRefSelect = {
+export const blogCategoryRefSelect = {
   id: true,
   slug: true,
   name: true,
-} satisfies Prisma.CategorySelect;
+} satisfies Prisma.BlogCategorySelect;
 
-export const categorySelect = {
-  ...categoryRefSelect,
+export const blogCategorySelect = {
+  ...blogCategoryRefSelect,
   description: true,
   sortOrder: true,
   createdAt: true,
   updatedAt: true,
-  _count: { select: { projects: true, posts: true } },
-} satisfies Prisma.CategorySelect;
+  _count: { select: { posts: true } },
+} satisfies Prisma.BlogCategorySelect;
 
-export type CategoryRow = Prisma.CategoryGetPayload<{
-  select: typeof categorySelect;
+export type BlogCategoryRow = Prisma.BlogCategoryGetPayload<{
+  select: typeof blogCategorySelect;
 }>;
 
-export function toCategoryDTO(row: CategoryRow): CategoryDTO {
+export function toBlogCategoryDTO(row: BlogCategoryRow): BlogCategoryDTO {
   return {
     id: row.id,
     slug: row.slug,
     name: row.name,
     description: row.description,
     sortOrder: row.sortOrder,
-    projectCount: row._count.projects,
     postCount: row._count.posts,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
 }
 
-export function toCategoryRef(row: CategoryRefDTO): CategoryRefDTO {
+export function toBlogCategoryRef(row: BlogCategoryRefDTO): BlogCategoryRefDTO {
   return { id: row.id, slug: row.slug, name: row.name };
 }
 

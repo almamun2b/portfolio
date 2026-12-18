@@ -15,7 +15,7 @@ import { assertAdmin, requireAdmin } from "@/server/modules/auth/auth.guard";
 import { cacheLife, cacheTag } from "next/cache";
 import { QueryBuilder } from "query-builder-prisma";
 import "server-only";
-import { isUniqueViolation } from "../categories/categories.model";
+import { isUniqueViolation } from "../project-categories/project-categories.model";
 import { PROJECT_SEARCHABLE_FIELDS } from "./projects.constants";
 import {
   projectSelect,
@@ -50,6 +50,11 @@ async function listProjectsCached(
       fields: [...PROJECT_SEARCHABLE_FIELDS],
     })
     .filter({ status: params.status })
+    .where(
+      params.categoryId
+        ? { projectCategories: { some: { id: params.categoryId } } }
+        : {},
+    )
     .orderBy([{ [params.sortBy]: params.sortOrder }, { id: "asc" }])
     .paginate({ page: params.page, limit: params.limit })
     .select(projectSelect)
@@ -117,10 +122,10 @@ function toData(data: ProjectBody) {
 }
 
 async function assertCategories(ids: string[]): Promise<void> {
-  const found = await db.category.count({ where: { id: { in: ids } } });
+  const found = await db.projectCategory.count({ where: { id: { in: ids } } });
   if (found !== ids.length) {
-    throw AppError.validation("Unknown category.", {
-      categoryIds: ["One of the selected categories no longer exists."],
+    throw AppError.validation("Unknown project category.", {
+      categoryIds: ["One of the selected project categories no longer exists."],
     });
   }
 }
@@ -153,7 +158,9 @@ export async function createProject(
           ...data,
           sortOrder,
           publishedAt: publishedAtFor(data.status, null),
-          categories: { connect: parsed.categoryIds.map((id) => ({ id })) },
+          projectCategories: {
+            connect: parsed.categoryIds.map((id) => ({ id })),
+          },
         },
         select: projectSelect,
       });
@@ -197,7 +204,9 @@ export async function updateProject(
           ...data,
           sortOrder: parsed.sortOrder ?? before.sortOrder,
           publishedAt: publishedAtFor(data.status, before.publishedAt),
-          categories: { set: parsed.categoryIds.map((cid) => ({ id: cid })) },
+          projectCategories: {
+            set: parsed.categoryIds.map((cid) => ({ id: cid })),
+          },
         },
         select: projectSelect,
       });

@@ -99,7 +99,10 @@ export function ProjectsTable({
   params: ProjectListParams;
   searchParams: SearchParamsInput;
 }) {
-  const filtered = Boolean(params.searchTerm || params.status);
+  const filtered =
+    params.searchTerm !== "" ||
+    params.status !== undefined ||
+    params.categoryId !== undefined;
   return (
     <Card>
       {data.meta.total === 0 ? (

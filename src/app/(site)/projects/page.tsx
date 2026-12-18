@@ -2,17 +2,18 @@ import { Suspense } from "react";
 import { Container } from "@/components/layout/container";
 import { PageHero } from "@/components/layout/page-hero";
 import { ProjectCard } from "@/components/projects/project-card";
+import {
+  CategoryFilter,
+  CategoryFilterNav,
+} from "@/components/ui/category-filter";
 import { pageMetadata } from "@/lib/metadata";
 import { getProjectCategories } from "@/server/modules/content/categories.service";
 import {
   getProjectCounts,
   getProjects,
 } from "@/server/modules/content/projects.service";
-import {
-  PROJECT_LIST_ID,
-  ProjectFilter,
-  ProjectFilterNav,
-} from "./_components/filtered-projects";
+
+const LIST_ID = "project-list";
 
 export const metadata = pageMetadata({
   title: "Projects",
@@ -28,6 +29,16 @@ export default async function ProjectsPage() {
     getProjectCategories(),
   ]);
   const filterCounts = { all: counts.total, ...counts.byCategory };
+  const filterBase = {
+    listId: LIST_ID,
+    basePath: "/projects",
+    param: "category",
+    navLabel: "Filter projects by category",
+    allLabel: "All",
+    noun: { singular: "project", plural: "projects" },
+    counts: filterCounts,
+    categories,
+  };
   return (
     <>
       <PageHero
@@ -41,20 +52,14 @@ export default async function ProjectsPage() {
           {/* The filter reads ?category=, so it renders on the client; its
               fallback is the same nav with "All" selected. */}
           <Suspense
-            fallback={
-              <ProjectFilterNav
-                active="all"
-                counts={filterCounts}
-                categories={categories}
-              />
-            }
+            fallback={<CategoryFilterNav {...filterBase} active="all" />}
           >
-            <ProjectFilter counts={filterCounts} categories={categories} />
+            <CategoryFilter {...filterBase} />
           </Suspense>
           {/* Rendered once, on the server: every card is in the static HTML.
               The filter hides cards with CSS through data-filter. */}
           <ul
-            id={PROJECT_LIST_ID}
+            id={LIST_ID}
             data-filter="all"
             className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3"
           >

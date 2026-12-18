@@ -23,8 +23,8 @@ export function ProjectStoryFields({
     <div className="flex flex-col gap-5">
       <CheckboxGroupField
         name="categoryIds"
-        legend="Categories"
-        hint="Pick at least one. Manage them under Categories."
+        legend="Project categories"
+        hint="Pick at least one. Manage them under Project categories."
         options={categories}
         defaultValues={project?.categories.map((c) => c.id)}
       />

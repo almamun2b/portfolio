@@ -8,5 +8,9 @@ import { UserMenu } from "./user-menu";
  */
 export async function UserMenuSlot() {
   const admin = await requireAdmin();
-  return <UserMenu user={{ name: admin.name, email: admin.email }} />;
+  return (
+    <UserMenu
+      user={{ name: admin.name, email: admin.email, role: admin.role }}
+    />
+  );
 }

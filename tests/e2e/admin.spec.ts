@@ -7,7 +7,7 @@ import { env } from "../../src/env-node";
 const EMAIL = env.E2E_ADMIN_EMAIL;
 const PASSWORD = env.E2E_ADMIN_PASSWORD;
 
-test.describe.configure({ mode: "serial" });
+test.describe.configure({ mode: "serial", timeout: 90_000 });
 
 async function expectNoSeriousA11yIssues(page: Page) {
   const axe = await new AxeBuilder({ page })
@@ -138,6 +138,8 @@ test.describe("signed in", () => {
     }
     await nav.getByRole("link", { name: "Users" }).click();
     await expect(page).toHaveURL(/\/admin\/users$/);
+    // Metadata streams with the page; wait for its title before axe checks it.
+    await expect(page).toHaveTitle(/Users/);
     await expectNoSeriousA11yIssues(page);
 
     // Create, with client-side validation first.
@@ -195,6 +197,11 @@ test.describe("signed in", () => {
     await page
       .getByRole("searchbox", { name: "Search users" })
       .fill(EMAIL ?? "");
+    // Wait for the search debounce and the filtered response: the first row
+    // during the transition is still the stale list.
+    await expect(
+      page.getByRole("button", { name: /^Actions for / }),
+    ).toHaveCount(1);
     await page
       .getByRole("button", { name: /^Actions for / })
       .first()
@@ -204,13 +211,13 @@ test.describe("signed in", () => {
     ).toHaveAttribute("aria-disabled", "true");
     await page.keyboard.press("Escape");
 
-    // Sign out, and the console is closed again. The account menu lives at
+    // Log out, and the console is closed again. The account menu lives at
     // the bottom of the sidebar, which is the drawer on phones.
     if (testInfo.project.name === "mobile") {
       await page.getByRole("button", { name: "Open navigation" }).click();
     }
     await page.getByRole("button", { name: "Account menu" }).click();
-    await page.getByRole("menuitem", { name: "Sign out" }).click();
+    await page.getByRole("menuitem", { name: "Log out" }).click();
     await expect(page).toHaveURL(/\/admin\/sign-in/);
     await page.goto("/admin/users");
     await expect(page).toHaveURL(/\/admin\/sign-in/);

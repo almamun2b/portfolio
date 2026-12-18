@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 import { CACHE_TAGS } from "@/server/core/cache";
 import { accountTags } from "@/server/modules/account/account.constants";
 import { sessionTags } from "@/server/modules/sessions/sessions.constants";
-import { categoryTags } from "@/server/modules/categories/categories.constants";
+import { blogCategoryTags } from "@/server/modules/blog-categories/blog-categories.constants";
+import { projectCategoryTags } from "@/server/modules/project-categories/project-categories.constants";
 import { messageTags } from "@/server/modules/messages/messages.constants";
 import { postTags } from "@/server/modules/posts/posts.constants";
 import { projectTags } from "@/server/modules/projects/projects.constants";
@@ -103,17 +104,24 @@ describe("content mutation tags reach the public site", () => {
     );
   });
 
-  it("renaming or deleting a category refreshes the pages that label content with it", () => {
+  it("editing a project category refreshes projects, and a blog category refreshes posts", () => {
     for (const tags of [
-      categoryTags.update({ id: "c1" }),
-      categoryTags.remove({ id: "c1" }),
+      projectCategoryTags.update({ id: "pc1" }),
+      projectCategoryTags.remove({ id: "pc1" }),
     ])
       expect(tags).toEqual(
         expect.arrayContaining([
-          CACHE_TAGS.CATEGORIES,
+          CACHE_TAGS.PROJECT_CATEGORIES,
           CACHE_TAGS.PROJECTS,
-          CACHE_TAGS.POSTS,
         ]),
+      );
+
+    for (const tags of [
+      blogCategoryTags.update({ id: "bc1" }),
+      blogCategoryTags.remove({ id: "bc1" }),
+    ])
+      expect(tags).toEqual(
+        expect.arrayContaining([CACHE_TAGS.BLOG_CATEGORIES, CACHE_TAGS.POSTS]),
       );
   });
 

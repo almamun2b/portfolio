@@ -455,8 +455,9 @@
   }
 }
 
-/* ── Project filter (app/(site)/projects/_components/filtered-projects.tsx)
-   The list is rendered once; the client filter sets data-filter on it. */
+/* ── Category filter (components/ui/category-filter.tsx)
+   Lists (projects, blog) are rendered once; the client filter sets data-filter
+   on the list. */
 /* Cards are hidden with the `hidden` attribute by that component, because
    categories are database rows and CSS can't match them generically. */
 

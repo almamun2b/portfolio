@@ -30,6 +30,7 @@ export const PROJECT_SORT_KEYS = [
 export const projectListParamsSchema = z.object({
   ...listBase,
   status: publishStatus.optional().catch(undefined),
+  categoryId: idSchema.optional().catch(undefined),
   sortBy: sortByParam(PROJECT_SORT_KEYS, "sortOrder"),
   sortOrder: z.enum(["asc", "desc"]).catch("asc"),
 });

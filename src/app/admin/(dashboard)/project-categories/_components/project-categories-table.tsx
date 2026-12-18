@@ -1,21 +1,21 @@
-import { Tags } from "lucide-react";
+import { FolderTree } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Card } from "@/components/ui/card";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
-import type { CategoryDTO, Paginated } from "@/lib/dto";
-import type { CategoryListParams } from "@/lib/schemas/categories";
+import type { Paginated, ProjectCategoryDTO } from "@/lib/dto";
+import type { ProjectCategoryListParams } from "@/lib/schemas/project-categories";
 import type { SearchParamsInput } from "@/lib/url-state";
-import { AddCategoryButton } from "./add-category-button";
-import { CategoryRowActions } from "./category-row-actions";
+import { AddProjectCategoryButton } from "./add-project-category-button";
+import { ProjectCategoryRowActions } from "./project-category-row-actions";
 
-const PATH = "/admin/categories";
+const PATH = "/admin/project-categories";
 
-const columns: Column<CategoryDTO>[] = [
+const columns: Column<ProjectCategoryDTO>[] = [
   {
     id: "name",
-    header: "Category",
+    header: "Project category",
     sortKey: "name",
     cell: (c) => (
       <div className="min-w-0">
@@ -33,12 +33,6 @@ const columns: Column<CategoryDTO>[] = [
     cell: (c) => <span className="tabular-nums">{c.projectCount}</span>,
   },
   {
-    id: "posts",
-    header: "Posts",
-    hideBelow: "sm",
-    cell: (c) => <span className="tabular-nums">{c.postCount}</span>,
-  },
-  {
     id: "sortOrder",
     header: "Order",
     sortKey: "sortOrder",
@@ -50,17 +44,17 @@ const columns: Column<CategoryDTO>[] = [
     header: "Actions",
     srOnlyHeader: true,
     align: "right",
-    cell: (c) => <CategoryRowActions category={c} />,
+    cell: (c) => <ProjectCategoryRowActions category={c} />,
   },
 ];
 
-export function CategoriesTable({
+export function ProjectCategoriesTable({
   data,
   params,
   searchParams,
 }: {
-  data: Paginated<CategoryDTO>;
-  params: CategoryListParams;
+  data: Paginated<ProjectCategoryDTO>;
+  params: ProjectCategoryListParams;
   searchParams: SearchParamsInput;
 }) {
   const filtered = Boolean(params.searchTerm);
@@ -68,12 +62,16 @@ export function CategoriesTable({
     <Card>
       {data.meta.total === 0 ? (
         <EmptyState
-          icon={Tags}
-          title={filtered ? "No categories match" : "No categories yet"}
+          icon={FolderTree}
+          title={
+            filtered
+              ? "No project categories match"
+              : "No project categories yet"
+          }
           description={
             filtered
               ? "Try a different search."
-              : "Add a category, then assign it to projects and posts."
+              : "Add a project category, then assign it to projects."
           }
           action={
             filtered ? (
@@ -81,14 +79,14 @@ export function CategoriesTable({
                 Clear search
               </ButtonLink>
             ) : (
-              <AddCategoryButton />
+              <AddProjectCategoryButton />
             )
           }
         />
       ) : (
         <>
           <DataTable
-            caption="Categories"
+            caption="Project categories"
             columns={columns}
             rows={data.data}
             getRowId={(c) => c.id}

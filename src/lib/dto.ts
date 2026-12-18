@@ -49,16 +49,29 @@ export interface DashboardStatsDTO {
 
 export type PublishStatusDTO = "DRAFT" | "PUBLISHED";
 
-export interface CategoryRefDTO {
+export interface ProjectCategoryRefDTO {
   id: string;
   slug: string;
   name: string;
 }
 
-export interface CategoryDTO extends CategoryRefDTO {
+export interface ProjectCategoryDTO extends ProjectCategoryRefDTO {
   description: string | null;
   sortOrder: number;
   projectCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BlogCategoryRefDTO {
+  id: string;
+  slug: string;
+  name: string;
+}
+
+export interface BlogCategoryDTO extends BlogCategoryRefDTO {
+  description: string | null;
+  sortOrder: number;
   postCount: number;
   createdAt: string;
   updatedAt: string;
@@ -94,7 +107,7 @@ export interface ProjectAdminDTO {
   links: { live?: string; source?: string; api?: string; apiSource?: string };
   coverArt: string;
   media: ProjectShotDTO[];
-  categories: CategoryRefDTO[];
+  categories: ProjectCategoryRefDTO[];
   publishedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -113,7 +126,7 @@ export interface PostDTO {
   publishedAt: string | null;
   seoTitle: string | null;
   seoDescription: string | null;
-  categories: CategoryRefDTO[];
+  categories: BlogCategoryRefDTO[];
   createdAt: string;
   updatedAt: string;
 }

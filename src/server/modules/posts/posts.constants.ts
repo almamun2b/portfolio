@@ -16,7 +16,7 @@ interface WithId {
 const changed = ({ id }: WithId) => [
   CACHE_TAGS.POSTS,
   CACHE_TAGS.post(id),
-  CACHE_TAGS.CATEGORIES,
+  CACHE_TAGS.BLOG_CATEGORIES,
   CACHE_TAGS.DASHBOARD,
   CACHE_TAGS.AUDIT,
 ];
@@ -24,7 +24,7 @@ const changed = ({ id }: WithId) => [
 export const postTags = {
   create: () => [
     CACHE_TAGS.POSTS,
-    CACHE_TAGS.CATEGORIES,
+    CACHE_TAGS.BLOG_CATEGORIES,
     CACHE_TAGS.DASHBOARD,
     CACHE_TAGS.AUDIT,
   ],

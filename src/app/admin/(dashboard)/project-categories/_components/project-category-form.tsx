@@ -5,29 +5,33 @@ import { ActionForm } from "@/components/forms/action-form";
 import { TextField, TextareaField } from "@/components/forms/form-fields";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
-import type { CategoryDTO } from "@/lib/dto";
+import type { ProjectCategoryDTO } from "@/lib/dto";
 import {
-  createCategoryAction,
-  updateCategoryAction,
-} from "@/server/modules/categories/categories.actions";
+  createProjectCategoryAction,
+  updateProjectCategoryAction,
+} from "@/server/modules/project-categories/project-categories.actions";
 
-/** Create (no `category`) or edit one category. */
-export function CategoryForm({
+/** Create (no `category`) or edit one project category. */
+export function ProjectCategoryForm({
   category,
   onDone,
   onCancel,
 }: {
-  category?: CategoryDTO;
+  category?: ProjectCategoryDTO;
   onDone: () => void;
   onCancel: () => void;
 }) {
   return (
     <ActionForm
-      action={category ? updateCategoryAction : createCategoryAction}
-      successMessage={category ? "Category updated." : "Category created."}
+      action={
+        category ? updateProjectCategoryAction : createProjectCategoryAction
+      }
+      successMessage={
+        category ? "Project category updated." : "Project category created."
+      }
       onSuccess={onDone}
       className="flex flex-col gap-5"
-      aria-label={category ? "Edit category" : "Add category"}
+      aria-label={category ? "Edit project category" : "Add project category"}
     >
       {category ? <input type="hidden" name="id" value={category.id} /> : null}
       <TextField
@@ -67,7 +71,7 @@ export function CategoryForm({
         </Button>
         <SubmitButton pendingLabel="Saving">
           <Save aria-hidden="true" />{" "}
-          {category ? "Save changes" : "Add category"}
+          {category ? "Save changes" : "Add project category"}
         </SubmitButton>
       </div>
     </ActionForm>

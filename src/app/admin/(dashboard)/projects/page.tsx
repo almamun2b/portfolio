@@ -9,6 +9,7 @@ import { projectListParamsSchema } from "@/lib/schemas/projects";
 import { first, firstOf, withParams } from "@/lib/url-state";
 import { requireAdmin } from "@/server/modules/auth/auth.guard";
 import { listProjects } from "@/server/modules/projects/projects.service";
+import { listAllProjectCategories } from "@/server/modules/project-categories/project-categories.service";
 import { Plus } from "lucide-react";
 import { ProjectsTable } from "./_components/projects-table";
 
@@ -25,11 +26,15 @@ export default async function ProjectsPage({
       "limit",
       "searchTerm",
       "status",
+      "categoryId",
       "sortBy",
       "sortOrder",
     ]),
   );
-  const data = await listProjects(params);
+  const [data, categories] = await Promise.all([
+    listProjects(params),
+    listAllProjectCategories(),
+  ]);
   if (data.meta.total > 0 && params.page > data.meta.totalPage) {
     redirect(
       withParams("/admin/projects", query, {
@@ -57,6 +62,7 @@ export default async function ProjectsPage({
           defaultValue={params.searchTerm}
           preserve={{
             status: params.status,
+            categoryId: params.categoryId,
             sortBy: first(query.sortBy),
             sortOrder: first(query.sortOrder),
             limit: first(query.limit),
@@ -71,6 +77,13 @@ export default async function ProjectsPage({
             { value: "PUBLISHED", label: "Published" },
             { value: "DRAFT", label: "Draft" },
           ]}
+        />
+        <FilterSelect
+          param="categoryId"
+          label="Filter by project category"
+          value={params.categoryId}
+          allLabel="All project categories"
+          options={categories.map((c) => ({ value: c.id, label: c.name }))}
         />
       </div>
       <ListBody>

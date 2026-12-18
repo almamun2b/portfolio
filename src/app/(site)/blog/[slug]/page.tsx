@@ -1,5 +1,5 @@
 import { slugParams } from "@/lib/static-params";
-import type { Metadata } from "next";
+import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -100,9 +100,14 @@ async function PostArticle({
             <ul className="flex flex-wrap gap-2">
               {post.categories.map((category) => (
                 <li key={category.id}>
-                  <Badge variant="outline" size="md">
-                    {category.name}
-                  </Badge>
+                  <Link
+                    href={`/blog?category=${category.slug}` as Route}
+                    className="inline-flex rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  >
+                    <Badge variant="outline" size="md">
+                      {category.name}
+                    </Badge>
+                  </Link>
                 </li>
               ))}
             </ul>

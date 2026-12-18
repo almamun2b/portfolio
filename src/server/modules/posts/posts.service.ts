@@ -14,7 +14,7 @@ import { assertAdmin, requireAdmin } from "@/server/modules/auth/auth.guard";
 import { cacheLife, cacheTag } from "next/cache";
 import { QueryBuilder } from "query-builder-prisma";
 import "server-only";
-import { isUniqueViolation } from "../categories/categories.model";
+import { isUniqueViolation } from "../blog-categories/blog-categories.model";
 import { POST_SEARCHABLE_FIELDS } from "./posts.constants";
 import { postSelect, toPostDTO, type PostRow } from "./posts.model";
 
@@ -45,6 +45,11 @@ async function listPostsCached(
       fields: [...POST_SEARCHABLE_FIELDS],
     })
     .filter({ status: params.status })
+    .where(
+      params.categoryId
+        ? { blogCategories: { some: { id: params.categoryId } } }
+        : {},
+    )
     .orderBy([{ [params.sortBy]: params.sortOrder }, { id: "asc" }])
     .paginate({ page: params.page, limit: params.limit })
     .select(postSelect)
@@ -106,10 +111,10 @@ function toData(data: ReturnType<typeof postBodySchema.parse>) {
 
 async function assertCategories(ids: string[]): Promise<void> {
   if (ids.length === 0) return;
-  const found = await db.category.count({ where: { id: { in: ids } } });
+  const found = await db.blogCategory.count({ where: { id: { in: ids } } });
   if (found !== ids.length) {
-    throw AppError.validation("Unknown category.", {
-      categoryIds: ["One of the selected categories no longer exists."],
+    throw AppError.validation("Unknown blog category.", {
+      categoryIds: ["One of the selected blog categories no longer exists."],
     });
   }
 }
@@ -130,7 +135,9 @@ export async function createPost(input: PostInput): Promise<PostDTO> {
             null,
           ),
           authorId: actor.id,
-          categories: { connect: parsed.categoryIds.map((id) => ({ id })) },
+          blogCategories: {
+            connect: parsed.categoryIds.map((id) => ({ id })),
+          },
         },
         select: postSelect,
       });
@@ -175,7 +182,9 @@ export async function updatePost(input: UpdatePostInput): Promise<PostDTO> {
             parsed.publishedAt,
             before.publishedAt,
           ),
-          categories: { set: parsed.categoryIds.map((cid) => ({ id: cid })) },
+          blogCategories: {
+            set: parsed.categoryIds.map((cid) => ({ id: cid })),
+          },
         },
         select: postSelect,
       });

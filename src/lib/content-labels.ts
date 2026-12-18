@@ -8,9 +8,9 @@ export const PROJECT_CATEGORIES = [
   "automation",
   "frontend",
 ] as const;
-// The seed categories. Categories are rows in the database now (edited in
-// /admin/categories), so a category slug is any string; these constants only
-// seed the table and label the original four in tests.
+// The seed project categories. Categories are rows in the database now
+// (edited in /admin/project-categories), so a category slug is any string;
+// these constants only seed the table and label the original four in tests.
 export type SeedCategory = (typeof PROJECT_CATEGORIES)[number];
 export type ProjectCategory = string;
 

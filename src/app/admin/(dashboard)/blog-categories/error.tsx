@@ -2,9 +2,9 @@
 
 import { ErrorState } from "@/components/admin/error-state";
 
-export default function CategoriesError(props: {
+export default function BlogCategoriesError(props: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  return <ErrorState {...props} title="Categories could not load" />;
+  return <ErrorState {...props} title="Blog categories could not load" />;
 }

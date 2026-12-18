@@ -3,27 +3,27 @@ import { redirect } from "next/navigation";
 import { ListBody, ListRegion } from "@/components/ui/list-region";
 import { PageHeader } from "@/components/ui/page-header";
 import { SearchInput } from "@/components/ui/search-input";
-import { categoryListParamsSchema } from "@/lib/schemas/categories";
+import { blogCategoryListParamsSchema } from "@/lib/schemas/blog-categories";
 import { first, firstOf, withParams } from "@/lib/url-state";
 import { requireAdmin } from "@/server/modules/auth/auth.guard";
-import { listCategories } from "@/server/modules/categories/categories.service";
-import { AddCategoryButton } from "./_components/add-category-button";
-import { CategoriesTable } from "./_components/categories-table";
+import { listBlogCategories } from "@/server/modules/blog-categories/blog-categories.service";
+import { AddBlogCategoryButton } from "./_components/add-blog-category-button";
+import { BlogCategoriesTable } from "./_components/blog-categories-table";
 
-export const metadata: Metadata = { title: "Categories" };
+export const metadata: Metadata = { title: "Blog categories" };
 
-export default async function CategoriesPage({
+export default async function BlogCategoriesPage({
   searchParams,
-}: PageProps<"/admin/categories">) {
+}: PageProps<"/admin/blog-categories">) {
   await requireAdmin();
   const query = await searchParams;
-  const params = categoryListParamsSchema.parse(
+  const params = blogCategoryListParamsSchema.parse(
     firstOf(query, ["page", "limit", "searchTerm", "sortBy", "sortOrder"]),
   );
-  const data = await listCategories(params);
+  const data = await listBlogCategories(params);
   if (data.meta.total > 0 && params.page > data.meta.totalPage) {
     redirect(
-      withParams("/admin/categories", query, {
+      withParams("/admin/blog-categories", query, {
         page: data.meta.totalPage,
       }) as Route,
     );
@@ -32,13 +32,13 @@ export default async function CategoriesPage({
   return (
     <ListRegion>
       <PageHeader
-        title="Categories"
-        description="One list shared by projects and blog posts. A category shows on the public site once it has a published project or post."
-        actions={<AddCategoryButton />}
+        title="Blog categories"
+        description="Categories for blog posts only. They drive the /blog filter and the badges on posts."
+        actions={<AddBlogCategoryButton />}
       />
       <SearchInput
-        action="/admin/categories"
-        label="Search categories"
+        action="/admin/blog-categories"
+        label="Search blog categories"
         placeholder="Search by name or slug"
         defaultValue={params.searchTerm}
         preserve={{
@@ -48,7 +48,7 @@ export default async function CategoriesPage({
         }}
       />
       <ListBody>
-        <CategoriesTable data={data} params={params} searchParams={query} />
+        <BlogCategoriesTable data={data} params={params} searchParams={query} />
       </ListBody>
     </ListRegion>
   );

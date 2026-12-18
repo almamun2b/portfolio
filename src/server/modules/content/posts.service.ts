@@ -21,13 +21,13 @@ export async function getPosts(
   filter: { category?: string; limit?: number } = {},
 ): Promise<PostSummary[]> {
   "use cache";
-  cacheTag(CACHE_TAGS.POSTS, CACHE_TAGS.CATEGORIES);
+  cacheTag(CACHE_TAGS.POSTS, CACHE_TAGS.BLOG_CATEGORIES);
   cacheLife("days");
   const rows = await db.post.findMany({
     where: {
       status: "PUBLISHED",
       ...(filter.category
-        ? { categories: { some: { slug: filter.category } } }
+        ? { blogCategories: { some: { slug: filter.category } } }
         : {}),
     },
     select: postSelect,
@@ -39,7 +39,7 @@ export async function getPosts(
 
 export async function getPostBySlug(slug: string): Promise<PostDTO | null> {
   "use cache";
-  cacheTag(CACHE_TAGS.POSTS, CACHE_TAGS.CATEGORIES);
+  cacheTag(CACHE_TAGS.POSTS, CACHE_TAGS.BLOG_CATEGORIES);
   cacheLife("days");
   const row = await db.post.findFirst({
     where: { slug, status: "PUBLISHED" },
@@ -58,27 +58,4 @@ export async function getPostSlugs(): Promise<string[]> {
     orderBy: [{ publishedAt: "desc" }],
   });
   return rows.map((r) => r.slug);
-}
-
-/** Categories with at least one published post. */
-export async function getPostCategories(): Promise<
-  { slug: string; name: string; postCount: number }[]
-> {
-  "use cache";
-  cacheTag(CACHE_TAGS.POSTS, CACHE_TAGS.CATEGORIES);
-  cacheLife("days");
-  const rows = await db.category.findMany({
-    where: { posts: { some: { status: "PUBLISHED" } } },
-    select: {
-      slug: true,
-      name: true,
-      _count: { select: { posts: { where: { status: "PUBLISHED" } } } },
-    },
-    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-  });
-  return rows.map((r) => ({
-    slug: r.slug,
-    name: r.name,
-    postCount: r._count.posts,
-  }));
 }
