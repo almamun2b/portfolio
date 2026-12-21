@@ -70,6 +70,8 @@ const OPTIONS: sanitizeHtml.IOptions = {
     ],
     video: ["src", "controls", "preload"],
     audio: ["src", "controls", "preload", "aria-label"],
+    // A code block can scroll sideways, so a keyboard user must be able to focus it.
+    pre: ["tabindex"],
     code: ["class"],
     span: ["class", "style"],
     p: ["class", "style"],
@@ -80,7 +82,7 @@ const OPTIONS: sanitizeHtml.IOptions = {
     div: ["class", "data-icon"],
     ul: ["data-type"],
     li: ["data-type", "data-checked"],
-    input: ["type", "disabled", "checked"],
+    input: ["type", "disabled", "checked", "aria-label"],
     th: ["colspan", "rowspan"],
     td: ["colspan", "rowspan"],
   },
@@ -132,6 +134,17 @@ const OPTIONS: sanitizeHtml.IOptions = {
     video: (tagName, attribs) => ({
       tagName,
       attribs: { src: attribs.src ?? "", controls: "", preload: "metadata" },
+    }),
+    pre: (tagName) => ({ tagName, attribs: { tabindex: "0" } }),
+    // A checklist box is read-only on the site and needs a name of its own: the label around it holds nothing.
+    input: (tagName, attribs) => ({
+      tagName,
+      attribs: {
+        type: "checkbox",
+        disabled: "",
+        ...("checked" in attribs ? { checked: "" } : {}),
+        "aria-label": "checked" in attribs ? "Done" : "Not done",
+      },
     }),
     audio: (tagName, attribs) => ({
       tagName,

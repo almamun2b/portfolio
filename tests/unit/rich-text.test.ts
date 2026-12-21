@@ -59,6 +59,30 @@ describe("sanitizePostHtml", () => {
     expect(out).toContain('data-type="taskList"');
     expect(out).toContain("<table>");
   });
+
+  it("makes a code block focusable so it can be scrolled from the keyboard", () => {
+    const out = sanitizePostHtml(
+      '<pre tabindex="-1" onfocus="x()"><code class="language-ts">a</code></pre>',
+    );
+    expect(out).toBe(
+      '<pre tabindex="0"><code class="language-ts">a</code></pre>',
+    );
+    expect(sanitizePostHtml(out)).toBe(out);
+  });
+
+  it("gives every checklist box a name, makes it read-only, and drops other inputs' attributes", () => {
+    const out = sanitizePostHtml(
+      '<ul data-type="taskList"><li data-type="taskItem" data-checked="true"><label><input type="checkbox" checked onclick="x()" name="a" /></label><div><p>Done</p></div></li><li data-type="taskItem" data-checked="false"><label><input type="checkbox" /></label><div><p>Open</p></div></li></ul><input type="text" value="x" />',
+    );
+    expect(out).toContain(
+      '<input type="checkbox" disabled checked aria-label="Done" />',
+    );
+    expect(out).toContain(
+      '<input type="checkbox" disabled aria-label="Not done" />',
+    );
+    expect(out).not.toMatch(/onclick|name=|value=|type="text"/);
+    expect(sanitizePostHtml(out)).toBe(out);
+  });
 });
 
 describe("sanitizePostHtml media from a web address", () => {
