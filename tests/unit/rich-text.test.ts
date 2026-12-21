@@ -45,6 +45,138 @@ describe("sanitizePostHtml", () => {
     );
     expect(sanitizePostHtml(once)).toBe(once);
   });
+
+  it("preserves extended editor blocks and safe inline styles", () => {
+    const html =
+      '<h1>Main</h1><p class="lede" style="text-align:center">Intro</p><div class="callout" data-icon="info"><p>Note <mark>hi</mark> <span style="font-size:20px">big</span> <sub>2</sub> <sup>3</sup></p></div><ul data-type="taskList"><li data-type="taskItem" data-checked="true"><label><input type="checkbox" checked /></label><div><p>Done</p></div></li></ul><table><tbody><tr><th>Col</th><td>Val</td></tr></tbody></table>';
+    const out = sanitizePostHtml(html);
+    expect(out).toContain("<h1>Main</h1>");
+    expect(out).toContain('class="lede"');
+    expect(out).toContain("text-align:center");
+    expect(out).toContain('class="callout"');
+    expect(out).toContain("<mark>hi</mark>");
+    expect(out).toContain("font-size:20px");
+    expect(out).toContain('data-type="taskList"');
+    expect(out).toContain("<table>");
+  });
+
+  it("makes a code block focusable so it can be scrolled from the keyboard", () => {
+    const out = sanitizePostHtml(
+      '<pre tabindex="-1" onfocus="x()"><code class="language-ts">a</code></pre>',
+    );
+    expect(out).toBe(
+      '<pre tabindex="0"><code class="language-ts">a</code></pre>',
+    );
+    expect(sanitizePostHtml(out)).toBe(out);
+  });
+
+  it("gives every checklist box a name, makes it read-only, and drops other inputs' attributes", () => {
+    const out = sanitizePostHtml(
+      '<ul data-type="taskList"><li data-type="taskItem" data-checked="true"><label><input type="checkbox" checked onclick="x()" name="a" /></label><div><p>Done</p></div></li><li data-type="taskItem" data-checked="false"><label><input type="checkbox" /></label><div><p>Open</p></div></li></ul><input type="text" value="x" />',
+    );
+    expect(out).toContain(
+      '<input type="checkbox" disabled checked aria-label="Done" />',
+    );
+    expect(out).toContain(
+      '<input type="checkbox" disabled aria-label="Not done" />',
+    );
+    expect(out).not.toMatch(/onclick|name=|value=|type="text"/);
+    expect(sanitizePostHtml(out)).toBe(out);
+  });
+});
+
+describe("sanitizePostHtml media from a web address", () => {
+  const YT = "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ";
+
+  it("keeps an image block, its description and its caption", () => {
+    const out = sanitizePostHtml(
+      '<figure data-kind="mediaImage" data-src="x" data-mediaid=""><img src="https://a.test/x.png" alt="A red kite"><figcaption>Kite day</figcaption></figure>',
+    );
+    expect(out).toContain('<figure data-kind="mediaImage">');
+    expect(out).toContain(
+      '<img src="https://a.test/x.png" alt="A red kite" />',
+    );
+    expect(out).toContain("<figcaption>Kite day</figcaption>");
+    expect(out).not.toContain("data-src");
+    expect(out).not.toContain("data-mediaid");
+  });
+
+  it("drops an unknown data-kind value", () => {
+    const out = sanitizePostHtml('<figure data-kind="evil"><p>x</p></figure>');
+    expect(out).not.toContain("evil");
+    expect(out).not.toContain('data-kind="');
+  });
+
+  it("keeps a YouTube or Vimeo player and fixes how it is sandboxed", () => {
+    for (const src of [
+      YT,
+      "https://player.vimeo.com/video/76979871?h=abcdef1234",
+    ]) {
+      const out = sanitizePostHtml(
+        `<figure data-kind="videoEmbed"><iframe src="${src}" title="Demo" allow="camera; microphone" sandbox="allow-top-navigation" onload="x()"></iframe></figure>`,
+      );
+      expect(out).toContain(`src="${src}"`);
+      expect(out).toContain('title="Demo"');
+      expect(out).toContain('loading="lazy"');
+      expect(out).toContain(
+        'sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"',
+      );
+      expect(out).toContain(
+        'allow="encrypted-media; picture-in-picture; fullscreen"',
+      );
+      expect(out).not.toMatch(/camera|top-navigation|onload/);
+    }
+  });
+
+  it("gives a player without a title one, for screen readers", () => {
+    expect(sanitizePostHtml(`<iframe src="${YT}"></iframe>`)).toContain(
+      'title="Video"',
+    );
+  });
+
+  it("removes players from other sites and unsafe addresses", () => {
+    for (const src of [
+      "https://evil.test/embed/x",
+      "https://www.youtube-nocookie.com.evil.test/embed/x",
+      "http://www.youtube-nocookie.com/embed/x",
+      "//www.youtube-nocookie.com/embed/x",
+      "/embed/x",
+      "javascript:alert(1)",
+    ]) {
+      expect(sanitizePostHtml(`<iframe src="${src}"></iframe>`)).not.toContain(
+        "iframe",
+      );
+    }
+  });
+
+  it("keeps an audio file only over https, with controls and a name", () => {
+    const out = sanitizePostHtml(
+      '<figure data-kind="audioFile"><audio src="https://a.test/ep.mp3" autoplay onerror="x()"></audio><figcaption>c</figcaption></figure><audio src="http://a.test/ep.mp3"></audio><audio src="javascript:x()"></audio>',
+    );
+    expect(out).toContain(
+      '<audio src="https://a.test/ep.mp3" controls preload="metadata" aria-label="Audio">',
+    );
+    expect(out).toContain('data-kind="audioFile"');
+    expect(out).not.toMatch(/autoplay|onerror|http:|javascript/);
+    expect(out.match(/<audio/g)).toHaveLength(1);
+  });
+
+  it("keeps a video file only over https", () => {
+    const out = sanitizePostHtml(
+      '<video src="https://a.test/clip.mp4" autoplay onerror="x()"></video><video src="http://a.test/clip.mp4"></video><video src="javascript:x()"></video>',
+    );
+    expect(out).toContain(
+      '<video src="https://a.test/clip.mp4" controls preload="metadata">',
+    );
+    expect(out).not.toMatch(/autoplay|onerror|http:|javascript/);
+  });
+
+  it("is stable: sanitizing twice changes nothing", () => {
+    const once = sanitizePostHtml(
+      `<figure data-kind="videoEmbed"><iframe src="${YT}" title="Demo"></iframe><figcaption>c</figcaption></figure><figure data-kind="mediaVideo"><video src="https://a.test/clip.mp4"></video></figure><figure data-kind="audioFile"><audio src="https://a.test/ep.mp3" aria-label="Episode"></audio></figure>`,
+    );
+    expect(sanitizePostHtml(once)).toBe(once);
+  });
 });
 
 describe("htmlToText and readingMinutes", () => {

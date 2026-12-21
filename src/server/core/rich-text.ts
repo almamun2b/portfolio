@@ -1,12 +1,15 @@
 import "server-only";
 import sanitizeHtml from "sanitize-html";
 
+import { EMBED_HOSTS } from "@/lib/rich-text/media-url";
+
 // The blog editor (Tiptap) produces HTML. Nothing it sends is trusted: every
 // write goes through `sanitizePostHtml`, and pages render only the sanitized
 // result. The allow-list matches what the editor toolbar can produce.
 
 const OPTIONS: sanitizeHtml.IOptions = {
   allowedTags: [
+    "h1",
     "h2",
     "h3",
     "h4",
@@ -14,9 +17,13 @@ const OPTIONS: sanitizeHtml.IOptions = {
     "br",
     "hr",
     "strong",
+    "b",
     "em",
     "u",
     "s",
+    "mark",
+    "sub",
+    "sup",
     "code",
     "pre",
     "blockquote",
@@ -25,17 +32,131 @@ const OPTIONS: sanitizeHtml.IOptions = {
     "li",
     "a",
     "img",
+    "span",
+    "div",
+    "table",
+    "thead",
+    "tbody",
+    "tr",
+    "th",
+    "td",
+    "input",
+    "label",
+    "figure",
+    "figcaption",
+    "iframe",
+    "video",
+    "audio",
   ],
   allowedAttributes: {
     a: ["href", "title", "target", "rel"],
-    img: ["src", "alt", "width", "height"],
+    img: ["src", "alt", "width", "height", "loading", "decoding"],
+    // The editor finds its media blocks again by this; any other value is dropped.
+    figure: [
+      {
+        name: "data-kind",
+        values: ["mediaImage", "mediaVideo", "videoEmbed", "audioFile"],
+      },
+    ],
+    // The transforms below rebuild both tags from `src` / `title` alone, then set the rest themselves.
+    iframe: [
+      "src",
+      "title",
+      "allowfullscreen",
+      "loading",
+      "referrerpolicy",
+      "allow",
+      "sandbox",
+    ],
+    video: ["src", "controls", "preload"],
+    audio: ["src", "controls", "preload", "aria-label"],
+    // A code block can scroll sideways, so a keyboard user must be able to focus it.
+    pre: ["tabindex"],
     code: ["class"],
+    span: ["class", "style"],
+    p: ["class", "style"],
+    h1: ["style"],
+    h2: ["style"],
+    h3: ["style"],
+    h4: ["style"],
+    div: ["class", "data-icon"],
+    ul: ["data-type"],
+    li: ["data-type", "data-checked"],
+    input: ["type", "disabled", "checked", "aria-label"],
+    th: ["colspan", "rowspan"],
+    td: ["colspan", "rowspan"],
   },
-  allowedClasses: { code: [/^language-[\w-]+$/] },
+  allowedClasses: {
+    code: [/^language-[\w-]+$/],
+    span: [/^hljs-[\w-]+$/],
+    p: ["lede"],
+    div: ["callout"],
+  },
+  allowedStyles: {
+    "*": {
+      "text-align": [/^(left|center|right|justify)$/],
+    },
+    span: {
+      "font-size": [/^\d{1,2}(?:\.\d)?px$/],
+    },
+  },
   allowedSchemes: ["https", "http", "mailto"],
-  allowedSchemesByTag: { img: ["https"] },
+  allowedSchemesByTag: {
+    img: ["https"],
+    iframe: ["https"],
+    video: ["https"],
+    audio: ["https"],
+  },
+  // Players come only from these sites (the same list as the CSP `frame-src`).
+  allowedIframeHostnames: [...EMBED_HOSTS],
+  allowIframeRelativeUrls: false,
   allowProtocolRelative: false,
+  // A player or video whose address was rejected above is left with no `src`: remove it, not an empty shell.
+  exclusiveFilter: (frame) =>
+    (frame.tag === "iframe" ||
+      frame.tag === "video" ||
+      frame.tag === "audio") &&
+    !frame.attribs.src,
   transformTags: {
+    iframe: (tagName, attribs) => ({
+      tagName,
+      attribs: {
+        src: attribs.src ?? "",
+        title: attribs.title?.trim() ? attribs.title.trim() : "Video",
+        allowfullscreen: "",
+        loading: "lazy",
+        referrerpolicy: "strict-origin-when-cross-origin",
+        allow: "encrypted-media; picture-in-picture; fullscreen",
+        sandbox:
+          "allow-scripts allow-same-origin allow-presentation allow-popups",
+      },
+    }),
+    video: (tagName, attribs) => ({
+      tagName,
+      attribs: { src: attribs.src ?? "", controls: "", preload: "metadata" },
+    }),
+    pre: (tagName) => ({ tagName, attribs: { tabindex: "0" } }),
+    // A checklist box is read-only on the site and needs a name of its own: the label around it holds nothing.
+    input: (tagName, attribs) => ({
+      tagName,
+      attribs: {
+        type: "checkbox",
+        disabled: "",
+        ...("checked" in attribs ? { checked: "" } : {}),
+        "aria-label": "checked" in attribs ? "Done" : "Not done",
+      },
+    }),
+    audio: (tagName, attribs) => ({
+      tagName,
+      attribs: {
+        src: attribs.src ?? "",
+        controls: "",
+        preload: "metadata",
+        "aria-label": attribs["aria-label"]?.trim()
+          ? attribs["aria-label"].trim()
+          : "Audio",
+      },
+    }),
     a: (tagName, attribs) => {
       const href = attribs.href ?? "";
       const external = /^https?:/i.test(href);
@@ -60,7 +181,7 @@ export function sanitizePostHtml(html: string): string {
 export function htmlToText(html: string): string {
   // Block boundaries become spaces first, so "<p>a</p><p>b</p>" is "a b".
   const spaced = html.replace(
-    /<\/(?:p|h[1-6]|li|blockquote|pre|ul|ol)>|<br\s*\/?>|<hr\s*\/?>/gi,
+    /<\/(?:p|h[1-6]|li|blockquote|pre|ul|ol|div|tr|th|td)>|<br\s*\/?>|<hr\s*\/?>/gi,
     " $&",
   );
   return sanitizeHtml(spaced, { allowedTags: [], allowedAttributes: {} })
