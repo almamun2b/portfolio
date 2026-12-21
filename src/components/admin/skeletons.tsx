@@ -32,13 +32,13 @@ export function CardGridSkeleton({ count = 4 }: { count?: number }) {
 /** Toolbar + table card, for list pages. */
 export function ListPageSkeleton() {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-h-0 flex-1 flex-col gap-6">
       <HeaderSkeleton />
       <div className="flex flex-col gap-3 sm:flex-row">
         <Skeleton className="h-11 w-full sm:max-w-sm" />
         <Skeleton className="h-11 w-full sm:w-44" />
       </div>
-      <Card>
+      <Card className="flex min-h-0 flex-1 flex-col">
         <TableSkeleton rows={8} columns={5} />
       </Card>
     </div>

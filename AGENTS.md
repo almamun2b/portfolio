@@ -122,7 +122,7 @@ These are summarised from ARCHITECTURE.md §3–§11. Follow them even while the
 - Interactive primitives are **hand-built in `src/components/ui/` on native platform features**, by the owner's decision (no shadcn library, no Radix): `Dialog`/`Sheet`/`Lightbox` on the modal `<dialog>` (browser-managed focus trap, Esc, focus return), `Tabs` as a WAI-ARIA tablist with roving tabindex, `Accordion` on `<details>`. Reuse them; don't add a second dialog or tab implementation.
 - Scroll reveal is CSS-only (`<Reveal>` + scroll-driven animation in globals.css); never hide content with script, and never wrap the hero.
 - Every async segment gets `loading.tsx` (layout-stable skeleton) and `error.tsx`; independent widgets stream behind their own `<Suspense>` and `WidgetBoundary` (`catchError`). The first server render shows no loader: spinners and dimming appear only while navigating (`PendingMark`/`useUrlState` → `ListRegion`) and mutating (`SubmitButton`). Mutations show pending, success, and error states, and destructive ones need confirmation.
-- List, filter, and pagination state lives in `searchParams` (`page`, `limit`, `searchTerm`, `sortBy`, `sortOrder`, plus filters), so URLs are shareable and agent-navigable. Rows per page is a dropdown (`PerPageSelect`, 10/25/50).
+- List, filter, and pagination state lives in `searchParams` (`page`, `limit`, `searchTerm`, `sortBy`, `sortOrder`, plus filters), so URLs are shareable and agent-navigable. Rows per page is a dropdown (`PerPageSelect`, 10/20/30/40/50/100).
 - Images use `next/image` with `sizes`; fonts use `next/font`; third-party scripts use `next/script`. Respect `prefers-reduced-motion`.
 
 ## Code size limits

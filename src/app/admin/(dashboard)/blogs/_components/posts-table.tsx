@@ -98,7 +98,7 @@ export function PostsTable({
     params.status !== undefined ||
     params.categoryId !== undefined;
   return (
-    <Card>
+    <Card className="flex min-h-0 flex-1 flex-col">
       {data.meta.total === 0 ? (
         <EmptyState
           icon={Newspaper}

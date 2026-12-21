@@ -144,7 +144,7 @@ describe("list params", () => {
   it("keeps valid values", () => {
     const params = userListParamsSchema.parse({
       page: "3",
-      limit: "25",
+      limit: "30",
       sortBy: "email",
       sortOrder: "asc",
       status: "ACTIVE",
@@ -152,7 +152,7 @@ describe("list params", () => {
     });
     expect(params).toMatchObject({
       page: 3,
-      limit: 25,
+      limit: 30,
       sortBy: "email",
       sortOrder: "asc",
       status: "ACTIVE",

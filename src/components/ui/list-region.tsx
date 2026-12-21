@@ -16,7 +16,10 @@ export function ListRegion({
   className?: string;
 }) {
   return (
-    <div className={cn("group/list flex flex-col gap-6", className)}>
+    <div
+      data-list-region="true"
+      className={cn("group/list flex min-h-0 flex-1 flex-col gap-6", className)}
+    >
       {children}
     </div>
   );
@@ -24,8 +27,16 @@ export function ListRegion({
 
 export function ListBody({ children }: { children: ReactNode }) {
   return (
-    <div className="transition-opacity duration-150 group-has-[[data-pending]]/list:pointer-events-none group-has-[[data-pending]]/list:opacity-60">
-      {children}
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-6 top-0 z-20 h-0.5 overflow-hidden rounded-full bg-primary/15 opacity-0 transition-opacity duration-150 group-has-[[data-pending]]/list:opacity-100"
+      >
+        <div className="h-full w-1/3 bg-gradient-brand motion-safe:animate-table-progress motion-reduce:w-full motion-reduce:opacity-75" />
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col transition-[opacity,filter] duration-150 group-has-[[data-pending]]/list:pointer-events-none group-has-[[data-pending]]/list:opacity-45 group-has-[[data-pending]]/list:grayscale-[25%]">
+        {children}
+      </div>
     </div>
   );
 }

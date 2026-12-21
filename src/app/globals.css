@@ -13,6 +13,7 @@
    (the mobile drawer is outside it and always shows labels). */
 @custom-variant rail (&:where([data-admin-sidebar="collapsed"] *));
 @custom-variant collapsed (&:where([data-admin-sidebar="collapsed"] #admin-sidebar *));
+@custom-variant admin-list (&:where([data-admin-list="true"] *));
 
 /* ── Tokens: dark (default) ────────────────────────────────────────────────
    Active palette: Violet → Indigo on a plum-black. Two hues, two-stop
@@ -241,6 +242,7 @@
   --animate-bob: bob var(--bob-duration, 4.2s) ease-in-out infinite;
   --animate-caret: caret 1s steps(1) infinite;
   --animate-shimmer: shimmer 2.4s linear infinite;
+  --animate-table-progress: table-progress 1.2s ease-in-out infinite;
 
   @keyframes marquee {
     to {
@@ -284,6 +286,14 @@
   @keyframes shimmer {
     to {
       background-position: 200% 0;
+    }
+  }
+  @keyframes table-progress {
+    0% {
+      transform: translateX(-100%);
+    }
+    100% {
+      transform: translateX(350%);
     }
   }
 }
@@ -373,6 +383,11 @@
     caret-color: var(--primary);
     min-height: 100dvh;
     text-rendering: optimizeLegibility;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
   }
 
   /* The page glow on its own fixed layer (below the constellation canvas at

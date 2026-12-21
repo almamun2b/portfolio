@@ -28,7 +28,7 @@ export const passwordSchema = z
 export const idSchema = z.string().trim().min(1).max(64);
 
 /** Page size choices offered by <Pagination> and accepted by the API. */
-export const PAGE_SIZES = [10, 25, 50] as const;
+export const PAGE_SIZES = [10, 20, 30, 40, 50, 100] as const;
 export const DEFAULT_PAGE_SIZE = 10;
 
 /**

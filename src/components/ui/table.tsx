@@ -14,7 +14,7 @@ export function TableScroll({ className, ...props }: ComponentProps<"div">) {
       // Keyboard users can scroll a focusable region.
       tabIndex={0}
       className={cn(
-        "overflow-x-auto rounded-[inherit] focus-visible:outline-offset-[-2px]",
+        "min-h-0 flex-1 overflow-auto rounded-[inherit] focus-visible:outline-offset-[-2px]",
         className,
       )}
       {...props}
@@ -35,7 +35,7 @@ export function THead({ className, ...props }: ComponentProps<"thead">) {
   return (
     <thead
       className={cn(
-        "border-b border-border-strong bg-muted/60 text-xs tracking-wide text-muted-foreground uppercase",
+        "sticky top-0 z-10 border-b border-border-strong bg-card-solid text-xs tracking-wide text-muted-foreground uppercase",
         className,
       )}
       {...props}

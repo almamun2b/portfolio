@@ -113,7 +113,7 @@ export default async function AuditLogPage({
         />
       </div>
       <ListBody>
-        <Card>
+        <Card className="flex min-h-0 flex-1 flex-col">
           {data.meta.total === 0 ? (
             <EmptyState
               icon={ScrollText}

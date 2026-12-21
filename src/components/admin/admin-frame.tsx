@@ -1,11 +1,38 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { Suspense, useLayoutEffect, useState, type ReactNode } from "react";
 import { DialogCloseButton, Sheet } from "@/components/ui/dialog";
 import { AdminBrand } from "./brand";
 import { SidebarNav } from "./sidebar-nav";
 import { SidebarToggle } from "./sidebar-toggle";
 import { Topbar } from "./topbar";
+
+const LIST_ROUTES = new Set([
+  "/admin/projects",
+  "/admin/project-categories",
+  "/admin/blogs",
+  "/admin/blog-categories",
+  "/admin/messages",
+  "/admin/users",
+  "/admin/audit-log",
+]);
+
+function AdminScrollSync() {
+  const pathname = usePathname();
+  const isList = LIST_ROUTES.has(pathname);
+
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    if (isList) root.dataset.adminList = "true";
+    else delete root.dataset.adminList;
+    return () => {
+      delete root.dataset.adminList;
+    };
+  }, [isList]);
+
+  return null;
+}
 
 /**
  * The dashboard shell: fixed sidebar (collapsible from `lg`, the handle at its
@@ -25,6 +52,9 @@ export function AdminFrame({
 
   return (
     <div className="min-h-dvh">
+      <Suspense fallback={null}>
+        <AdminScrollSync />
+      </Suspense>
       <a
         href="#main"
         className="fixed top-3 left-3 z-[100] -translate-y-24 rounded-full bg-gradient-button px-5 py-3 text-sm font-semibold text-primary-foreground shadow-button transition-transform focus-visible:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -71,7 +101,7 @@ export function AdminFrame({
         </div>
       </Sheet>
 
-      <div className="flex min-h-dvh flex-col transition-[padding] duration-300 ease-out-expo lg:pl-64 lg:rail:pl-[4.5rem]">
+      <div className="flex min-h-dvh flex-col transition-[padding] duration-300 ease-out-expo lg:pl-64 lg:rail:pl-[4.5rem] admin-list:h-dvh admin-list:overflow-hidden">
         <Topbar
           onOpenMenu={() => {
             setDrawerOpen(true);
@@ -80,7 +110,7 @@ export function AdminFrame({
         <main
           id="main"
           tabIndex={-1}
-          className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 outline-none sm:px-6 sm:py-8 lg:px-8"
+          className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 py-6 outline-none sm:px-6 sm:py-8 lg:px-8 admin-list:min-h-0"
         >
           {children}
         </main>

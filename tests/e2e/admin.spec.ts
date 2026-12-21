@@ -228,10 +228,17 @@ test.describe("signed in", () => {
     await expect(page).toHaveURL(/\/admin$/);
     await page.goto("/admin/audit-log");
     const rows = page.getByLabel("Rows per page");
-    await expect(rows.locator("option")).toHaveText(["10", "25", "50"]);
-    await rows.selectOption("25");
-    await expect(page).toHaveURL(/\/admin\/audit-log\?limit=25$/);
-    await expect(rows).toHaveValue("25");
+    await expect(rows.locator("option")).toHaveText([
+      "10",
+      "20",
+      "30",
+      "40",
+      "50",
+      "100",
+    ]);
+    await rows.selectOption("20");
+    await expect(page).toHaveURL(/\/admin\/audit-log\?limit=20$/);
+    await expect(rows).toHaveValue("20");
     await rows.selectOption("10");
     await expect(page).toHaveURL(/\/admin\/audit-log$/);
   });
