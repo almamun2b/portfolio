@@ -1,0 +1,169 @@
+/* The editing surface: the site's article type, plus what only exists while editing. */
+@layer components {
+  .rte .prose {
+    font-size: 16px;
+  }
+  .rte .prose > :first-child {
+    margin-top: 0;
+  }
+  .rte .prose p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    color: var(--muted-foreground);
+    pointer-events: none;
+  }
+  .rte .prose .callout::before {
+    content: "i";
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    margin-top: 3px;
+    border: 1.5px solid var(--primary);
+    border-radius: 50%;
+    color: var(--primary-strong);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .rte .prose code {
+    padding: 0.1em 0.4em;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--muted);
+    font: 0.9em var(--font-mono);
+    overflow-wrap: anywhere;
+  }
+  .rte .prose pre code {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    font: inherit;
+    overflow-wrap: normal;
+  }
+  .rte .prose pre {
+    margin: 20px 0;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--card-solid);
+    color: var(--foreground);
+    padding: 20px 22px;
+    font: 14px/1.65 var(--font-mono);
+    overflow: auto;
+  }
+  .rte .prose .tableWrapper {
+    overflow-x: auto;
+  }
+  .rte .prose table {
+    width: 100%;
+    margin: 20px 0;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 15px;
+  }
+  .rte .prose th,
+  .rte .prose td {
+    position: relative;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    vertical-align: top;
+    text-align: left;
+  }
+  .rte .prose th {
+    background: var(--muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted-foreground);
+  }
+  .rte .prose td p,
+  .rte .prose th p {
+    margin: 0;
+  }
+  .rte .prose .selectedCell {
+    background: color-mix(in srgb, var(--primary) 16%, transparent);
+  }
+  .rte .prose ul[data-type="taskList"] {
+    list-style: none;
+    padding-left: 0;
+  }
+  .rte .prose ul[data-type="taskList"] li {
+    display: flex;
+    gap: 8px;
+  }
+  .rte .prose ul[data-type="taskList"] li > div {
+    flex: 1;
+  }
+  .rte .prose ul[data-type="taskList"] p {
+    margin: 0;
+  }
+  .rte .prose li p {
+    margin: 0;
+  }
+  .rte .prose figure[data-pending] {
+    position: relative;
+  }
+  .rte .prose figure[data-pending] img,
+  .rte .prose figure[data-pending] video {
+    opacity: 0.5;
+  }
+  .rte .prose figure[data-pending]::after {
+    content: "Adding…";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    padding: 4px 10px;
+    border-radius: 9999px;
+    background: var(--foreground);
+    color: var(--background);
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+  .rte .prose figure[data-progress]::after {
+    content: "Uploading " attr(data-progress) "%";
+  }
+  .rte .prose figure[data-failed]::after {
+    content: "Could not add: " attr(data-failed);
+    background: var(--error);
+  }
+  /* A click on a player selects its block (and opens the title and caption menu) instead of playing the video. */
+  .rte .prose figure iframe,
+  .rte .prose figure audio {
+    pointer-events: none;
+  }
+  .rte .prose .ProseMirror-selectednode {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+    border-radius: 14px;
+  }
+  .rte .rte-drag {
+    position: absolute;
+    left: 2px;
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 24px;
+    border-radius: 4px;
+    color: var(--muted-foreground);
+    cursor: grab;
+  }
+  .rte .rte-drag[hidden] {
+    display: none;
+  }
+  .rte .rte-drag:hover {
+    background: var(--muted);
+    color: var(--foreground);
+  }
+  .rte .rte-drag:active {
+    cursor: grabbing;
+  }
+  @media (hover: none) {
+    .rte .rte-drag {
+      display: none;
+    }
+  }
+}

@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { env } from "./src/env";
+import { EMBED_HOSTS } from "./src/lib/rich-text/media-url";
 
 const root = import.meta.dirname;
 
@@ -11,7 +12,11 @@ const csp = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  // Pictures and videos the author adds by web address (blog posts) come from any https site; players only from
+  // the embed hosts the editor and the sanitizer allow.
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' blob: https:",
+  `frame-src ${EMBED_HOSTS.map((host) => `https://${host}`).join(" ")}`,
   "font-src 'self'",
   "connect-src 'self'",
   "worker-src 'self' blob:",
