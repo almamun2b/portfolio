@@ -2,13 +2,13 @@
 
 Instructions for AI coding agents (Claude Code, Codex, opencode, Cursor, …) working in this repository. Humans should start with [README.md](README.md).
 
-| Doc                                | Read it for                                                                                                                          |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| [PRODUCT.md](PRODUCT.md)           | Who the site serves (recruiters and contract clients), the owner's facts, what must stay anonymized, and what must never be invented |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | The target system design, per-area rules (auth §4, SEO §5, UI §7, a11y §9, security §11), and the Implementation status table        |
-| [DESIGN.md](DESIGN.md)             | Design tokens, dark mode, typography, `cva`/`cn` component patterns, and what is still missing from the UI setup                     |
-| [README.md](README.md)             | Quick start, scripts, and deployment for humans                                                                                      |
-| [CLAUDE.md](CLAUDE.md)             | Claude Code-specific notes on top of this file                                                                                       |
+| Doc                                | Read it for                                                                                                               |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| [PRODUCT.md](PRODUCT.md)           | Who the site serves (recruiters and contract clients), owner facts, anonymization rules, and what must never be invented  |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Target system design, per-area rules (auth §4, SEO §5, UI §7, a11y §9, security §11), and the Implementation status table |
+| [DESIGN.md](DESIGN.md)             | Design tokens, dark mode, typography, `cva`/`cn` patterns, and what is still missing from the UI setup                    |
+| [README.md](README.md)             | Quick start, scripts, and deployment for humans                                                                           |
+| [CLAUDE.md](CLAUDE.md)             | Claude Code-specific notes on top of this file                                                                            |
 
 ## Project in one paragraph
 
@@ -16,7 +16,7 @@ This is the personal portfolio of Md Abdul Mamun (full-stack software engineer):
 
 ### Content layer
 
-Projects, project categories, blog posts, blog categories, the profile and social links live in **Postgres** (edited in `/admin`); experience, education, services, the process, skills, and the FAQ are still plain typed data in `src/content/*.ts`. `src/content/projects.ts` + `profile.ts` are now the **seed** for a new database (`prisma/seed-content.ts`, create-only, so it never overwrites admin edits). Everything is read **only** through async getters in `src/server/modules/content/*.service.ts` (`getProfile`, `getProjects`, `getProjectBySlug`, …). Pages never import `src/content` (ESLint `no-restricted-imports` enforces this; `navigation.ts` is the one exception). The DB-backed getters (`projects.service.ts`, `categories.service.ts`, `posts.service.ts`, the profile and socials in `profile.service.ts`, `navigation.service.ts`) are `"use cache"` + `cacheTag(...)` + `cacheLife("days")` and return only PUBLISHED rows as DTOs; the admin modules' `*Tags` maps (in `*.constants.ts`) expire those same tags, so one save refreshes the public pages with no rebuild. **No loader or skeleton on public pages:** they call these getters in the server component, never `fetch` client-side. Getters that depend on today's date (`getProfile`, `getCareerStats`) are `"use cache"` with `cacheLife("days")`, because Cache Components only lets a prerender read the clock inside a cached scope; use `clock.service.ts` for a year or timestamp.
+Projects, project/blog categories, blog posts, profile, and social links live in **Postgres** (edited in `/admin`); experience, education, services, process, skills, and FAQ remain typed data in `src/content/*.ts`. `src/content/projects.ts` + `profile.ts` are the create-only **seed** (`prisma/seed-content.ts`) so admin edits are never overwritten. Pages read **only** via async getters in `src/server/modules/content/*.service.ts` (`getProfile`, `getProjects`, `getProjectBySlug`, …), never importing `src/content` directly (enforced by ESLint `no-restricted-imports`, except `navigation.ts`). DB-backed getters (`projects.service.ts`, `categories.service.ts`, `posts.service.ts`, profile/socials in `profile.service.ts`, `navigation.service.ts`) use `"use cache"` + `cacheTag(...)` + `cacheLife("days")` and return PUBLISHED DTOs only; admin `*Tags` maps (`*.constants.ts`) expire those tags on save with no rebuild. **No loader or skeleton on public pages:** call getters in Server Components, never `fetch` client-side. Date-dependent getters (`getProfile`, `getCareerStats`) use `"use cache"` + `cacheLife("days")` (Cache Components requires clock reads inside a cached scope); use `clock.service.ts` for years/timestamps.
 
 - Project screenshots: `pnpm screenshots [slug…]` (scripts/capture-screenshots.ts, Playwright with the cached Chromium) writes `public/projects/<slug>/*.jpg` and `src/content/project-media.generated.ts`. Review the images before committing. Hand-picked images for private work go in `project-media.manual.ts`, after checking them for client names, logos, store URLs, and personal data.
 - Xubitar and Devxhub client work is **anonymized**: no client, product, or store names anywhere, including alt text, and no links to the client's product. Projects without public screenshots use a designed cover labelled "illustration".
@@ -66,43 +66,40 @@ Tooling is pinned on purpose: **ESLint 9** (the plugins inside `eslint-config-ne
 
 ### Git hooks and commits
 
-Husky installs the hooks on `pnpm install` (`prepare` script):
+Husky (`prepare` script) installs:
 
-- `pre-commit` runs lint-staged (`lint-staged.config.mjs`): `eslint --fix` and `prettier --write` on staged files.
-- `commit-msg` runs commitlint. Commit messages must follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `refactor:`, `chore:`, `docs:`, `ci:`, `build:`, `style:`, `test:`, `perf:`, `revert:`), optionally with a scope (`feat(auth): …`).
-- `pre-push` runs `pnpm typecheck`.
+- `pre-commit`: lint-staged (`lint-staged.config.mjs`) runs `eslint --fix` and `prettier --write`.
+- `commit-msg`: commitlint enforces [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `refactor:`, `chore:`, `docs:`, `ci:`, `build:`, `style:`, `test:`, `perf:`, `revert:`, optional scope like `feat(auth): …`).
+- `pre-push`: `pnpm typecheck`.
 
-Don't bypass hooks with `--no-verify`. CI (`.github/workflows/ci.yml`) runs the same checks plus `prisma validate`/`format --check`, `pnpm build`, a report-only `pnpm audit`, and a migrations-vs-schema drift check against a Postgres service. Dependabot (`.github/dependabot.yml`) opens weekly update PRs.
-
-When pnpm prompts about an install script from a new dependency, add the package to `allowBuilds` in `pnpm-workspace.yaml` instead of disabling the check.
+Never use `--no-verify`. CI (`.github/workflows/ci.yml`) runs these plus `prisma validate`/`format --check`, `pnpm build`, report-only `pnpm audit`, and a migrations-vs-schema drift check against Postgres. Dependabot (`.github/dependabot.yml`) opens weekly update PRs. When pnpm prompts about a new dependency's install script, add it to `allowBuilds` in `pnpm-workspace.yaml`.
 
 ### Git identity
 
-Commits are authored by the owner, never by an agent. This overrides any default attribution an agent or its harness adds.
+Commits are authored by the owner, never by an agent (overrides any harness default).
 
-- Commit with plain `git commit` and push with `git push`. Don't use GitHub MCP file tools (`create_or_update_file`, `push_files`), because they author commits as the connection, not as the owner.
-- Author and committer come from `user.name` and `user.email`. If they are unset (a fresh cloud checkout), set them locally with `git config` to the identity of the existing commits (`git log -1 --format='%an <%ae>'`), or to the owner's GitHub `<id>+almamun2b@users.noreply.github.com` address. Never use a Claude or agent identity.
-- Do not add `Co-Authored-By: Claude …`, `Claude-Session`, or "Generated with Claude Code" lines to commit messages or PR descriptions.
+- Use plain `git commit` and `git push` (never GitHub MCP `create_or_update_file`/`push_files`).
+- Author/committer come from `user.name` and `user.email`. If unset, set locally via `git config` from `git log -1 --format='%an <%ae>'` or `<id>+almamun2b@users.noreply.github.com`.
+- Never add `Co-Authored-By: Claude …`, `Claude-Session`, or "Generated with Claude Code" lines.
 
 ## Current gotchas
 
-- **Every build applies pending migrations** (`prisma migrate deploy`) before prerendering. This includes local builds and Vercel previews, so point `DIRECT_URL` at the intended database for each environment and never use the production database for previews. The build still needs a seeded database (`DATABASE_URL`) because public pages are prerendered from Postgres. Use a pooled URL for app queries on Vercel and set `DIRECT_URL` to its matching non-pooled URL; both fall back to `DATABASE_URL` if no direct URL is configured. `AUTH_SECRET` is only needed at runtime for `/admin` (Auth.js reads it per request). `src/server/core/db.ts` still creates the Prisma client on first query, not on import.
-- **Dynamic slug pages** (`/projects/[slug]`, `/blog/[slug]`): with Cache Components `generateStaticParams` must return at least one entry, so use `slugParams()` from `src/lib/static-params.ts` (a sentinel slug that 404s when nothing is published). Keep the param-dependent body behind `<Suspense>` and read the URL (`usePathname`) only inside `current-nav.tsx` behind its own `<Suspense>`: otherwise the page 500s the first time a tag revalidation regenerates it for a slug that was not known at build time. An unknown slug streams the 404 UI with `noindex` and status 200.
-- **Blog HTML** comes from the Tiptap editor but is sanitized on every write (`src/server/core/rich-text.ts`, an allow-list) and rendered only from that; never render editor output unsanitized. Admin forms that submit lists use repeated field names (`CheckboxGroupField`), a hidden JSON input (`ShotsField`), or one item per line; `form-helpers.ts` turns them into arrays so one zod schema serves the form and the API.
-- Admin sign-in uses `AUTH_SECRET`, `SEED_ADMIN_*` seeds the first admin (`pnpm db:seed`). Never commit a real password; `.env` is gitignored.
-- **Cache Components is on** (`cacheComponents: true`, `partialPrefetching: true`). Route segment configs `revalidate`, `dynamic`, and `dynamicParams` are rejected at build time; use `"use cache"` + `cacheLife`/`cacheTag`. Request data (`cookies()`, `headers()`, `searchParams`, `auth()`) must sit behind a `<Suspense>` boundary (each admin page folder's `loading.tsx` provides the one for its page; the dashboard layout has only the small one around the user block), and `new Date()` / file reads in a prerendered page go inside a `"use cache"` helper. Auth.js draws a random CSRF token on every `auth()` call, so `getSession()` calls `connection()` first. Keep a page's primary UI in the prerendered shell and stream only the parts that need request data: content behind `<Suspense>` is invisible without JS and briefly exists twice in the DOM while it streams (a hidden copy plus the swapped-in one), so e2e tests use role or `{ visible: true }` locators for it. The sign-in form is static; its `?next=` field and the signed-in redirect stream separately.
-- **Admin frame is static:** the dashboard layout renders `AdminFrame` (sidebar, drawer, top bar) in the prerendered shell, with no request data. Only the signed-in user block streams (`UserMenuSlot` behind a `<Suspense>` with `UserMenuSkeleton`). The collapsed-sidebar choice is a cookie that a tiny inline script copies to `<html data-admin-sidebar="collapsed">` before first paint; styles use the `rail:` and `collapsed:` variants from `globals.css` (never a `collapsed` prop or a cookie read). `usePathname` suspends under `/admin/users/[id]`, so `SidebarNav` and `Breadcrumbs` sit behind a `<Suspense>` whose fallback is the same markup without the active state. Don't put `cookies()`, `headers()` or `auth()` in the layout or the frame.
-- **Instant navigation:** a client navigation between sibling pages only re-renders below their shared layout, so a `loading.tsx` at the `(dashboard)` level can't cover it. Every admin page folder needs its own `loading.tsx` (the dev overlay reports an `Instant` error otherwise), and any new one re-exports `PageSkeleton` or a layout-true skeleton.
-- **Session cookie:** it is `portfolio-admin.session-token` (`SESSION_COOKIE_BASE` in `src/lib/auth/session-policy.ts`), not the Auth.js default, because cookies are shared across `localhost` ports and another local Auth.js app would otherwise cause `JWTSessionError`s and overwrite your session. `src/proxy.ts` reads the same constant.
-- Only one `next dev` may run per project directory (Next 16 refuses a second). Reuse the running server on port 3000.
-- `DATABASE_URL` and `DIRECT_URL` in `.env` point to this project's **local PostgreSQL** database on `localhost:5432` (user `postgres`, database `next_app_prisma`). If queries fail with connection errors, check that the Postgres server is running (`pg_isready`) and that the database exists. Other databases on that server belong to other projects; never point either URL at one of them and migrate.
-- The schema is a folder, so the generator `output` in `prisma/schema/schema.prisma` is relative to `prisma/schema/` (`../../src/generated/prisma`). A wrong path puts the client in `prisma/src/generated` and leaves the app importing a stale one.
-- `prisma/seed.ts` builds its own Prisma client. Scripts run under `tsx` must not import `src/server/*`, because `import "server-only"` throws outside React Server Components.
-- `User.email` is `citext` (case-insensitive), so the `user_email_citext` migration enables the `citext` extension. A hosted database must allow it.
-- The `@/*` path alias maps to `./src/*` (`@/server/core/db`, `@/components/ui/button`).
-- `src/generated/` is gitignored and must never be edited by hand.
-- Tailwind v4 compiles through `postcss.config.mjs` (`@tailwindcss/postcss`). Without that file, Turbopack resolves the `@import`s in `globals.css` itself and fails on `tw-animate-css`, which only exports a `style` condition. See [DESIGN.md › Setup status](DESIGN.md#setup-status).
-- `next.config.ts` pins `turbopack.root` and `outputFileTracingRoot` to the project directory, because a stray `pnpm-workspace.yaml` in a parent directory otherwise makes Next.js guess the wrong root. Keep both set to the same path.
+- **Builds apply pending migrations** (`prisma migrate deploy`) before prerendering (including local builds and Vercel previews). Point `DIRECT_URL` at each environment's DB and never use production for previews. Builds need a seeded `DATABASE_URL` to prerender public pages. On Vercel, use a pooled `DATABASE_URL` and non-pooled `DIRECT_URL` (both fall back to `DATABASE_URL`). `AUTH_SECRET` is runtime-only for `/admin`. `src/server/core/db.ts` creates Prisma on first query, not import.
+- **Dynamic slug pages** (`/projects/[slug]`, `/blog/[slug]`): Cache Components requires `generateStaticParams` to return >=1 entry — use `slugParams()` from `src/lib/static-params.ts` (sentinel slug that 404s when nothing is published). Keep param-dependent body behind `<Suspense>` and read `usePathname` only inside `current-nav.tsx` behind its own `<Suspense>`, or tag revalidation 500s on newly published slugs. Unknown slugs stream 404 UI with `noindex` and status 200.
+- **Blog HTML** from Tiptap is sanitized on every write (`src/server/core/rich-text.ts` allow-list); never render unsanitized. Admin list fields use repeated names (`CheckboxGroupField`), hidden JSON (`ShotsField`), or one item per line; `form-helpers.ts` normalizes them to arrays for Zod.
+- Admin auth uses `AUTH_SECRET`; `SEED_ADMIN_*` seeds the first admin (`pnpm db:seed`). Never commit real passwords (`.env` is gitignored).
+- **Cache Components is on** (`cacheComponents: true`, `partialPrefetching: true`). `revalidate`, `dynamic`, and `dynamicParams` exports fail the build; use `"use cache"` + `cacheLife`/`cacheTag`. Request data (`cookies()`, `headers()`, `searchParams`, `auth()`) must sit behind `<Suspense>` (admin `loading.tsx` covers pages; dashboard layout wraps only the user block). `new Date()`/file reads in prerendered pages go inside `"use cache"`. `getSession()` calls `connection()` before `auth()`. Keep primary UI in the prerendered shell; stream only request-dependent parts (e2e tests use role or `{ visible: true }` locators for streamed content). The sign-in form is static; `?next=` and signed-in redirect stream separately.
+- **Admin frame is static:** dashboard layout renders `AdminFrame` in the prerendered shell; only `UserMenuSlot` streams (`<Suspense>` + `UserMenuSkeleton`). Sidebar collapse state is copied from cookie to `<html data-admin-sidebar="collapsed">` by an inline script before first paint; style with `rail:` and `collapsed:` variants in `globals.css` (never a `collapsed` prop or cookie read). `SidebarNav` and `Breadcrumbs` sit behind `<Suspense>` (`usePathname` suspends under `/admin/users/[id]`). Never call `cookies()`, `headers()`, or `auth()` in the layout or frame.
+- **Instant navigation:** every admin page folder needs its own `loading.tsx` (re-exporting `PageSkeleton` or a layout-true skeleton), otherwise sibling navigation triggers a dev overlay `Instant` error.
+- **Session cookie:** `portfolio-admin.session-token` (`SESSION_COOKIE_BASE` in `src/lib/auth/session-policy.ts`, also read by `src/proxy.ts`), avoiding `localhost` port collisions and `JWTSessionError`s.
+- Only one `next dev` may run per project directory; reuse port 3000.
+- Local `.env` `DATABASE_URL`/`DIRECT_URL` target **local PostgreSQL** (`localhost:5432`, user `postgres`, DB `next_app_prisma`). Check `pg_isready` on connection errors; never migrate other DBs on that server.
+- Schema folder: `output` in `prisma/schema/schema.prisma` is relative to `prisma/schema/` (`../../src/generated/prisma`).
+- `prisma/seed.ts` builds its own Prisma client; `tsx` scripts must not import `src/server/*` (`import "server-only"` throws).
+- `User.email` uses `citext` (enabled by `user_email_citext` migration); hosted DBs must allow it.
+- `@/*` maps to `./src/*`. `src/generated/` is gitignored — never edit by hand.
+- Tailwind v4 requires `postcss.config.mjs` (`@tailwindcss/postcss`) so Turbopack doesn't fail on `tw-animate-css` ([DESIGN.md › Setup status](DESIGN.md#setup-status)).
+- `next.config.ts` pins `turbopack.root` and `outputFileTracingRoot` to the project dir (prevents parent `pnpm-workspace.yaml` root misdetection). Keep both identical.
 
 ## Architecture rules (non-negotiable)
 
@@ -113,8 +110,8 @@ These are summarised from ARCHITECTURE.md §3–§11. Follow them even while the
 3. **Every Server Action and route handler validates input with Zod.** Return typed `{ ok: true, data } | { ok: false, error, fieldErrors? }` results (API: the `{ success, statusCode, message, data, meta }` envelope). Don't throw to the client. Wrap actions with `adminAction()` / `publicAction()` and Route Handlers with `apiRoute()` so validation, authz, logging, and error mapping are uniform. Expected failures are `AppError` (one class, `src/server/core/errors`); `normalizeError()` maps `AppError`, Zod, and Prisma errors and hides everything else behind a reference id.
 4. **Return DTOs, not Prisma models.** Always `select` explicit fields. Never send password hashes, tokens, or session secrets to Client Components.
 5. **Only `src/env.ts` reads `process.env`.** Add every new variable there (Zod-validated) and in `.env.example`, and read it from `env`, never from `process.env`. App code imports `@/env`; code that runs outside Next.js (`prisma.config.ts`, `prisma/seed.ts`, `playwright.config.ts`, `tests/e2e`, `scripts/*`) imports `src/env-node.ts`, which loads `.env` first.
-6. **Admin mutations and security-relevant auth events write an `AuditLog` row** (`writeAudit()`, inside the same transaction as the change).
-   **Every cached read is invalidated by the mutation that changes it.** Reads are `"use cache"` + `cacheTag(CACHE_TAGS.x)` + `cacheLife("admin")` in the service, called after `requireAdmin()` (cached scopes can't read cookies). Each mutation's tags are declared once in the module's `*.constants.ts` (`userTags`, `sessionTags`, …) and passed as `{ tags }` to `adminAction()` (→ `updateTag`, read-your-own-writes, Server Actions only) and `apiRoute()` (→ `revalidateTag(tag, { expire: 0 })`). Use `revalidateTag(tag, "max")` only for background effects nobody waits on. `tests/unit/mutation-tags.test.ts` fails when an action or route has no `tags`. List endpoints use `QueryBuilder` from `query-builder-prisma` (db.ts pins the postgresql dialect beside the Prisma client). For a list whose `select` includes a relation (e.g. the audit log's `actor`), keep the same default chain (`.select(...).executeWithMeta()`) and assert each row to the model's payload type (`Prisma.<Model>GetPayload<{ select }>` exported from `<domain>.model.ts`) at the mapper boundary — the package's projected row type is derived from a bare `findMany()` and is scalars-only on a real Prisma delegate, so it drops the relation from the type even though the data carries it (see `audit.service.ts`).
+6. **Admin mutations and security-relevant auth events write an `AuditLog` row** (`writeAudit()`, same transaction).
+   **Every cached read is invalidated by its mutation.** Service reads use `"use cache"` + `cacheTag(CACHE_TAGS.x)` + `cacheLife("admin")` after `requireAdmin()`. Declare mutation tags in `*.constants.ts` (`userTags`, `sessionTags`, …) and pass `{ tags }` to `adminAction()` (`updateTag`) and `apiRoute()` (`revalidateTag(tag, { expire: 0 })`; use `"max"` only for background effects). `tests/unit/mutation-tags.test.ts` enforces this. List endpoints use `QueryBuilder` (`query-builder-prisma`, postgresql dialect pinned in `db.ts`). When `select` includes a relation (e.g. `audit.service.ts`), keep `.select(...).executeWithMeta()` and assert rows to `Prisma.<Model>GetPayload<{ select }>` from `<domain>.model.ts` at the mapper boundary.
 7. **Schema changes go through migrations:** edit `prisma/schema/*.prisma`, then `pnpm db:migrate --name <descriptive>`, then `pnpm db:generate`. Commit the migration SQL. Never edit an applied migration.
 
 ## Frontend conventions
@@ -132,10 +129,10 @@ These are summarised from ARCHITECTURE.md §3–§11. Follow them even while the
 
 ESLint enforces these as errors, so `pnpm lint`, the pre-commit hook, and CI all fail on a violation. Blank lines and comments don't count.
 
-| Unit                                                                          | Max lines |
-| ----------------------------------------------------------------------------- | --------- |
-| Component file (`*.tsx`)                                                      | 200       |
-| Any function: a component body, hook, Server Action, service function, helper | 150       |
+| Unit                                                                         | Max lines |
+| ---------------------------------------------------------------------------- | --------- |
+| Component file (`*.tsx`)                                                     | 200       |
+| Any function (component body, hook, Server Action, service function, helper) | 150       |
 
 `src/components/ui/**` (hand-built primitives, one family per file) and test files are exempt. Don't silence the rules with `eslint-disable`; split the code by responsibility instead:
 
