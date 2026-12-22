@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button-variants";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { DescriptionList } from "@/components/ui/description-list";
 import { PageHeader } from "@/components/ui/page-header";
 import type { MediaDetailDTO } from "@/lib/dto";
@@ -14,7 +14,6 @@ import { KIND_LABELS } from "@/lib/media/rules";
 import { requireAdmin } from "@/server/modules/auth/auth.guard";
 import { getMediaById } from "@/server/modules/media/media.service";
 import { CopyLink } from "./_components/copy-link";
-import { DeleteMedia } from "./_components/delete-media";
 import { MediaDetailsForm } from "./_components/media-details-form";
 import { MediaViewer } from "./_components/media-viewer";
 
@@ -65,7 +64,7 @@ function Usage({ usage, visibility }: MediaDetailDTO) {
         <li key={item.id}>
           <Link
             href={`${HREF[item.type]}/${item.id}` as Route}
-            className="flex items-center justify-between gap-3 rounded-2xl border border-border-strong px-4 py-3 text-sm transition-colors hover:border-primary hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+            className="flex items-center justify-between gap-3 rounded-2xl border border-border-strong px-4 py-2 text-sm transition-colors hover:border-primary hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
           >
             <span className="min-w-0 truncate font-medium">{item.title}</span>
             <Badge variant="outline">
@@ -106,33 +105,20 @@ export default async function MediaDetailPage({
           </>
         }
       />
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_25rem]">
-        <div className="flex flex-col gap-6">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_25rem]">
+        <div className="flex min-w-0 flex-col gap-4">
           <MediaViewer media={media} />
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle>Where it is used</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Usage {...media} />
-            </CardContent>
+          <Card className="flex flex-col gap-3 p-4 sm:p-5">
+            <h2 className="text-sm font-semibold">Where it is used</h2>
+            <Usage {...media} />
           </Card>
         </div>
-        <div className="flex flex-col gap-6">
-          <MediaDetailsForm media={media} />
-          <Card>
-            <CardHeader className="pb-1">
-              <CardTitle>File</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <DescriptionList items={facts(media)} />
-            </CardContent>
+        <div className="flex flex-col gap-4">
+          <MediaDetailsForm media={media} inUse={media.usage.length} />
+          <Card className="p-4 sm:px-5">
+            <h2 className="sr-only">File</h2>
+            <DescriptionList dense items={facts(media)} />
           </Card>
-          <DeleteMedia
-            id={media.id}
-            name={media.name}
-            inUse={media.usage.length}
-          />
         </div>
       </div>
     </div>

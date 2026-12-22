@@ -66,8 +66,9 @@ export function ShotsField({
     >
       <legend className="text-sm font-medium">Screenshots (optional)</legend>
       <p id={`${id}-hint`} className="text-xs text-muted-foreground">
-        Shown in this order. Without any, the case study shows the designed
-        cover illustration.
+        Shown in this order. The description is the caption of the enlarged
+        picture; screen readers and search engines use it too. Without any
+        screenshots, the case study shows the designed cover illustration.
       </p>
       <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-3">
         {rows.map((row, index) => (

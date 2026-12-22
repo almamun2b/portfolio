@@ -7,7 +7,7 @@ function Loading() {
   return (
     <div className="flex flex-col gap-6">
       <HeaderSkeleton />
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_25rem]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_25rem]">
         <Skeleton className="aspect-video w-full rounded-3xl" />
         <Skeleton className="h-96 w-full rounded-3xl" />
       </div>

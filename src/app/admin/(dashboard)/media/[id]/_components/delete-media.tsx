@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useConfirmAction } from "@/components/forms/use-confirm-action";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { deleteMediaAction } from "@/server/modules/media/media.actions";
 
@@ -29,23 +28,26 @@ export function DeleteMedia({
     },
   });
   return (
-    <Card className="flex flex-col items-start gap-3 p-5 sm:p-6">
-      <h2 className="font-semibold">Delete this file</h2>
-      <p id="delete-media-note" className="text-sm text-muted-foreground">
-        {inUse
-          ? `It is used in ${String(inUse)} ${inUse === 1 ? "place" : "places"}. Remove it there first.`
-          : "Removes the file and its link for good."}
-      </p>
+    <>
       <Button
+        size="sm"
         variant="danger"
         disabled={inUse > 0}
-        aria-describedby="delete-media-note"
+        aria-describedby={inUse ? "delete-media-note" : undefined}
         onClick={() => {
           setConfirming(true);
         }}
       >
         <Trash2 aria-hidden="true" /> Delete file
       </Button>
+      {inUse ? (
+        <p
+          id="delete-media-note"
+          className="basis-full text-xs text-muted-foreground"
+        >
+          {`Used in ${String(inUse)} ${inUse === 1 ? "place" : "places"}, so it can't be deleted. Remove it there first.`}
+        </p>
+      ) : null}
       <ConfirmDialog
         open={confirming}
         onOpenChange={(open) => {
@@ -67,6 +69,6 @@ export function DeleteMedia({
         error={remove.error}
         onConfirm={remove.confirm}
       />
-    </Card>
+    </>
   );
 }
