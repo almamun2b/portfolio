@@ -7,10 +7,7 @@ import {
 } from "@/server/modules/content/profile.service";
 import { Container } from "./container";
 import { Logo } from "./logo";
-import { Suspense } from "react";
 import { CurrentMainNav, CurrentMobileNav } from "./current-nav";
-import { MainNav } from "./main-nav";
-import { MobileNav } from "./mobile-nav";
 import { ThemeToggle } from "./theme-toggle";
 
 /**
@@ -31,9 +28,7 @@ export async function SiteHeader() {
     >
       <Container className="flex h-[70px] items-center justify-between gap-4">
         <Logo />
-        <Suspense fallback={<MainNav items={nav} pathname={null} />}>
-          <CurrentMainNav items={nav} />
-        </Suspense>
+        <CurrentMainNav items={nav} />
         <div className="flex items-center gap-2.5">
           <ThemeToggle />
           <ButtonLink
@@ -44,22 +39,11 @@ export async function SiteHeader() {
           >
             <Download aria-hidden="true" /> Download CV
           </ButtonLink>
-          <Suspense
-            fallback={
-              <MobileNav
-                items={nav}
-                socials={socials}
-                resume={profile.resume}
-                pathname={null}
-              />
-            }
-          >
-            <CurrentMobileNav
-              items={nav}
-              socials={socials}
-              resume={profile.resume}
-            />
-          </Suspense>
+          <CurrentMobileNav
+            items={nav}
+            socials={socials}
+            resume={profile.resume}
+          />
         </div>
       </Container>
     </header>

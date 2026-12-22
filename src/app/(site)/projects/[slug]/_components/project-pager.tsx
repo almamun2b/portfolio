@@ -21,6 +21,7 @@ export function ProjectPager({
           <Link
             key={project.slug}
             href={projectHref(project.slug)}
+            prefetch
             className={cn(
               "group flex flex-col gap-2 rounded-3xl border border-border glass p-6 transition-[border-color,translate] duration-300 ease-spring hover:-translate-y-1 hover:border-border-glow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
               i === 1 && "sm:items-end sm:text-right",

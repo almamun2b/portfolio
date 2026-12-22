@@ -1,8 +1,10 @@
+import type { ReactNode } from "react";
+import { LoadingBoundary } from "@/components/admin/loading-boundary";
 import { HeaderSkeleton } from "@/components/admin/skeletons";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/misc";
 
-export default function Loading() {
+function Loading() {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-6">
       <HeaderSkeleton />
@@ -22,4 +24,8 @@ export default function Loading() {
       </Card>
     </div>
   );
+}
+
+export default function Template({ children }: { children: ReactNode }) {
+  return <LoadingBoundary fallback={<Loading />}>{children}</LoadingBoundary>;
 }

@@ -5,11 +5,9 @@ import type { ComponentProps } from "react";
 import { MainNav } from "./main-nav";
 import { MobileNav } from "./mobile-nav";
 
-// The only places in the public chrome that read the URL. On a route whose
-// param isn't known at build time (a project published after the build), the
-// pathname can't be resolved while prerendering, so the header renders these
-// inside <Suspense> with the same navigation as the fallback, minus the
-// "current page" highlight. Known pages resolve it on the server.
+// The only places in the public chrome that read the URL. Every public page is
+// rendered for its own address (`ensureStatic` on the slug routes), so the
+// highlight is in the HTML and needs no <Suspense>.
 
 export function CurrentMainNav(
   props: Omit<ComponentProps<typeof MainNav>, "pathname">,

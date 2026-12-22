@@ -4,7 +4,6 @@ import { cn } from "cn";
 import Link from "next/link";
 import type { Route } from "next";
 import { usePathname } from "next/navigation";
-import { Suspense } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip } from "@/components/ui/tooltip";
 import { NAV_GROUPS, isActive, type NavItem } from "./nav-config";
@@ -12,29 +11,10 @@ import { NAV_GROUPS, isActive, type NavItem } from "./nav-config";
 /**
  * The module list. In the collapsed rail it shrinks to icons (the `collapsed:`
  * variant; labels stay in the accessibility tree and a tooltip names each
- * icon). `onNavigate` closes the mobile drawer. The active link needs the
- * pathname, which isn't known at build time under /admin/users/[id], so it
- * sits behind a Suspense whose fallback is the same list with nothing active.
+ * icon). `onNavigate` closes the mobile drawer.
  */
 export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
-  return (
-    <Suspense fallback={<NavList pathname={null} onNavigate={onNavigate} />}>
-      <ActiveNav onNavigate={onNavigate} />
-    </Suspense>
-  );
-}
-
-function ActiveNav({ onNavigate }: { onNavigate?: () => void }) {
-  return <NavList pathname={usePathname()} onNavigate={onNavigate} />;
-}
-
-function NavList({
-  pathname,
-  onNavigate,
-}: {
-  pathname: string | null;
-  onNavigate?: () => void;
-}) {
+  const pathname = usePathname();
   return (
     <nav aria-label="Admin" className="flex flex-col gap-3 px-3 pt-3 pb-2">
       {NAV_GROUPS.map((group) => (
@@ -52,7 +32,7 @@ function NavList({
               <li key={item.href}>
                 <NavLink
                   item={item}
-                  active={pathname !== null && isActive(item.href, pathname)}
+                  active={isActive(item.href, pathname)}
                   onNavigate={onNavigate}
                 />
               </li>

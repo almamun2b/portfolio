@@ -183,10 +183,10 @@ test("separate project and blog categories, a project, and a post go from draft 
   await expect(
     page.getByRole("heading", { level: 1, name: project.title }),
   ).toBeVisible();
-  // Not found for visitors: the page streams the 404 UI and marks it noindex.
-  const draft = await (
-    await page.request.get(`/projects/${project.slug}`)
-  ).text();
+  // Not found for visitors.
+  const hidden = await page.request.get(`/projects/${project.slug}`);
+  expect(hidden.status()).toBe(404);
+  const draft = await hidden.text();
   expect(draft).toContain('name="robots" content="noindex"');
   expect(draft).not.toContain(project.title);
 
@@ -194,6 +194,17 @@ test("separate project and blog categories, a project, and a post go from draft 
   await field(page, "Status").selectOption("PUBLISHED");
   await page.getByRole("button", { name: "Save project" }).click();
   await expect(page.getByText("Project saved.")).toBeVisible();
+  await page
+    .getByRole("region", { name: "Notifications" })
+    .locator("> div", { hasText: "Project saved." })
+    .getByRole("button", { name: "Dismiss notification" })
+    .click();
+  // Coming back to the form must not announce the old save again.
+  await page.getByRole("link", { name: "Back to projects" }).click();
+  await expect(page).toHaveURL(/\/admin\/projects$/);
+  await page.goBack();
+  await expect(field(page, "Title")).toBeVisible();
+  await expect(page.getByText("Project saved.")).toHaveCount(0);
   const list = await (await page.request.get("/projects")).text();
   expect(list).toContain(project.title);
   expect(list).toContain(projectCategory.name);
@@ -232,6 +243,8 @@ test("separate project and blog categories, a project, and a post go from draft 
   const article = await (await page.request.get(`/blog/${post.slug}`)).text();
   expect(article).toContain("Hello from the editor");
   expect(article).toContain("<strong>");
+  // In the page itself, not in a hidden part that a script shows later.
+  expect(article).not.toContain('<div hidden id="S:');
   const nav = await (await page.request.get("/")).text();
   expect(nav).toContain('href="/blog"');
   const blog = await (await page.request.get("/blog")).text();

@@ -83,8 +83,14 @@ export function ActionForm<T = undefined>({
     else alertRef.current?.scrollIntoView({ block: "center" });
   });
 
+  // Next keeps a page you leave in memory and runs its effects again when you
+  // come back, with the last result still in `state`. Each result counts once,
+  // or an old save would show its message again.
+  const handled = useRef<ActionResult<T> | null>(null);
   useEffect(() => {
-    if (state) handleResult(state);
+    if (!state || handled.current === state) return;
+    handled.current = state;
+    handleResult(state);
   }, [state]);
 
   const failure = state && !state.ok ? state : null;

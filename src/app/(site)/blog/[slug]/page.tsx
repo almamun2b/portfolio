@@ -2,7 +2,6 @@ import { slugParams } from "@/lib/static-params";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { PostCover } from "@/components/blog/post-cover";
 import { wrapTables } from "@/lib/rich-text/tables";
 import { Container } from "@/components/layout/container";
@@ -37,21 +36,11 @@ export async function generateMetadata({
   });
 }
 
-// See projects/[slug]/page.tsx: the param-dependent body streams behind
-// <Suspense> for slugs unknown at build time; known slugs are static HTML.
-export default function PostPage({ params }: PageProps<"/blog/[slug]">) {
-  return (
-    <Suspense fallback={null}>
-      <PostArticle params={params} />
-    </Suspense>
-  );
-}
+// See projects/[slug]/page.tsx: no <Suspense> around the article.
+export const ensureStatic = "navigation";
+export const instant = false;
 
-async function PostArticle({
-  params,
-}: {
-  params: PageProps<"/blog/[slug]">["params"];
-}) {
+export default async function PostPage({ params }: PageProps<"/blog/[slug]">) {
   const { slug } = await params;
   const post = await getPostBySlug(slug);
   if (!post) notFound();

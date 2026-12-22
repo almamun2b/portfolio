@@ -655,6 +655,11 @@
   height: auto;
   max-width: 100%;
 }
+/* The first block sits at the top: a heading's space is for what is above it. */
+.rich-text > :first-child,
+.rich-text .prose > :first-child {
+  margin-top: 0;
+}
 /* Pictures, videos and players the author added, with their captions. */
 .rich-text figure {
   margin: 1.75rem 0;

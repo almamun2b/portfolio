@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { Suspense, useLayoutEffect, useState, type ReactNode } from "react";
+import { useLayoutEffect, useState, type ReactNode } from "react";
 import { DialogCloseButton, Sheet } from "@/components/ui/dialog";
 import { AdminBrand } from "./brand";
 import { SidebarNav } from "./sidebar-nav";
@@ -47,9 +47,9 @@ function AdminScrollSync() {
 /**
  * The dashboard shell: fixed sidebar (collapsible from `lg`, the handle at its
  * top and the signed-in user at its bottom), a drawer on phones and tablets, a
- * sticky top bar, and the page. It holds no request data, so it is prerendered:
- * the collapsed choice is an attribute on <html> (see sidebar-state.ts) and
- * `userMenu` is the streamed user block the layout passes in.
+ * sticky top bar, and the page. It holds no request data: the collapsed choice
+ * is an attribute on <html> (see sidebar-state.ts) and `userMenu` is the user
+ * block the layout passes in.
  */
 export function AdminFrame({
   userMenu,
@@ -62,9 +62,7 @@ export function AdminFrame({
 
   return (
     <div className="min-h-dvh">
-      <Suspense fallback={null}>
-        <AdminScrollSync />
-      </Suspense>
+      <AdminScrollSync />
       <a
         href="#main"
         className="fixed top-3 left-3 z-[100] -translate-y-24 rounded-full bg-gradient-button px-5 py-3 text-sm font-semibold text-primary-foreground shadow-button transition-transform focus-visible:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"

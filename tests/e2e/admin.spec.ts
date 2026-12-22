@@ -260,25 +260,23 @@ test.describe("signed in", () => {
     await expectNoSeriousA11yIssues(page);
   });
 
-  test("the sidebar and top bar are in the prerendered shell", async ({
+  test("a page arrives finished, with nothing filled in later", async ({
     page,
   }) => {
     await signIn(page, EMAIL ?? "", PASSWORD ?? "");
     await expect(page).toHaveURL(/\/admin$/);
-    for (const path of ["/admin", "/admin/users"]) {
+    for (const [path, text] of [
+      ["/admin", "Recent activity"],
+      ["/admin/users", "Users"],
+    ] as const) {
       // The first response, before any script runs.
       const html = await (await page.request.get(path)).text();
-      const nav = html.indexOf('aria-label="Admin"');
-      expect(nav, `${path}: sidebar nav`).toBeGreaterThan(-1);
+      expect(html, `${path}: sidebar nav`).toContain('aria-label="Admin"');
       expect(html, `${path}: top bar`).toContain('aria-label="Breadcrumb"');
-      // Nothing that stands in for the frame comes before the nav; only the
-      // user block and the page content have placeholders further down.
-      expect(html.slice(0, nav), `${path}: skeleton before nav`).not.toContain(
-        'role="status"',
-      );
-      expect(html, `${path}: user block placeholder`).toContain(
-        "Loading account",
-      );
+      expect(html, `${path}: content`).toContain(text);
+      // React hides content it swaps in by script in elements like this one.
+      expect(html, `${path}: hidden parts`).not.toContain('<div hidden id="S:');
+      expect(html, `${path}: placeholder`).not.toContain(">Loading account<");
     }
   });
 

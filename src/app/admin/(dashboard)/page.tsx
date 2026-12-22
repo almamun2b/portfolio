@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { LoadingBoundary } from "@/components/admin/loading-boundary";
 import {
   ActivitySkeleton,
   CardGridSkeleton,
@@ -25,16 +25,16 @@ export default async function DashboardPage() {
       />
 
       <WidgetBoundary title="Key numbers">
-        <Suspense fallback={<CardGridSkeleton count={7} />}>
+        <LoadingBoundary fallback={<CardGridSkeleton count={7} />}>
           <StatsSection />
-        </Suspense>
+        </LoadingBoundary>
       </WidgetBoundary>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <WidgetBoundary title="Recent activity">
-          <Suspense fallback={<ActivitySkeleton />}>
+          <LoadingBoundary fallback={<ActivitySkeleton />}>
             <ActivityCard />
-          </Suspense>
+          </LoadingBoundary>
         </WidgetBoundary>
         <ModulesCard />
       </div>

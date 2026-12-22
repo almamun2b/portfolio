@@ -19,11 +19,6 @@ function labelFor(href: string, previous: string | undefined): string {
   return "Page";
 }
 
-/** Shown while the pathname isn't known yet; keeps the row's height. */
-export function BreadcrumbsFallback() {
-  return <Breadcrumb items={[{ label: "Admin", href: "/admin" }]} />;
-}
-
 /** Trail derived from the URL and the nav registry. Phones show only the current page. */
 export function Breadcrumbs() {
   const pathname = usePathname();

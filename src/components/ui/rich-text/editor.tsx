@@ -17,6 +17,7 @@ import { SelectionMenus } from "./menus";
 import { cleanDoc } from "./clean-doc";
 import type { ImportImage, PickMedia, UploadMedia } from "./nodes";
 import { cleanPastedHtml, handleDrop, handlePaste } from "./paste";
+import { StillEditor } from "./still";
 import { Toolbar } from "./toolbar";
 import { UrlMediaDialog } from "./url-media-dialog";
 import { useEditorFlags } from "./use-editor-flags";
@@ -131,8 +132,7 @@ export function RichTextEditor({
     },
   });
 
-  if (!editor)
-    return <div className="h-80 animate-pulse rounded-2xl bg-muted" />;
+  if (!editor) return <StillEditor value={value} invalid={invalid} />;
   return (
     <Surface
       editor={editor}
