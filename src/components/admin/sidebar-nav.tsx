@@ -36,18 +36,18 @@ function NavList({
   onNavigate?: () => void;
 }) {
   return (
-    <nav aria-label="Admin" className="flex flex-col gap-5 p-3">
+    <nav aria-label="Admin" className="flex flex-col gap-3 px-3 py-2">
       {NAV_GROUPS.map((group) => (
-        <div key={group.label} className="flex flex-col gap-1">
+        <div key={group.label} className="flex flex-col gap-0.5">
           <p
             className={cn(
-              "px-3 pb-1 text-[0.7rem] font-semibold tracking-wider text-muted-foreground uppercase transition-opacity duration-200",
+              "px-3.5 pb-0.5 text-[0.7rem] font-semibold tracking-wider text-muted-foreground uppercase transition-opacity duration-200",
               "collapsed:h-0 collapsed:overflow-hidden collapsed:pb-0 collapsed:opacity-0",
             )}
           >
             {group.label}
           </p>
-          <ul className="flex flex-col gap-1">
+          <ul className="flex flex-col gap-0.5">
             {group.items.map((item) => (
               <li key={item.href}>
                 <NavLink
@@ -64,6 +64,11 @@ function NavList({
   );
 }
 
+/** The menu can be taller than the screen: bring the current page's link into it. */
+function reveal(link: HTMLAnchorElement | null) {
+  link?.scrollIntoView({ block: "nearest" });
+}
+
 function NavLink({
   item,
   active,
@@ -77,10 +82,11 @@ function NavLink({
   const link = (
     <Link
       href={item.href as Route}
+      ref={active ? reveal : undefined}
       aria-current={active ? "page" : undefined}
       onClick={onNavigate}
       className={cn(
-        "relative flex h-11 w-full items-center gap-3 rounded-full px-3.5 text-sm font-medium transition-[background-color,color,box-shadow] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        "relative flex h-11 w-full items-center gap-3 rounded-full px-3.5 text-sm font-medium transition-[background-color,color,box-shadow] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:h-9",
         active
           ? "bg-muted text-foreground inset-ring-[1.5px] inset-ring-primary"
           : "text-muted-foreground hover:bg-muted hover:text-foreground",

@@ -140,6 +140,16 @@ describe("content mutation tags reach the public site", () => {
     expect(tags).not.toContain(CACHE_TAGS.AUDIT);
   });
 
+  it("changing many messages refreshes the inbox and each of them", () => {
+    expect(messageTags.bulk({ ids: ["a", "b"] })).toEqual([
+      CACHE_TAGS.MESSAGES,
+      CACHE_TAGS.message("a"),
+      CACHE_TAGS.message("b"),
+      CACHE_TAGS.DASHBOARD,
+      CACHE_TAGS.AUDIT,
+    ]);
+  });
+
   it("changing a media file refreshes the library, that file and the audit trail", () => {
     for (const tags of [
       mediaTags.update({ id: "m1" }),

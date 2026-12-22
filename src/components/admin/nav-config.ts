@@ -46,33 +46,7 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    label: "Management",
-    items: [
-      {
-        href: "/admin/users",
-        label: "Users",
-        description: "Add, edit, disable, and remove admin accounts.",
-        icon: Users,
-        status: "ready",
-      },
-      {
-        href: "/admin/messages",
-        label: "Messages",
-        description: "Contact-form submissions from visitors.",
-        icon: Inbox,
-        status: "ready",
-      },
-      {
-        href: "/admin/audit-log",
-        label: "Audit log",
-        description: "Who signed in and what changed.",
-        icon: ScrollText,
-        status: "ready",
-      },
-    ],
-  },
-  {
-    label: "Content",
+    label: "Portfolio",
     items: [
       {
         href: "/admin/projects",
@@ -89,8 +63,20 @@ export const NAV_GROUPS: NavGroup[] = [
         status: "ready",
       },
       {
+        href: "/admin/professions",
+        label: "Professions",
+        description: "Roles, experience, and services.",
+        icon: BriefcaseBusiness,
+        status: "soon",
+      },
+    ],
+  },
+  {
+    label: "Blog",
+    items: [
+      {
         href: "/admin/blogs",
-        label: "Blogs",
+        label: "Posts",
         description: "Articles and notes.",
         icon: Newspaper,
         status: "ready",
@@ -102,6 +88,11 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Tags,
         status: "ready",
       },
+    ],
+  },
+  {
+    label: "Library",
+    items: [
       {
         href: "/admin/media",
         label: "Media",
@@ -109,18 +100,37 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Images,
         status: "ready",
       },
+    ],
+  },
+  {
+    label: "Audience",
+    items: [
       {
-        href: "/admin/professions",
-        label: "Professions",
-        description: "Roles, experience, and services.",
-        icon: BriefcaseBusiness,
-        status: "soon",
+        href: "/admin/messages",
+        label: "Inbox",
+        description: "What visitors sent through the contact form.",
+        icon: Inbox,
+        status: "ready",
       },
     ],
   },
   {
     label: "System",
     items: [
+      {
+        href: "/admin/users",
+        label: "Users",
+        description: "Add, edit, disable, and remove admin accounts.",
+        icon: Users,
+        status: "ready",
+      },
+      {
+        href: "/admin/audit-log",
+        label: "Audit log",
+        description: "Who signed in and what changed.",
+        icon: ScrollText,
+        status: "ready",
+      },
       {
         href: "/admin/settings",
         label: "Settings",

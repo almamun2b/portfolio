@@ -53,7 +53,7 @@ export default async function MessagePage({
             <Mail aria-hidden="true" /> Reply by email
           </ButtonLink>
           <ButtonLink href="/admin/messages" variant="outline">
-            Back to messages
+            Back to inbox
           </ButtonLink>
         </div>
       </Card>

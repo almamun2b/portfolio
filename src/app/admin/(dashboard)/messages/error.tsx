@@ -6,5 +6,5 @@ export default function MessagesError(props: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  return <ErrorState {...props} title="Messages could not load" />;
+  return <ErrorState {...props} title="The inbox could not load" />;
 }

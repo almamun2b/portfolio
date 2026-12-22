@@ -69,7 +69,9 @@ export function AdminFrame({
       >
         <AdminBrand />
         <SidebarToggle />
-        <div className="flex-1">
+        {/* Only the menu scrolls. In the rail its box reaches past the edge (and
+            lets clicks through), so the icons' tooltips aren't cut off. */}
+        <div className="pointer-events-none min-h-0 flex-1 overflow-y-auto *:pointer-events-auto rail:-mr-52 rail:[scrollbar-width:none] rail:pr-52">
           <SidebarNav />
         </div>
         {userMenu}
@@ -82,7 +84,7 @@ export function AdminFrame({
         side="left"
         hideHeader
       >
-        <div className="relative flex min-h-full flex-col">
+        <div className="relative flex h-full flex-col">
           <DialogCloseButton
             label="Close navigation"
             className="absolute top-3.5 right-3 size-9"
@@ -91,7 +93,7 @@ export function AdminFrame({
             }}
           />
           <AdminBrand />
-          <div className="flex-1">
+          <div className="min-h-0 flex-1 overflow-y-auto">
             <SidebarNav
               onNavigate={() => {
                 setDrawerOpen(false);
@@ -111,7 +113,7 @@ export function AdminFrame({
         <main
           id="main"
           tabIndex={-1}
-          className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 py-6 outline-none sm:px-6 sm:py-8 lg:px-8 admin-list:min-h-0"
+          className="mx-auto flex w-full max-w-[90rem] flex-1 flex-col px-4 py-5 outline-none sm:px-5 sm:py-6 lg:px-6 admin-list:min-h-0"
         >
           {children}
         </main>

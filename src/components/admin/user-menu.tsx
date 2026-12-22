@@ -27,10 +27,10 @@ export interface MenuUser {
  */
 export function UserMenu({ user }: { user: MenuUser }) {
   return (
-    <div className="border-t border-border p-3">
+    <div className="border-t border-border px-3 py-1.5">
       <Dropdown
         label="Account menu"
-        triggerClassName="flex h-14 w-full items-center gap-3 rounded-2xl p-2 text-left hover:bg-muted"
+        triggerClassName="flex h-11 w-full items-center gap-3 rounded-2xl px-2 text-left hover:bg-muted"
         trigger={
           <>
             <Avatar name={user.name} email={user.email} size="sm" />

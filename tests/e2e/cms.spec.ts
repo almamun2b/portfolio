@@ -81,7 +81,9 @@ test("the contact form stores a message the admin can read", async ({
     .getByRole("textbox", { name: /^Message/ })
     .fill("Hello, I would like to talk about a project.");
   await visitor.getByRole("button", { name: "Send message" }).click();
-  await expect(visitor.getByText("Message sent.")).toBeVisible();
+  await expect(
+    visitor.getByRole("heading", { name: "Message sent" }),
+  ).toBeFocused();
   await visitor.close();
 
   const admin = await (await browser.newContext()).newPage();
@@ -97,12 +99,26 @@ test("the contact form stores a message the admin can read", async ({
   await expect(admin.getByRole("heading", { level: 1 })).toContainText(
     `Visitor ${stamp}`,
   );
-  await admin.getByRole("button", { name: "Delete" }).click();
+
+  // Back in the list: archive it, then delete it, with the row's checkbox.
+  const tick = `Select message from Visitor ${stamp}`;
+  await admin.goto(`/admin/messages?searchTerm=Visitor ${stamp}`);
+  await admin.getByRole("checkbox", { name: tick }).check();
+  await expectNoSeriousA11yIssues(admin);
+  await admin.getByRole("button", { name: "Archive" }).click();
+  await expect(admin.getByText("1 message archived.")).toBeVisible();
+  await admin.goto(
+    `/admin/messages?status=ARCHIVED&searchTerm=Visitor ${stamp}`,
+  );
   await admin
-    .getByRole("dialog", { name: "Delete this message?" })
-    .getByRole("button", { name: "Delete message" })
+    .getByRole("checkbox", { name: "Select all rows on this page" })
+    .check();
+  await admin.getByRole("button", { name: "Delete", exact: true }).click();
+  await admin
+    .getByRole("dialog", { name: "Delete 1 message?" })
+    .getByRole("button", { name: "Delete 1 message" })
     .click();
-  await expect(admin).toHaveURL(/\/admin\/messages$/);
+  await expect(admin.getByText("No messages match")).toBeVisible();
   await admin.close();
 });
 

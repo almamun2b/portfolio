@@ -46,6 +46,20 @@ export const contactMessageSchema = z.object({
 export type ContactMessageInput = z.input<typeof contactMessageSchema>;
 
 export const messageIdSchema = z.object({ id: idSchema });
+
+export const MESSAGE_BULK_CHANGES = ["read", "archive", "restore"] as const;
+/** The rows ticked on one page of the inbox (a page holds at most 100). */
+export const messageIdsSchema = z.object({
+  ids: z
+    .array(idSchema)
+    .min(1, "Select at least one message.")
+    .max(100, "Select at most 100 messages.")
+    .transform((ids) => [...new Set(ids)]),
+});
+export const changeMessagesSchema = messageIdsSchema.extend({
+  change: z.enum(MESSAGE_BULK_CHANGES),
+});
+
 export const setMessageStatusBodySchema = z.object({
   status: z.enum(MESSAGE_STATUSES),
 });
