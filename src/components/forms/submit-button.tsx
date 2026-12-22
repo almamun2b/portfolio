@@ -3,7 +3,6 @@
 import type { ComponentProps } from "react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import type { ActionResult } from "@/lib/action-result";
 import { useFormState } from "./form-state";
 
 /**
@@ -31,18 +30,16 @@ export function SubmitButton({
 }
 
 /** Form-level error summary (anything that isn't tied to one field). */
-export function FormAlert({
-  result,
-}: {
-  result: Extract<ActionResult, { ok: false }> | null;
-}) {
-  if (!result) return null;
+export function FormAlert({ messages }: { messages: string[] }) {
+  if (!messages.length) return null;
   return (
-    <p
+    <div
       role="alert"
       className="rounded-2xl border border-error/40 bg-error/10 px-4 py-3 text-sm font-medium text-error"
     >
-      {result.error}
-    </p>
+      {messages.map((message) => (
+        <p key={message}>{message}</p>
+      ))}
+    </div>
   );
 }

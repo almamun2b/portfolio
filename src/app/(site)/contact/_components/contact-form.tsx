@@ -4,51 +4,129 @@ import { CircleCheck, Send } from "lucide-react";
 import { useState } from "react";
 import { ActionForm } from "@/components/forms/action-form";
 import { TextField, TextareaField } from "@/components/forms/form-fields";
+import { useFormState } from "@/components/forms/form-state";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { Button } from "@/components/ui/button";
 import { submitContactAction } from "@/server/modules/messages/messages.actions";
 
 const BODY_MAX = 4000;
 
 /**
- * Stores the message through a Server Action (zod-validated, rate limited,
- * honeypot-checked) and shows a confirmation. It works without JS (the form
- * posts to the action).
+ * The "Send a message" card. The message is stored through a Server Action
+ * (zod-validated, rate limited, honeypot-checked) and then the whole card turns
+ * into the confirmation, so it can't be missed. The form works without JS too.
  */
-export function ContactForm() {
+export function ContactCard() {
   const [sent, setSent] = useState(false);
-  const [length, setLength] = useState(0);
-
-  if (sent) {
+  const [again, setAgain] = useState(false);
+  if (sent)
     return (
-      <div
-        role="status"
-        className="flex items-start gap-3 rounded-2xl border border-success/40 bg-success/10 p-5"
-      >
-        <CircleCheck
-          aria-hidden="true"
-          className="mt-0.5 size-5 shrink-0 text-success"
-        />
-        <div className="flex flex-col gap-1">
-          <p className="font-medium text-foreground">Message sent.</p>
-          <p className="text-sm text-muted-foreground">
-            Thanks for writing. I read every message and reply by email.
-          </p>
-        </div>
-      </div>
+      <Confirmation
+        onAgain={() => {
+          setAgain(true);
+          setSent(false);
+        }}
+      />
     );
-  }
+  return (
+    <>
+      <h2 id="form-title" className="mb-6 font-display text-xl font-semibold">
+        Send a message
+      </h2>
+      <ContactForm
+        autoFocus={again}
+        onSent={() => {
+          setSent(true);
+        }}
+      />
+    </>
+  );
+}
 
+/** The visitor pressed a button at the bottom of a tall form: bring this to them. */
+function arrive(heading: HTMLHeadingElement | null) {
+  heading?.scrollIntoView({ block: "center" });
+  heading?.focus({ preventScroll: true });
+}
+
+function Confirmation({ onAgain }: { onAgain: () => void }) {
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-4 py-12 text-center">
+      <span
+        aria-hidden="true"
+        className="grid size-16 place-items-center rounded-full bg-success/15 text-success motion-safe:animate-in motion-safe:zoom-in-75"
+      >
+        <CircleCheck className="size-8" />
+      </span>
+      <h2
+        id="form-title"
+        ref={arrive}
+        tabIndex={-1}
+        className="font-display text-2xl font-semibold outline-none"
+      >
+        Message sent
+      </h2>
+      <p role="status" className="max-w-sm text-muted-foreground">
+        Thanks for writing. I read every message and reply by email.
+      </p>
+      <Button variant="outline" className="mt-2" onClick={onAgain}>
+        Send another message
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * People never see this field; bots usually fill it. When something did fill it
+ * the server says so, and a new key empties it so the next try goes through.
+ */
+function Honeypot() {
+  const refused = Boolean(useFormState().errors.leave_empty);
+  return (
+    <div
+      aria-hidden="true"
+      className="absolute -left-[9999px] h-0 w-0 overflow-hidden"
+    >
+      <label>
+        Leave this field empty
+        <input
+          key={refused ? "refused" : "first"}
+          type="text"
+          name="leave_empty"
+          tabIndex={-1}
+          autoComplete="off"
+          data-1p-ignore=""
+          data-lpignore="true"
+          data-bwignore=""
+        />
+      </label>
+    </div>
+  );
+}
+
+function ContactForm({
+  autoFocus,
+  onSent,
+}: {
+  autoFocus: boolean;
+  onSent: () => void;
+}) {
+  const [length, setLength] = useState(0);
   return (
     <ActionForm
       action={submitContactAction}
-      onSuccess={() => {
-        setSent(true);
-      }}
-      className="flex flex-col gap-5"
+      onSuccess={onSent}
+      className="flex flex-1 flex-col gap-5"
       aria-label="Contact form"
     >
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-        <TextField name="name" label="Your name" autoComplete="name" required />
+        <TextField
+          name="name"
+          label="Your name"
+          autoComplete="name"
+          autoFocus={autoFocus}
+          required
+        />
         <TextField
           name="email"
           label="Your email"
@@ -76,16 +154,7 @@ export function ContactForm() {
         }}
         placeholder="What are you building, and where could I help?"
       />
-      {/* Honeypot: people never see or fill it; bots usually do. */}
-      <div
-        aria-hidden="true"
-        className="absolute -left-[9999px] h-0 w-0 overflow-hidden"
-      >
-        <label>
-          Leave this field empty
-          <input type="text" name="website" tabIndex={-1} autoComplete="off" />
-        </label>
-      </div>
+      <Honeypot />
       <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="max-w-sm text-sm text-muted-foreground">
           Your message is sent to me directly and I reply by email.

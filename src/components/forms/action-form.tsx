@@ -6,6 +6,7 @@ import {
   useEffect,
   useEffectEvent,
   useRef,
+  useState,
   type ComponentProps,
 } from "react";
 import { toast } from "@/components/ui/toast";
@@ -28,7 +29,8 @@ type FormAction<T> = (
  *  - field errors come back from the server's Zod result and reach the fields
  *    through context (`aria-invalid` / `aria-describedby`); focus moves to the
  *    first invalid field;
- *  - other failures show as an alert (with the reference id for support);
+ *  - other failures show as an alert (with the reference id for support), and so
+ *    does a field error that no field on the page shows (a hidden input);
  *  - success toasts, optionally resets the form, and calls `onSuccess`.
  *
  * Validation lives on the server only, so no Zod ships to the browser. The
@@ -51,17 +53,34 @@ export function ActionForm<T = undefined>({
 } & Omit<ComponentProps<"form">, "action" | "onSubmit">) {
   const [state, formAction, pending] = useActionState(action, null);
   const ref = useRef<HTMLFormElement>(null);
+  const alertRef = useRef<HTMLDivElement>(null);
+  // Messages for fields that can't show them. Without this the form would
+  // fail in silence.
+  const [unseen, setUnseen] = useState<string[]>([]);
 
   const handleResult = useEffectEvent((result: ActionResult<T>) => {
+    const shown = (ref.current?.textContent ?? "").replace(
+      alertRef.current?.textContent ?? "",
+      "",
+    );
+    const lost = result.ok
+      ? []
+      : Object.values(result.fieldErrors ?? {})
+          .flatMap((messages) => messages.slice(0, 1))
+          .filter((message) => !shown.includes(message));
+    setUnseen(lost);
     if (result.ok) {
       if (successMessage) toast.success(successMessage);
       if (resetOnSuccess) ref.current?.reset();
       onSuccess?.(result.data);
       return;
     }
-    if (result.fieldErrors) {
-      ref.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
-    }
+    const invalid = ref.current?.querySelector<HTMLElement>(
+      '[aria-invalid="true"]',
+    );
+    // The button is often far below the alert, so bring the alert into view.
+    if (invalid) invalid.focus();
+    else alertRef.current?.scrollIntoView({ block: "center" });
   });
 
   useEffect(() => {
@@ -69,7 +88,11 @@ export function ActionForm<T = undefined>({
   }, [state]);
 
   const failure = state && !state.ok ? state : null;
-  const formError = failure && !failure.fieldErrors ? failure : null;
+  const problems = failure
+    ? failure.fieldErrors
+      ? unseen
+      : [failure.error]
+    : [];
 
   return (
     <FormStateProvider value={{ errors: failure?.fieldErrors ?? {}, pending }}>
@@ -86,7 +109,9 @@ export function ActionForm<T = undefined>({
           });
         }}
       >
-        <FormAlert result={formError} />
+        <div ref={alertRef} className="empty:hidden">
+          <FormAlert messages={problems} />
+        </div>
         {children}
       </form>
     </FormStateProvider>

@@ -25,15 +25,11 @@ const SUBMIT_WINDOW_MS = 60 * 60 * 1000;
 
 // ---- public write ----------------------------------------------------------
 
-/**
- * Stores a contact-form submission. The honeypot (`website`) is silently
- * accepted-and-dropped so bots learn nothing; real people never fill it.
- */
+/** Stores a contact-form submission. The schema refuses a filled honeypot. */
 export async function submitContactMessage(
   input: ContactMessageInput,
-): Promise<{ stored: boolean }> {
+): Promise<void> {
   const data = contactMessageSchema.parse(input);
-  if (data.website) return { stored: false };
   const ip = await getClientIp();
   const limit = await consume(`contact:${ip}`, SUBMIT_LIMIT, SUBMIT_WINDOW_MS);
   if (!limit.allowed) {
@@ -52,7 +48,6 @@ export async function submitContactMessage(
     },
     select: { id: true },
   });
-  return { stored: true };
 }
 
 // ---- admin reads -----------------------------------------------------------
