@@ -27,6 +27,13 @@ const selectedMedia = (editor: Editor) => {
     : null;
 };
 
+/** The table the cursor is in. */
+const tableAt = (editor: Editor) => {
+  const { node } = editor.view.domAtPos(editor.state.selection.from);
+  const element = node instanceof Element ? node : node.parentElement;
+  return element?.closest("table") ?? null;
+};
+
 /** Over selected text: the common marks. Over an image or video: its description and caption. */
 export function SelectionMenus({
   editor,
@@ -76,6 +83,14 @@ export function SelectionMenus({
         editor={editor}
         pluginKey="table-menu"
         className={BOX}
+        // On the table's top edge, so it never hides what is in the cells.
+        getReferencedVirtualElement={() => tableAt(editor)}
+        options={{
+          placement: "top-end",
+          offset: 6,
+          flip: true,
+          shift: { padding: 8 },
+        }}
         shouldShow={({ editor: e, from, to }) =>
           from === to && e.isActive("table")
         }

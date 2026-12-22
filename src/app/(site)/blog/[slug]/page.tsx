@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PostCover } from "@/components/blog/post-cover";
+import { wrapTables } from "@/lib/rich-text/tables";
 import { Container } from "@/components/layout/container";
 import { Badge } from "@/components/ui/badge";
 import { formatLongDate } from "@/lib/format";
@@ -123,7 +124,7 @@ async function PostArticle({
         {/* Sanitized on every write (core/rich-text.ts), never raw editor output. */}
         <div
           className="rich-text"
-          dangerouslySetInnerHTML={{ __html: post.body }}
+          dangerouslySetInnerHTML={{ __html: wrapTables(post.body) }}
         />
       </Container>
     </article>

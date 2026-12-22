@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { wrapTables } from "@/lib/rich-text/tables";
 import {
   htmlToText,
   readingMinutes,
@@ -190,5 +191,17 @@ describe("htmlToText and readingMinutes", () => {
     expect(readingMinutes("")).toBe(1);
     expect(readingMinutes("a few words")).toBe(1);
     expect(readingMinutes(Array(660).fill("word").join(" "))).toBe(3);
+  });
+});
+
+describe("wrapTables", () => {
+  it("boxes every table and nothing written as text", () => {
+    const html = sanitizePostHtml(
+      '<p>a &lt;table&gt;</p><img src="https://a.test/x.png" alt="<table>"><table><tbody><tr><td>1</td></tr></tbody></table>',
+    );
+    const out = wrapTables(html);
+    expect(out.match(/class="table-scroll"/g)).toHaveLength(1);
+    expect(out).toContain('tabindex="0"><table><tbody>');
+    expect(out).toContain("</table></div>");
   });
 });

@@ -56,34 +56,23 @@
   .rte .prose .tableWrapper {
     overflow-x: auto;
   }
+  /* How a table looks is in globals.css, shared with the published post. */
   .rte .prose table {
-    width: 100%;
-    margin: 20px 0;
-    border-collapse: collapse;
     table-layout: fixed;
-    font-size: 15px;
   }
   .rte .prose th,
   .rte .prose td {
     position: relative;
-    padding: 10px 14px;
-    border: 1px solid var(--border);
-    vertical-align: top;
-    text-align: left;
-  }
-  .rte .prose th {
-    background: var(--muted);
-    font-size: 12.5px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--muted-foreground);
   }
   .rte .prose td p,
   .rte .prose th p {
     margin: 0;
   }
-  .rte .prose .selectedCell {
+  .rte .prose .selectedCell::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
     background: color-mix(in srgb, var(--primary) 16%, transparent);
   }
   .rte .prose ul[data-type="taskList"] {

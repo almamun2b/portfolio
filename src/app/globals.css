@@ -693,25 +693,71 @@
   margin-top: 0.35rem;
   accent-color: var(--primary);
 }
-.rich-text table {
+/* Tables look the same in the editor and in the published post. Separate borders allow the rounded frame. */
+:is(.rich-text, .rte .prose) table {
   width: 100%;
-  border-collapse: collapse;
+  margin: 1.5rem 0;
+  border: 1px solid var(--border-glow);
+  border-radius: 1rem;
+  border-collapse: separate;
+  border-spacing: 0;
   font-size: 0.95rem;
+  line-height: 1.6;
 }
-.rich-text th,
-.rich-text td {
-  border: 1px solid var(--border);
-  padding: 0.6rem 0.85rem;
+:is(.rich-text, .rte .prose) :is(th, td) {
+  border: 0 solid var(--border-strong);
+  border-width: 0 1px 1px 0;
+  padding: 0.7rem 1rem;
   text-align: left;
   vertical-align: top;
+  /* Whole words, even in a narrow column; the box around the table scrolls instead. */
+  overflow-wrap: break-word;
 }
-.rich-text th {
-  background: var(--muted);
-  font-size: 0.78rem;
+.rich-text .table-scroll {
+  margin: 1.5rem 0;
+  overflow-x: auto;
+  border-radius: 1rem;
+}
+.rich-text .table-scroll:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.rich-text .table-scroll table {
+  margin: 0;
+}
+:is(.rich-text, .rte .prose) tr > :last-child {
+  border-right-width: 0;
+}
+:is(.rich-text, .rte .prose) table > :last-child > tr:last-child > * {
+  border-bottom-width: 0;
+}
+:is(.rich-text, .rte .prose) th {
+  border-color: var(--border-glow);
+  background: color-mix(in srgb, var(--primary) 18%, transparent);
+  color: var(--foreground);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted-foreground);
+}
+:is(.rich-text, .rte .prose) tr:nth-child(odd) > td {
+  background: var(--muted);
+}
+:is(.rich-text, .rte .prose)
+  table
+  > :nth-child(1 of thead, tbody)
+  > tr:first-child {
+  > :first-child {
+    border-top-left-radius: calc(1rem - 1px);
+  }
+  > :last-child {
+    border-top-right-radius: calc(1rem - 1px);
+  }
+}
+:is(.rich-text, .rte .prose) table > :last-child > tr:last-child {
+  > :first-child {
+    border-bottom-left-radius: calc(1rem - 1px);
+  }
+  > :last-child {
+    border-bottom-right-radius: calc(1rem - 1px);
+  }
 }
 .rich-text .hljs-comment,
 .rich-text .hljs-quote {
