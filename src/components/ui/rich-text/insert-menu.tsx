@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
+import { FontRows } from "./font-rows";
 import { PresetRows } from "./font-size";
 import { ToolbarButton } from "./toolbar-button";
 import { WEB_GROUP, type ToolItem } from "./toolbar-items";
@@ -30,13 +31,13 @@ export function InsertMenu({
   tools,
   editor,
   flags,
-  showTextSize,
+  showTextStyle,
 }: {
   tools: ToolItem[];
   editor: Editor;
   flags: EditorFlags;
-  /** Narrow bars have no size field, so the sizes are listed here. */
-  showTextSize: boolean;
+  /** Narrow bars have no size field and no font list, so both are here. */
+  showTextStyle: boolean;
 }) {
   const blocks = tools.filter((t) => t.menuOnly && t.group !== WEB_GROUP);
   const more = tools.filter((t) => !t.menuOnly);
@@ -71,7 +72,7 @@ export function InsertMenu({
         {rows(more)}
         {web.length ? <Heading>From a web address</Heading> : null}
         {rows(web)}
-        {showTextSize ? (
+        {showTextStyle ? (
           <>
             <Heading>Text size</Heading>
             <PresetRows
@@ -79,6 +80,8 @@ export function InsertMenu({
               value={flags.fontSize}
               plain={flags.block === "paragraph"}
             />
+            <Heading>Font</Heading>
+            <FontRows editor={editor} value={flags.fontFamily} />
           </>
         ) : null}
       </DropdownMenuContent>

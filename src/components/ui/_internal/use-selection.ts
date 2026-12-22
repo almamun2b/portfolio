@@ -8,6 +8,8 @@ export interface Option {
   label: string;
   description?: string;
   icon?: ReactNode;
+  /** Draws the label in this `font-family`. */
+  font?: string;
   /** Options with the same group are listed together under its name. */
   group?: string;
   disabled?: boolean;

@@ -34,6 +34,25 @@ export function mediaSizeAttrs(
   };
 }
 
+/** A narrower player hides its own controls. */
+export const AUDIO_MIN = 160;
+
+/** The width of an audio player, which has no attribute for it: read from its style. */
+export function audioWidth(style: unknown): number | null {
+  const text = typeof style === "string" ? style : "";
+  const width = mediaPixels(/^\s*width:\s*(\d{3,4})px;?\s*$/.exec(text)?.[1]);
+  return width !== null && width >= AUDIO_MIN ? width : null;
+}
+
+export function audioWidthAttrs(width: unknown): Record<string, string> {
+  const w = mediaPixels(width);
+  return w === null || w < AUDIO_MIN ? {} : { style: `width: ${String(w)}px` };
+}
+
+/** The side media stands on; null for the middle, which is where it is by itself. */
+export const mediaAlign = (value: unknown) =>
+  value === "left" || value === "right" ? value : null;
+
 /** The other side of a box that keeps `ratio` (width / height). */
 export const sideFor = (
   side: "width" | "height",

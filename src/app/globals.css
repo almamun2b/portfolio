@@ -687,6 +687,20 @@
 .rich-text figure audio {
   display: block;
   width: 100%;
+  max-width: 100%;
+  margin-inline: auto;
+}
+.rich-text figure[data-align="left"] :is(img, video, iframe, audio) {
+  margin-left: 0;
+}
+.rich-text figure[data-align="right"] :is(img, video, iframe, audio) {
+  margin-right: 0;
+}
+.rich-text figure[data-align="left"] figcaption {
+  text-align: left;
+}
+.rich-text figure[data-align="right"] figcaption {
+  text-align: right;
 }
 .rich-text figure iframe {
   aspect-ratio: 16 / 9;
@@ -779,6 +793,11 @@
 }
 .rich-text .table-scroll table {
   margin: 0;
+}
+/* On the first line a table starts where text would. */
+.rich-text > .table-scroll:first-child,
+.rich-text .prose > .tableWrapper:first-child > table {
+  margin-top: 0;
 }
 :is(.rich-text, .rte .prose) tr > :last-child {
   border-right-width: 0;

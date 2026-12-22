@@ -105,7 +105,12 @@ export function Listbox({
           </span>
         ) : null}
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate">{row.label}</span>
+          <span
+            className="truncate"
+            style={row.font ? { fontFamily: row.font } : undefined}
+          >
+            {row.label}
+          </span>
           {row.description ? (
             <span className="truncate text-xs font-normal text-muted-foreground">
               {row.description}

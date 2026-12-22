@@ -1,3 +1,4 @@
+import { deviceFont, fontOf, SITE_FONTS } from "@/lib/rich-text/fonts";
 import { sideFor } from "@/lib/rich-text/media-size";
 import { describe, expect, it } from "vitest";
 import { wrapTables } from "@/lib/rich-text/tables";
@@ -264,5 +265,72 @@ describe("the size of a picture or video", () => {
   it("finds the other side from the proportions", () => {
     expect(sideFor("width", 400, 16 / 9)).toBe(225);
     expect(sideFor("height", 225, 16 / 9)).toBe(400);
+  });
+});
+
+describe("the side media stands on", () => {
+  it("keeps left and right and nothing else", () => {
+    const figure = (align: string) =>
+      sanitizePostHtml(
+        `<figure data-kind="mediaImage" data-align="${align}"><img src="https://x.dev/a.png" alt="a"></figure>`,
+      );
+    expect(figure("left")).toContain('data-align="left"');
+    expect(figure("right")).toContain('data-align="right"');
+    expect(figure("center")).not.toMatch(/data-align=/);
+    expect(figure('x" onclick="a()')).not.toMatch(/data-align="x|onclick/);
+  });
+});
+
+describe("the width of an audio player", () => {
+  const audio = (style: string) =>
+    sanitizePostHtml(
+      `<figure data-kind="audioFile"><audio src="https://x.dev/a.mp3" style="${style}"></audio></figure>`,
+    );
+
+  it("is kept", () => {
+    expect(audio("width: 320px")).toMatch(/style="width:\s?320px"/);
+  });
+
+  it.each(["width: 20px", "width: 50%", "position: fixed", "width: 99999px"])(
+    "is dropped when it can't be trusted: %s",
+    (style) => {
+      expect(audio(style)).not.toContain("style=");
+    },
+  );
+});
+
+describe("the font of a piece of text", () => {
+  const span = (font: string) =>
+    sanitizePostHtml(`<p><span style="font-family: ${font}">a</span></p>`);
+
+  it("keeps every font the editor can write", () => {
+    for (const { stack } of [
+      ...SITE_FONTS,
+      ...["Georgia", "Noto Sans Bengali", "Courier New"].map(deviceFont),
+    ].filter((font) => font !== null)) {
+      expect(fontOf(stack)?.stack).toBe(stack);
+      expect(span(stack).replaceAll("&#39;", "'")).toContain(stack);
+    }
+  });
+
+  it.each([
+    "Georgia",
+    "url(https://evil.test/x)",
+    "'A'; position: fixed",
+    "var(--secret), serif",
+  ])("drops anything else: %s", (font) => {
+    expect(fontOf(font)).toBeNull();
+    expect(span(font)).not.toContain("style=");
+  });
+
+  it("refuses a font name that could leave its quotes", () => {
+    expect(deviceFont("A', serif; x: '")).toBeNull();
+    expect(deviceFont("")).toBeNull();
+  });
+
+  it("falls back to a font of the same sort", () => {
+    expect(deviceFont("Georgia")?.stack).toBe("'Georgia', serif");
+    expect(deviceFont("Fira Code")?.stack).toMatch(/monospace$/);
+    expect(deviceFont("Noto Sans")?.stack).toMatch(/sans-serif$/);
   });
 });

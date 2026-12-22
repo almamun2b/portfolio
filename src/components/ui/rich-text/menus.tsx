@@ -11,20 +11,18 @@ import { Input } from "@/components/ui/field";
 import { CodeLanguage } from "./code-language";
 import { LinkControl } from "./link-control";
 import { MarkButtons } from "./mark-buttons";
-import { isSizable } from "./media-element";
+import { isAudio, isMedia } from "./media-element";
 import { MediaSizeFields } from "./media-size-fields";
 import { TableButtons } from "./table-buttons";
 import type { EditorFlags } from "./use-editor-flags";
 
-const MEDIA = ["mediaImage", "mediaVideo", "videoEmbed", "audioFile"];
 const SHORT_MARKS = ["bold", "italic", "underline", "highlight"];
 const BOX =
   "z-30 flex items-center gap-1 rounded-xl border border-border-strong bg-popover p-1 shadow-card backdrop-blur-xl";
 
 const selectedMedia = (editor: Editor) => {
   const { selection } = editor.state;
-  return selection instanceof NodeSelection &&
-    MEDIA.includes(selection.node.type.name)
+  return selection instanceof NodeSelection && isMedia(selection.node.type.name)
     ? selection.node
     : null;
 };
@@ -109,15 +107,16 @@ function MediaFields({
           set("caption", event.target.value);
         }}
       />
-      {isSizable(media.type) && !media.failed ? (
+      {media.failed ? null : (
         <MediaSizeFields
           key={media.pos}
           editor={editor}
           pos={media.pos}
+          audio={isAudio(media.type)}
           width={media.width}
           height={media.height}
         />
-      ) : null}
+      )}
     </div>
   );
 }
@@ -155,8 +154,8 @@ export function SelectionMenus({
         ? {
             type: node.type.name,
             pos: e.state.selection.from,
-            width: node.attrs.width as number | null,
-            height: node.attrs.height as number | null,
+            width: (node.attrs.width ?? null) as number | null,
+            height: (node.attrs.height ?? null) as number | null,
             alt: String(node.attrs.alt ?? ""),
             title: String(node.attrs.title ?? ""),
             caption: String(node.attrs.caption),

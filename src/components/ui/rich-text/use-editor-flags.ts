@@ -3,6 +3,8 @@ import { useEditorState } from "@tiptap/react";
 
 import { fontSizeOf } from "@/lib/rich-text/schema";
 
+import { isAligned } from "./align";
+
 /** The size, in px, the text at the cursor is drawn at (what the block's own style gives it). */
 function blockFontSize(e: Editor): number | null {
   try {
@@ -38,9 +40,10 @@ export function useEditorFlags(editor: Editor) {
         link: e.isActive("link"),
         fontSize: fontSizeOf(e.getAttributes("textStyle").fontSize),
         fontSizeAuto: blockFontSize(e),
-        left: e.isActive({ textAlign: "left" }),
-        center: e.isActive({ textAlign: "center" }),
-        right: e.isActive({ textAlign: "right" }),
+        fontFamily: e.getAttributes("textStyle").fontFamily as string | null,
+        left: isAligned(e, "left"),
+        center: isAligned(e, "center"),
+        right: isAligned(e, "right"),
         bulletList: e.isActive("bulletList"),
         orderedList: e.isActive("orderedList"),
         taskList: e.isActive("taskList"),

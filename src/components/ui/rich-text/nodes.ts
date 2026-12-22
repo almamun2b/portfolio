@@ -1,6 +1,12 @@
 import { mergeAttributes, Node } from "@tiptap/core";
 
-import { mediaPixels, mediaSizeAttrs } from "@/lib/rich-text/media-size";
+import {
+  audioWidth,
+  audioWidthAttrs,
+  mediaAlign,
+  mediaPixels,
+  mediaSizeAttrs,
+} from "@/lib/rich-text/media-size";
 import { isEmbedSrc } from "@/lib/rich-text/media-url";
 
 /** The blocks the site has that TipTap does not. Their names match `src/lib/rich-text/schema.ts`. */
@@ -69,6 +75,16 @@ const side = (name: "width" | "height") => ({
     mediaPixels(mediaOf(element)?.getAttribute(name)),
 });
 
+/** Left or right; none is the middle, where media sits by itself. */
+const align = {
+  default: null,
+  parseHTML: (element: HTMLElement) => mediaAlign(element.dataset.align),
+  renderHTML: (attributes: Record<string, unknown>) => {
+    const value = mediaAlign(attributes.align);
+    return value ? { "data-align": value } : {};
+  },
+};
+
 const captionOf = (element: HTMLElement) =>
   element.querySelector("figcaption")?.textContent;
 
@@ -98,6 +114,7 @@ function mediaNode(name: "mediaImage" | "mediaVideo") {
       caption: plain("caption", captionOf),
       width: side("width"),
       height: side("height"),
+      align,
       // Only while an image is on its way in (pasted or dropped); stripped before the document is saved.
       pending: transient("pending"),
       source: transient("source"),
@@ -158,6 +175,7 @@ export const VideoEmbed = Node.create({
     caption: embedAttr("caption"),
     width: side("width"),
     height: side("height"),
+    align,
   }),
   parseHTML: () => [
     {
@@ -215,6 +233,14 @@ export const AudioFile = Node.create({
     src: audioAttr("src"),
     title: audioAttr("title"),
     caption: audioAttr("caption"),
+    // Only a width: how tall a player is, is up to the browser.
+    width: {
+      default: null,
+      rendered: false,
+      parseHTML: (element) =>
+        audioWidth(element.querySelector("audio")?.getAttribute("style")),
+    },
+    align,
   }),
   parseHTML: () => [
     {
@@ -240,6 +266,7 @@ export const AudioFile = Node.create({
           controls: "",
           preload: "metadata",
           "aria-label": (title ?? "").trim() || "Audio",
+          ...audioWidthAttrs(node.attrs.width),
         },
       ],
       ...(caption ? [["figcaption", caption]] : []),

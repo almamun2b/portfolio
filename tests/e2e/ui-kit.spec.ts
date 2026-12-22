@@ -217,7 +217,7 @@ test("a picture in the editor is resized by a corner and by typing", async () =>
   await expect(width).toBeInViewport({ ratio: 1 });
 
   // By a corner: smaller, in the same proportions.
-  const corner = page.locator('.rte-size [data-corner="se"]');
+  const corner = page.locator('.rte-size [data-grip="se"]');
   await corner.scrollIntoViewIfNeeded();
   const before = await box();
   const shape = await ratio();
@@ -243,6 +243,92 @@ test("a picture in the editor is resized by a corner and by typing", async () =>
   expect([Math.round(wide), Math.round(tall)]).toEqual([160, 150]);
   await button("Original size").click();
   await expect.poll(ratio).toBeCloseTo(1.6, 1);
+});
+
+test("a side of a picture changes only that side when unlocked", async () => {
+  await open("/editor");
+  const picture = page.locator(".rte figure img");
+  const size = async () => {
+    const box = await picture.boundingBox();
+    if (!box) throw new Error("The picture isn't on the page.");
+    return [Math.round(box.width), Math.round(box.height)] as const;
+  };
+  const drag = async (side: string, x: number, y: number) => {
+    const grip = page.locator(`.rte-size [data-grip="${side}"]`);
+    await grip.scrollIntoViewIfNeeded();
+    const box = await grip.boundingBox();
+    if (!box) throw new Error(`There is no ${side} grip.`);
+    await page.mouse.move(box.x + 12, box.y + 12);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 12 + x, box.y + 12 + y, { steps: 4 });
+    await page.mouse.up();
+  };
+  await picture.click();
+  await expect(page.getByLabel("Width in pixels")).toBeVisible();
+  const [width, height] = await size();
+
+  // Locked, a side keeps the shape.
+  await drag("s", 0, -20);
+  const [lockedWidth, lockedHeight] = await size();
+  expect(lockedHeight).toBe(height - 20);
+  expect(lockedWidth / lockedHeight).toBeCloseTo(width / height, 1);
+
+  await button("Keep proportions").click();
+  await drag("e", -20, 0);
+  await expect.poll(size).toEqual([lockedWidth - 40, lockedHeight]);
+  await drag("n", 0, 20);
+  await expect.poll(size).toEqual([lockedWidth - 40, lockedHeight - 20]);
+});
+
+test("the toolbar aligns a picture, which starts in the middle", async () => {
+  await open("/editor");
+  await page.locator(".rte figure img").click();
+  const figure = page.locator(".rte figure");
+  await expect(page.getByLabel("Width in pixels")).toBeVisible();
+  const gaps = () =>
+    figure.evaluate((el) => {
+      const outer = el.getBoundingClientRect();
+      const inner = el.querySelector("img")?.getBoundingClientRect();
+      return inner
+        ? [inner.left - outer.left, outer.right - inner.right].map(Math.round)
+        : [];
+    });
+  const align = async (label: string) => {
+    // A narrow bar keeps these in the `+` menu.
+    const tool = page.getByRole("button", { name: label, exact: true });
+    if (await tool.isVisible()) await tool.click();
+    else {
+      await button("Insert and more tools").click();
+      await page.getByRole("menuitem", { name: label }).click();
+    }
+  };
+  const [left, right] = await gaps();
+  expect(Math.abs((left ?? 0) - (right ?? 9))).toBeLessThanOrEqual(1);
+  await align("Align left");
+  await expect.poll(async () => (await gaps())[0]).toBe(0);
+  await align("Align right");
+  await expect.poll(async () => (await gaps())[1]).toBe(0);
+});
+
+test("a font from the list goes on the selected words only", async () => {
+  await open("/editor");
+  const line = page.locator(".rte li p").first();
+  await line.click({ clickCount: 3, position: { x: 20, y: 8 } });
+  const control = page.getByRole("button", { name: /^Font: / });
+  if (await control.isVisible()) {
+    await expect(control).toHaveText("Font");
+    await control.click();
+    await page.getByRole("combobox", { name: "Search fonts" }).fill("space");
+    await page.keyboard.press("Enter");
+    await expect(control).toHaveText("Space Grotesk");
+  } else {
+    await button("Insert and more tools").click();
+    await page.getByRole("menuitem", { name: "Space Grotesk" }).click();
+  }
+  await expect(line.locator("span")).toHaveCSS("font-family", /Space Grotesk/);
+  await expect(
+    page.locator(".rte .ProseMirror [style*=font-family]"),
+  ).toHaveCount(1);
 });
 
 test("a select can be searched from inside its dropdown", async () => {

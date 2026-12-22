@@ -1,7 +1,12 @@
 import "server-only";
 import sanitizeHtml from "sanitize-html";
 
-import { mediaSizeAttrs } from "@/lib/rich-text/media-size";
+import { FONT_STACKS } from "@/lib/rich-text/fonts";
+import {
+  audioWidth,
+  audioWidthAttrs,
+  mediaSizeAttrs,
+} from "@/lib/rich-text/media-size";
 import { EMBED_HOSTS } from "@/lib/rich-text/media-url";
 
 // The blog editor (Tiptap) produces HTML. Nothing it sends is trusted: every
@@ -64,6 +69,7 @@ const OPTIONS: sanitizeHtml.IOptions = {
         name: "data-kind",
         values: ["mediaImage", "mediaVideo", "videoEmbed", "audioFile"],
       },
+      { name: "data-align", values: ["left", "right"] },
     ],
     // The transforms below rebuild both tags from `src` / `title` alone, then set the rest themselves.
     iframe: [
@@ -79,7 +85,7 @@ const OPTIONS: sanitizeHtml.IOptions = {
       "sandbox",
     ],
     video: ["src", "controls", "preload", "width", "height", "style"],
-    audio: ["src", "controls", "preload", "aria-label"],
+    audio: ["src", "controls", "preload", "aria-label", "style"],
     // A code block can scroll sideways, so a keyboard user must be able to focus it.
     pre: ["tabindex"],
     code: ["class"],
@@ -108,10 +114,12 @@ const OPTIONS: sanitizeHtml.IOptions = {
     },
     span: {
       "font-size": [/^\d{1,2}(?:\.\d)?px$/],
+      "font-family": FONT_STACKS,
     },
     img: SIZE_STYLE,
     video: SIZE_STYLE,
     iframe: SIZE_STYLE,
+    audio: { width: SIZE_STYLE.width },
   },
   allowedSchemes: ["https", "http", "mailto"],
   allowedSchemesByTag: {
@@ -178,6 +186,7 @@ const OPTIONS: sanitizeHtml.IOptions = {
         "aria-label": attribs["aria-label"]?.trim()
           ? attribs["aria-label"].trim()
           : "Audio",
+        ...audioWidthAttrs(audioWidth(attribs.style)),
       },
     }),
     a: (tagName, attribs) => {

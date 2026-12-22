@@ -2,28 +2,39 @@ import { Extension } from "@tiptap/core";
 import { NodeSelection, Plugin } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 
-import { sideFor } from "@/lib/rich-text/media-size";
+import { AUDIO_MIN, MEDIA_MAX, sideFor } from "@/lib/rich-text/media-size";
 
 import {
-  isSizable,
+  isAudio,
+  isMedia,
   mediaElement,
   mediaPosition,
   resizeMedia,
 } from "./media-element";
 
-const CORNERS = ["nw", "ne", "sw", "se"] as const;
+/** Corners first, so they stay on top of the sides of a small picture. */
+const GRIPS = ["n", "e", "s", "w", "nw", "ne", "sw", "se"] as const;
 const SMALLEST = 40;
 
-/** A frame around the media with a grip on each corner. The number shows while dragging. */
+declare module "@tiptap/core" {
+  interface Storage {
+    mediaResize: {
+      /** Width and height change together. The size fields and the grips share it. */
+      locked: boolean;
+    };
+  }
+}
+
+/** A frame around the media with a grip on each corner and side. The number shows while dragging. */
 function createFrame() {
   const frame = document.createElement("div");
   frame.className = "rte-size";
   frame.hidden = true;
   // The width and height fields in the block's menu do the same by keyboard.
   frame.setAttribute("aria-hidden", "true");
-  for (const corner of CORNERS) {
+  for (const side of GRIPS) {
     const grip = document.createElement("span");
-    grip.dataset.corner = corner;
+    grip.dataset.grip = side;
     grip.title = "Drag to resize";
     frame.append(grip);
   }
@@ -32,20 +43,47 @@ function createFrame() {
   return { frame, label };
 }
 
-/** How wide the media becomes: it is centred, so a side moves half of what the width does. */
-function draggedWidth(
-  corner: string,
-  start: { x: number; y: number; width: number; height: number },
-  event: PointerEvent,
-) {
-  const right = corner.endsWith("e") ? 1 : -1;
-  const down = corner.startsWith("s") ? 1 : -1;
-  const across = (event.clientX - start.x) * right * 2;
-  const along = (event.clientY - start.y) * down * (start.width / start.height);
-  return start.width + (Math.abs(across) > Math.abs(along) ? across : along);
+interface Size {
+  width: number;
+  height: number;
 }
 
-function resizeView(view: EditorView) {
+/**
+ * The size a drag gives. A side grip changes its own dimension and, while the proportions are `locked`, the other
+ * one with it; a corner changes both. Media in the middle grows on both sides, so there the width changes twice as
+ * much as the pointer moved.
+ */
+export function draggedSize(
+  grip: string,
+  start: Size,
+  moved: { x: number; y: number },
+  {
+    locked,
+    centred,
+    most,
+  }: { locked: boolean; centred: boolean; most: number },
+): Size {
+  const across = grip.includes("e") ? 1 : grip.includes("w") ? -1 : 0;
+  const down = grip.includes("s") ? 1 : grip.includes("n") ? -1 : 0;
+  const dx = moved.x * across * (centred ? 2 : 1);
+  const dy = moved.y * down;
+  const within = (value: number, max: number) =>
+    Math.round(Math.min(max, Math.max(SMALLEST, value)));
+  if (!locked)
+    return {
+      width: within(start.width + dx, most),
+      height: within(start.height + dy, MEDIA_MAX),
+    };
+  const ratio = start.width / start.height;
+  const along = dy * ratio;
+  const width = within(
+    start.width + (Math.abs(dx) > Math.abs(along) ? dx : along),
+    most,
+  );
+  return { width, height: sideFor("width", width, ratio) };
+}
+
+function resizeView(view: EditorView, isLocked: () => boolean) {
   const { frame, label } = createFrame();
   let pos: number | null = null;
   let media: HTMLElement | null = null;
@@ -61,6 +99,9 @@ function resizeView(view: EditorView) {
     frame.style.top = `${String(box.top - origin.top)}px`;
     frame.style.width = `${String(box.width)}px`;
     frame.style.height = `${String(box.height)}px`;
+    // On something small the side grips would cover the corners.
+    frame.dataset.narrow = String(box.width < 72);
+    frame.dataset.low = String(box.height < 72);
   };
   // A picture gets its size when it has loaded, and the page can change width.
   const observer = new ResizeObserver(place);
@@ -79,12 +120,13 @@ function resizeView(view: EditorView) {
       }
     }
     frame.hidden = !element || busy || !view.editable;
+    frame.dataset.audio = String(element?.tagName === "AUDIO");
     place();
   };
   const selected = () => {
     const { selection } = view.state;
     return selection instanceof NodeSelection &&
-      isSizable(selection.node.type.name)
+      isMedia(selection.node.type.name)
       ? selection.from
       : null;
   };
@@ -104,28 +146,40 @@ function resizeView(view: EditorView) {
 
   const press = (event: PointerEvent) => {
     const grip = event.target;
-    if (!(grip instanceof HTMLElement) || !grip.dataset.corner) return;
+    if (!(grip instanceof HTMLElement) || !grip.dataset.grip) return;
     if (!media || pos === null || event.button !== 0) return;
     event.preventDefault();
-    const corner = grip.dataset.corner;
+    const side = grip.dataset.grip;
     const element = media;
     const at = pos;
+    const node = view.state.doc.nodeAt(at);
+    const audio = isAudio(node?.type.name ?? "");
     const before = element.style.cssText;
     const { width, height } = element.getBoundingClientRect();
-    const start = { x: event.clientX, y: event.clientY, width, height };
-    const most = element.parentElement?.clientWidth ?? width;
-    let size: { width: number; height: number } | null = null;
+    const how = {
+      // The lock belongs to the block whose menu shows it.
+      locked: !audio && (at !== selected() || isLocked()),
+      centred: !node?.attrs.align,
+      most: element.parentElement?.clientWidth ?? width,
+    };
+    let size: Size | null = null;
     dragging = true;
     grip.setPointerCapture(event.pointerId);
 
     const move = (next: PointerEvent) => {
-      const wide = Math.round(
-        Math.min(most, Math.max(SMALLEST, draggedWidth(corner, start, next))),
+      size = draggedSize(
+        side,
+        { width, height },
+        { x: next.clientX - event.clientX, y: next.clientY - event.clientY },
+        how,
       );
-      size = { width: wide, height: sideFor("width", wide, width / height) };
+      if (audio) size.width = Math.max(AUDIO_MIN, size.width);
       element.style.width = `${String(size.width)}px`;
-      element.style.aspectRatio = `${String(size.width)} / ${String(size.height)}`;
-      label.textContent = `${String(size.width)} × ${String(size.height)}`;
+      if (!audio)
+        element.style.aspectRatio = `${String(size.width)} / ${String(size.height)}`;
+      label.textContent = audio
+        ? `${String(size.width)} px`
+        : `${String(size.width)} × ${String(size.height)}`;
       place();
     };
     const stop = (save: boolean) => {
@@ -135,7 +189,11 @@ function resizeView(view: EditorView) {
       grip.removeEventListener("pointerup", drop);
       grip.removeEventListener("pointercancel", cancel);
       window.removeEventListener("keydown", escape, true);
-      if (save && size && size.width !== Math.round(width))
+      const changed =
+        size !== null &&
+        (size.width !== Math.round(width) ||
+          size.height !== Math.round(height));
+      if (save && size && changed)
         view.dispatch(resizeMedia(view.state, view.state.tr, at, size));
       else element.style.cssText = before;
       show(at);
@@ -176,8 +234,14 @@ function resizeView(view: EditorView) {
   };
 }
 
-/** Resizes pictures and videos in the article by dragging a corner, always in proportion. */
+/** Resizes pictures, videos and players in the article by dragging a corner or a side. */
 export const MediaResize = Extension.create({
   name: "mediaResize",
-  addProseMirrorPlugins: () => [new Plugin({ view: resizeView })],
+  addStorage: () => ({ locked: true }),
+  addProseMirrorPlugins() {
+    const { storage } = this;
+    return [
+      new Plugin({ view: (view) => resizeView(view, () => storage.locked) }),
+    ];
+  },
 });

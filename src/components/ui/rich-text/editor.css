@@ -162,23 +162,47 @@
   .rte .rte-size span:hover::before {
     background: var(--primary);
   }
-  .rte .rte-size [data-corner^="n"] {
+  /* The letters are compass points: "n" is the top side, "ne" the top right corner. */
+  .rte .rte-size [data-grip^="n"] {
     top: -12px;
   }
-  .rte .rte-size [data-corner^="s"] {
+  .rte .rte-size [data-grip^="s"] {
     bottom: -12px;
   }
-  .rte .rte-size [data-corner$="w"] {
+  .rte .rte-size [data-grip$="w"] {
     left: -12px;
   }
-  .rte .rte-size [data-corner$="e"] {
+  .rte .rte-size [data-grip$="e"] {
     right: -12px;
   }
-  .rte .rte-size :is([data-corner="nw"], [data-corner="se"]) {
+  .rte .rte-size :is([data-grip="n"], [data-grip="s"]) {
+    left: calc(50% - 12px);
+    cursor: ns-resize;
+  }
+  .rte .rte-size :is([data-grip="e"], [data-grip="w"]) {
+    top: calc(50% - 12px);
+    cursor: ew-resize;
+  }
+  .rte .rte-size :is([data-grip="n"], [data-grip="s"])::before {
+    width: 22px;
+    height: 8px;
+  }
+  .rte .rte-size :is([data-grip="e"], [data-grip="w"])::before {
+    width: 8px;
+    height: 22px;
+  }
+  .rte .rte-size :is([data-grip="nw"], [data-grip="se"]) {
     cursor: nwse-resize;
   }
-  .rte .rte-size :is([data-corner="ne"], [data-corner="sw"]) {
+  .rte .rte-size :is([data-grip="ne"], [data-grip="sw"]) {
     cursor: nesw-resize;
+  }
+  .rte .rte-size[data-audio="true"] span:not([data-grip="e"], [data-grip="w"]),
+  .rte .rte-size[data-narrow="true"] :is([data-grip="n"], [data-grip="s"]),
+  .rte
+    .rte-size[data-low="true"][data-audio="false"]
+    :is([data-grip="e"], [data-grip="w"]) {
+    display: none;
   }
   .rte .rte-size output {
     position: absolute;
