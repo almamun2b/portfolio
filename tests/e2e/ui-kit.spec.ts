@@ -172,6 +172,8 @@ test("the editor's menus open in place, without sliding sideways", async () => {
     "Insert and more tools",
   ]) {
     const trigger = button(name).first();
+    // A narrow toolbar keeps the font sizes in the + menu.
+    if (name === "Choose a font size" && !(await trigger.isVisible())) continue;
     // Where the panel is in every frame it can be seen.
     const lefts = trigger.evaluate(
       (element) =>
@@ -195,6 +197,52 @@ test("the editor's menus open in place, without sliding sideways", async () => {
     expect(new Set(await lefts).size, name).toBe(1);
     await page.keyboard.press("Escape");
   }
+});
+
+test("a picture in the editor is resized by a corner and by typing", async () => {
+  await open("/editor");
+  const picture = page.locator(".rte figure img");
+  const box = async () => {
+    const size = await picture.boundingBox();
+    if (!size) throw new Error("The picture isn't on the page.");
+    return size;
+  };
+  const ratio = async () => {
+    const { width, height } = await box();
+    return width / height;
+  };
+  await picture.click();
+  const width = page.getByLabel("Width in pixels");
+  const height = page.getByLabel("Height in pixels");
+  await expect(width).toBeInViewport({ ratio: 1 });
+
+  // By a corner: smaller, in the same proportions.
+  const corner = page.locator('.rte-size [data-corner="se"]');
+  await corner.scrollIntoViewIfNeeded();
+  const before = await box();
+  const shape = await ratio();
+  const grip = await corner.boundingBox();
+  if (!grip) throw new Error("There is no corner to drag.");
+  const from = { x: grip.x + 12, y: grip.y + 12 };
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x - 30, from.y, { steps: 4 });
+  await page.mouse.up();
+  await expect
+    .poll(async () => Math.round((await box()).width))
+    .toBe(Math.round(before.width) - 60);
+  expect(await ratio()).toBeCloseTo(shape, 1);
+
+  // By typing: the other side follows until the lock is off.
+  await width.fill("160");
+  await expect(height).toHaveValue(String(Math.round(160 / shape)));
+  await button("Keep proportions").click();
+  await height.fill("150");
+  await expect(width).toHaveValue("160");
+  const { width: wide, height: tall } = await box();
+  expect([Math.round(wide), Math.round(tall)]).toEqual([160, 150]);
+  await button("Original size").click();
+  await expect.poll(ratio).toBeCloseTo(1.6, 1);
 });
 
 test("a select can be searched from inside its dropdown", async () => {

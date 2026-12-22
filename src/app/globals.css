@@ -662,11 +662,16 @@
 .rich-text figure img {
   display: block;
   margin-inline: auto;
+  /* With a width and height that aren't the picture's own shape, it is cropped, never squashed. */
+  object-fit: cover;
 }
 .rich-text figure video,
 .rich-text figure iframe {
   display: block;
   width: 100%;
+  max-width: 100%;
+  margin-inline: auto;
+  object-fit: cover;
   border: 1px solid var(--border);
   border-radius: 1rem;
   background: var(--card-solid);

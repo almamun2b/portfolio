@@ -3,7 +3,11 @@ import { cn } from "cn";
 import type { ComponentProps } from "react";
 
 export const cardVariants = cva(
-  "relative isolate overflow-hidden rounded-3xl border text-card-foreground",
+  [
+    "relative isolate overflow-hidden rounded-3xl border text-card-foreground",
+    // The text editor's menus may reach past its card, over the next one.
+    "has-[.rte]:overflow-visible has-[.rte]:focus-within:z-10",
+  ],
   {
     variants: {
       variant: {

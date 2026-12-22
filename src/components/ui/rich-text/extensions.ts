@@ -16,6 +16,7 @@ import { SAFE_HREF } from "@/lib/rich-text/schema";
 import { BackspaceToText } from "./backspace";
 import type { BlockCommand } from "./commands";
 import { DragHandle } from "./drag-handle";
+import { MediaResize } from "./media-resize";
 import {
   AudioFile,
   Callout,
@@ -60,4 +61,5 @@ export const editorExtensions = (commands: BlockCommand[]) => [
   AudioFile,
   slashCommand(commands),
   DragHandle,
+  MediaResize,
 ];

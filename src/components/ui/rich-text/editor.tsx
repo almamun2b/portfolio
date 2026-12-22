@@ -61,11 +61,12 @@ function Surface({
   onCloseUrl: () => void;
 }) {
   const flags = useEditorFlags(editor);
+  const [scroller, setScroller] = useState<HTMLElement | null>(null);
   useMediaUpload(editor, uploadMedia, importImage);
   return (
     <div
       className={cn(
-        "rte rounded-2xl border border-input bg-card transition-[border-color,box-shadow] focus-within:border-primary focus-within:shadow-focus",
+        "rte relative rounded-2xl border border-input bg-card transition-[border-color,box-shadow] focus-within:border-primary focus-within:shadow-focus",
         invalid && "border-error",
       )}
     >
@@ -76,10 +77,12 @@ function Surface({
         label={label}
       />
       {/* `rich-text` gives the text the same type as the published article. */}
-      <div className="rich-text max-h-[70vh] overflow-y-auto">
+      <div ref={setScroller} className="rich-text max-h-[70vh] overflow-y-auto">
         <EditorContent editor={editor} className="relative" />
       </div>
-      <SelectionMenus editor={editor} flags={flags} />
+      {scroller ? (
+        <SelectionMenus editor={editor} flags={flags} scroller={scroller} />
+      ) : null}
       <UrlMediaDialog editor={editor} kind={urlKind} onClose={onCloseUrl} />
       <p className="rounded-b-[15px] border-t border-border px-3 py-1.5 text-right text-xs text-muted-foreground">
         {flags.words} words ·{" "}

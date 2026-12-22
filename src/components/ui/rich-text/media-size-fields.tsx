@@ -1,0 +1,130 @@
+"use client";
+
+import type { Editor } from "@tiptap/core";
+import { Link2, Link2Off, RotateCcw } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+
+import { IconButton } from "@/components/ui/button";
+import { InputGroup } from "@/components/ui/input-group";
+import { mediaPixels, sideFor } from "@/lib/rich-text/media-size";
+
+import { mediaElement, resizeMedia } from "./media-element";
+
+type Side = "width" | "height";
+type Size = Record<Side, number>;
+
+/** The size on screen: what a block without a size of its own has. */
+function useShownSize(editor: Editor, pos: number, saved: string) {
+  const [shown, setShown] = useState<Size | null>(null);
+  useEffect(() => {
+    const element = mediaElement(editor.view, pos);
+    if (!element) return;
+    const observer = new ResizeObserver(() => {
+      const { offsetWidth: width, offsetHeight: height } = element;
+      if (width && height) setShown({ width, height });
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+    };
+    // A saved size redraws the block, which makes a new element.
+  }, [editor, pos, saved]);
+  return shown;
+}
+
+/** Width and height of the selected picture or video, locked together or free. */
+export function MediaSizeFields({
+  editor,
+  pos,
+  width,
+  height,
+}: {
+  editor: Editor;
+  pos: number;
+  width: number | null;
+  height: number | null;
+}) {
+  const shown = useShownSize(editor, pos, `${String(width)}x${String(height)}`);
+  const [locked, setLocked] = useState(true);
+  const [draft, setDraft] = useState<{ side: Side; text: string } | null>(null);
+  // Kept from when a field is entered: rounding while typing must not bend it.
+  const ratio = useRef(1);
+  const size = width !== null && height !== null ? { width, height } : shown;
+
+  const save = (next: Size | null) => {
+    editor.commands.command(({ state, tr }) => {
+      resizeMedia(state, tr, pos, next);
+      return true;
+    });
+  };
+  const type = (side: Side, text: string) => {
+    setDraft({ side, text });
+    const value = mediaPixels(text);
+    if (value === null || !size) return;
+    const other = side === "width" ? "height" : "width";
+    save({
+      ...size,
+      [side]: value,
+      ...(locked ? { [other]: sideFor(side, value, ratio.current) } : {}),
+    });
+  };
+  const field = (side: Side) => (
+    <InputGroup
+      size="sm"
+      inputMode="numeric"
+      autoComplete="off"
+      aria-label={side === "width" ? "Width in pixels" : "Height in pixels"}
+      before={side === "width" ? "W" : "H"}
+      disabled={!size}
+      value={draft?.side === side ? draft.text : (size?.[side] ?? "")}
+      onFocus={() => {
+        if (size) ratio.current = size.width / size.height;
+      }}
+      onChange={(event) => {
+        type(side, event.target.value);
+      }}
+      onBlur={() => {
+        setDraft(null);
+      }}
+      className="min-w-0 flex-1"
+    />
+  );
+
+  return (
+    <div className="flex items-center gap-1.5">
+      {field("width")}
+      <IconButton
+        size="icon-xs"
+        variant={locked ? "soft" : "ghost"}
+        label="Keep proportions"
+        aria-pressed={locked}
+        title={
+          locked
+            ? "Proportions are kept. Press to set width and height freely."
+            : "Width and height are free. Press to keep proportions."
+        }
+        onClick={() => {
+          setLocked(!locked);
+        }}
+      >
+        {locked ? (
+          <Link2 aria-hidden="true" />
+        ) : (
+          <Link2Off aria-hidden="true" />
+        )}
+      </IconButton>
+      {field("height")}
+      <IconButton
+        size="icon-xs"
+        label="Original size"
+        title="Original size"
+        disabled={width === null}
+        onClick={() => {
+          save(null);
+        }}
+      >
+        <RotateCcw aria-hidden="true" />
+      </IconButton>
+    </div>
+  );
+}

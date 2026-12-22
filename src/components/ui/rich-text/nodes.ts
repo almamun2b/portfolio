@@ -1,5 +1,6 @@
 import { mergeAttributes, Node } from "@tiptap/core";
 
+import { mediaPixels, mediaSizeAttrs } from "@/lib/rich-text/media-size";
 import { isEmbedSrc } from "@/lib/rich-text/media-url";
 
 /** The blocks the site has that TipTap does not. Their names match `src/lib/rich-text/schema.ts`. */
@@ -60,6 +61,14 @@ const mediaOf = (element: HTMLElement) =>
     ? element
     : element.querySelector<HTMLElement>("img, video, iframe");
 
+/** One side of the size the author gave the block; written out with the media itself. */
+const side = (name: "width" | "height") => ({
+  default: null,
+  rendered: false,
+  parseHTML: (element: HTMLElement) =>
+    mediaPixels(mediaOf(element)?.getAttribute(name)),
+});
+
 const captionOf = (element: HTMLElement) =>
   element.querySelector("figcaption")?.textContent;
 
@@ -87,6 +96,8 @@ function mediaNode(name: "mediaImage" | "mediaVideo") {
       src: plain("src", (el) => mediaOf(el)?.getAttribute("src")),
       alt: plain("alt", (el) => mediaOf(el)?.getAttribute("alt")),
       caption: plain("caption", captionOf),
+      width: side("width"),
+      height: side("height"),
       // Only while an image is on its way in (pasted or dropped); stripped before the document is saved.
       pending: transient("pending"),
       source: transient("source"),
@@ -106,9 +117,10 @@ function mediaNode(name: "mediaImage" | "mediaVideo") {
         ...(progress ? { "data-progress": progress } : {}),
         ...(failed ? { "data-failed": failed } : {}),
       };
+      const size = mediaSizeAttrs(node.attrs.width, node.attrs.height);
       const media = video
-        ? ["video", { src, controls: "", preload: "metadata" }]
-        : ["img", { src, alt: alt ?? "" }];
+        ? ["video", { src, controls: "", preload: "metadata", ...size }]
+        : ["img", { src, alt: alt ?? "", ...size }];
       return [
         "figure",
         mergeAttributes(HTMLAttributes, { "data-kind": name }, state),
@@ -144,6 +156,8 @@ export const VideoEmbed = Node.create({
     src: embedAttr("src"),
     title: embedAttr("title"),
     caption: embedAttr("caption"),
+    width: side("width"),
+    height: side("height"),
   }),
   parseHTML: () => [
     {
@@ -168,6 +182,7 @@ export const VideoEmbed = Node.create({
           loading: "lazy",
           allowfullscreen: "",
           referrerpolicy: "strict-origin-when-cross-origin",
+          ...mediaSizeAttrs(node.attrs.width, node.attrs.height),
         },
       ],
       ...(caption ? [["figcaption", caption]] : []),

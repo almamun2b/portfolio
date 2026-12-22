@@ -1,3 +1,4 @@
+import { sideFor } from "@/lib/rich-text/media-size";
 import { describe, expect, it } from "vitest";
 import { wrapTables } from "@/lib/rich-text/tables";
 import {
@@ -224,5 +225,44 @@ describe("files from the media library", () => {
     );
     expect(html).toContain('src="/api/media/files/local/2026/12/a-1.mp4"');
     expect(html).not.toMatch(/autoplay|onplay/);
+  });
+});
+
+describe("the size of a picture or video", () => {
+  const image = (attrs: string) =>
+    sanitizePostHtml(
+      `<figure data-kind="mediaImage"><img src="https://x.dev/a.png" alt="a" ${attrs}></figure>`,
+    );
+
+  it("keeps width and height and adds the style that scales them", () => {
+    const html = image('width="400" height="300"');
+    expect(html).toContain('width="400" height="300"');
+    expect(html).toMatch(
+      /style="width:\s?400px;\s?aspect-ratio:\s?400 \/ 300"/,
+    );
+  });
+
+  it.each([
+    'width="400"',
+    'width="5" height="5"',
+    'width="99999" height="300"',
+    'width="40%" height="300"',
+    'style="position:fixed;width:400px"',
+  ])("drops a size it can't trust: %s", (attrs) => {
+    expect(image(attrs)).not.toMatch(/width=|style=/);
+  });
+
+  it("works for videos and players too", () => {
+    const html = sanitizePostHtml(
+      '<figure data-kind="mediaVideo"><video src="https://x.dev/a.mp4" width="320" height="180"></video></figure>' +
+        '<figure data-kind="videoEmbed"><iframe src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ" width="640" height="360"></iframe></figure>',
+    );
+    expect(html).toContain('width="320" height="180"');
+    expect(html).toContain('width="640" height="360"');
+  });
+
+  it("finds the other side from the proportions", () => {
+    expect(sideFor("width", 400, 16 / 9)).toBe(225);
+    expect(sideFor("height", 225, 16 / 9)).toBe(400);
   });
 });
