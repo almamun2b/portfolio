@@ -103,3 +103,14 @@ export function useSelection(props: SelectionProps) {
     },
   };
 }
+
+/** Options whose label or description contains what was typed. */
+export function filterOptions(options: Option[], query: string): Option[] {
+  const wanted = query.trim().toLowerCase();
+  if (!wanted) return options;
+  return options.filter((option) =>
+    `${option.label} ${option.description ?? ""}`
+      .toLowerCase()
+      .includes(wanted),
+  );
+}

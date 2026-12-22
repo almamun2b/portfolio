@@ -160,6 +160,70 @@ test("menus work by keyboard and Escape closes one layer at a time", async () =>
   await expect(button("Size md")).toBeFocused();
 });
 
+test("the editor's menus open in place, without sliding sideways", async () => {
+  await open("/editor");
+  for (const name of [
+    "Block type",
+    "Choose a font size",
+    "Insert and more tools",
+  ]) {
+    const trigger = button(name).first();
+    // Where the panel is in every frame it can be seen.
+    const lefts = trigger.evaluate(
+      (element) =>
+        new Promise<number[]>((resolve) => {
+          const panel = document.getElementById(
+            element.getAttribute("popovertarget") ?? "",
+          );
+          const seen: number[] = [];
+          const sample = () => {
+            if (panel && Number(getComputedStyle(panel).opacity) > 0)
+              seen.push(Math.round(panel.getBoundingClientRect().left));
+            if (seen.length < 12) requestAnimationFrame(sample);
+            else resolve(seen.filter((left) => left > 0));
+          };
+          element.addEventListener("click", () => {
+            requestAnimationFrame(sample);
+          });
+        }),
+    );
+    await trigger.click();
+    expect(new Set(await lefts).size, name).toBe(1);
+    await page.keyboard.press("Escape");
+  }
+});
+
+test("a select can be searched from inside its dropdown", async () => {
+  await open("/forms");
+  const one = page.getByRole("combobox", { name: "One language" });
+  const search = page.getByRole("combobox", { name: "Search One language" });
+  await one.click();
+  await expect(search).toBeFocused();
+  await page.keyboard.type("ben");
+  await expect(
+    page.getByRole("listbox", { name: "One language" }).getByRole("option"),
+  ).toHaveCount(1);
+  await page.keyboard.press("Enter");
+  await expect(one).toContainText("Bengali");
+  await expect(one).toBeFocused();
+
+  const many = page.getByRole("combobox", { name: "Several languages" });
+  await many.focus();
+  await page.keyboard.press("g"); // Starts the search with this letter.
+  const searchMany = page.getByRole("combobox", {
+    name: "Search Several languages",
+  });
+  await expect(searchMany).toBeFocused();
+  await expect(searchMany).toHaveValue("g");
+  await page.keyboard.type("erm");
+  await page.getByRole("option", { name: "German" }).click();
+  await searchMany.fill("zzz");
+  await expect(page.getByText("Nothing matches")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(searchMany).toBeHidden();
+  await expect(many).toContainText("German");
+});
+
 test("a date is picked by keyboard and a limit is respected", async () => {
   await open("/dates");
   const trigger = button(/^Any day/);

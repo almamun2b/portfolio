@@ -10,6 +10,22 @@ export const SKILLS = [
   { value: "redis", label: "Redis", group: "Data" },
 ];
 
+/** The same kind of list without groups. */
+export const LANGUAGES = [
+  "Arabic",
+  "Bengali",
+  "Dutch",
+  "English",
+  "French",
+  "German",
+  "Hindi",
+  "Japanese",
+  "Portuguese",
+  "Spanish",
+  "Turkish",
+  "Urdu",
+].map((label) => ({ value: label.toLowerCase(), label }));
+
 export const STATUSES = [
   { value: "draft", label: "Draft", description: "Only you can see it." },
   { value: "published", label: "Published", description: "On the site." },

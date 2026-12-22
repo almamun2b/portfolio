@@ -10,6 +10,7 @@ import { controlGroup, GROUP_SIZE, type ControlProps } from "./_internal/sizes";
 import { floatingClass, useFloatingPosition } from "./_internal/use-floating";
 import { useListbox } from "./_internal/use-listbox";
 import {
+  filterOptions,
   toggleAll,
   useSelection,
   type Option,
@@ -98,14 +99,7 @@ export function Combobox(
   const all = loadOptions ? remote.options : fixed;
 
   const wanted = query?.trim().toLowerCase() ?? "";
-  const matches =
-    loadOptions || !wanted
-      ? all
-      : all.filter((option) =>
-          `${option.label} ${option.description ?? ""}`
-            .toLowerCase()
-            .includes(wanted),
-        );
+  const matches = loadOptions ? all : filterOptions(all, wanted);
   const rows: Option[] = [
     ...(multiple && props.selectAll && matches.length > 1
       ? [{ value: ALL, label: wanted ? "Select all matches" : "Select all" }]

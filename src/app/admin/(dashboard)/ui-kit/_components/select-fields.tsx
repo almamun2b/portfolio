@@ -4,7 +4,7 @@ import { Combobox } from "@/components/ui/combobox";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { SelectMenu } from "@/components/ui/select-menu";
-import { searchCities, SKILLS, STATUSES } from "./demo-options";
+import { LANGUAGES, searchCities, SKILLS, STATUSES } from "./demo-options";
 import { Example, KitGrid, KitGroup } from "./kit";
 import { CONTROL_SIZES } from "./sections";
 
@@ -67,6 +67,26 @@ function Menus() {
           />
         </Field>
       </Example>
+      <Example title="Select, several choices without groups" kind="custom">
+        <Field id="kit-multi-plain" label="Languages">
+          <SelectMenu
+            id="kit-multi-plain"
+            label="Languages"
+            multiple
+            options={LANGUAGES}
+            defaultValue={["bengali", "english"]}
+          />
+        </Field>
+        <Field id="kit-multi-plain-all" label="With select all">
+          <SelectMenu
+            id="kit-multi-plain-all"
+            label="Languages, with select all"
+            multiple
+            selectAll
+            options={LANGUAGES}
+          />
+        </Field>
+      </Example>
     </>
   );
 }
@@ -74,6 +94,32 @@ function Menus() {
 function Comboboxes() {
   return (
     <>
+      <Example
+        title="Search inside the dropdown"
+        kind="custom"
+        note="Opening it puts the cursor in the search field."
+      >
+        <Field id="kit-search-one" label="One language">
+          <SelectMenu
+            id="kit-search-one"
+            label="One language"
+            options={LANGUAGES}
+            searchable
+            searchPlaceholder="Search languages"
+          />
+        </Field>
+        <Field id="kit-search-many" label="Several languages">
+          <SelectMenu
+            id="kit-search-many"
+            label="Several languages"
+            multiple
+            selectAll
+            options={LANGUAGES}
+            searchable
+            searchPlaceholder="Search languages"
+          />
+        </Field>
+      </Example>
       <Example title="Searchable select" kind="custom">
         <Field id="kit-combo" label="One skill">
           <Combobox

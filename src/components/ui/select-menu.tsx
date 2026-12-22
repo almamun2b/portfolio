@@ -1,11 +1,12 @@
 "use client";
 
 import { cn } from "cn";
-import { ChevronDown } from "lucide-react";
-import { useId } from "react";
+import { ChevronDown, Search } from "lucide-react";
+import { useId, useRef, useState } from "react";
 import { Chip } from "./_internal/chip";
 import { FormValue } from "./_internal/form-value";
 import { ALL, allStateOf, Listbox, optionId } from "./_internal/listbox";
+import { isLetter } from "./_internal/move-focus";
 import {
   controlVariants,
   GROUP_SIZE,
@@ -14,6 +15,7 @@ import {
 import { floatingClass, useNativePopover } from "./_internal/use-floating";
 import { useListbox } from "./_internal/use-listbox";
 import {
+  filterOptions,
   toggleAll,
   useSelection,
   type Option,
@@ -27,8 +29,9 @@ const SHOWN_CHIPS = 3;
 /**
  * Custom select (WAI-ARIA select-only combobox) with icons, descriptions and
  * groups, for one value or, with `multiple`, several shown as chips. Focus
- * stays on the button; arrows, Home/End and typing move the highlight. Use the
- * native <Select> when plain text options are enough.
+ * stays on the button; arrows, Home/End and typing move the highlight. With
+ * `searchable` the panel starts with a search field that takes the focus. Use
+ * the native <Select> when plain text options are enough.
  */
 export function SelectMenu(
   props: SelectionProps &
@@ -37,12 +40,19 @@ export function SelectMenu(
       /** Accessible name, unless a <label htmlFor> names the control. */
       label: string;
       placeholder?: string;
+      /** A search field inside the panel, for long lists. */
+      searchable?: boolean;
+      searchPlaceholder?: string;
+      emptyText?: string;
     },
 ) {
   const {
     options,
     label,
     placeholder = "Select…",
+    searchable = false,
+    searchPlaceholder = "Search…",
+    emptyText = "Nothing matches",
     id,
     name,
     disabled,
@@ -53,6 +63,8 @@ export function SelectMenu(
   const listId = useId();
   const panelId = useId();
   const valueId = useId();
+  const searchRef = useRef<HTMLInputElement>(null);
+  const [query, setQuery] = useState("");
   const { values, setValues, initial, toggle, full } = useSelection(props);
   const {
     open,
@@ -64,18 +76,19 @@ export function SelectMenu(
     onToggle: track,
   } = useNativePopover({ matchWidth: true });
 
+  const matches = filterOptions(options, query);
   const rows: Option[] = [
-    ...(multiple && props.selectAll
-      ? [{ value: ALL, label: "Select all" }]
+    ...(multiple && props.selectAll && matches.length > 0
+      ? [{ value: ALL, label: query ? "Select all matches" : "Select all" }]
       : []),
-    ...options.map((option) =>
+    ...matches.map((option) =>
       full && !values.includes(option.value)
         ? { ...option, disabled: true }
         : option,
     ),
   ];
   const pick = (row: Option) => {
-    if (row.value === ALL) setValues(toggleAll(values, options, props.max));
+    if (row.value === ALL) setValues(toggleAll(values, matches, props.max));
     else if (!multiple && props.clearable && values.includes(row.value))
       setValues([]);
     else toggle(row.value);
@@ -84,7 +97,7 @@ export function SelectMenu(
   const { active, setActive, onKeyDown } = useListbox({
     rows,
     open,
-    typeahead: true,
+    typeahead: !searchable,
     onOpen: show,
     onPick: pick,
   });
@@ -104,17 +117,26 @@ export function SelectMenu(
         }}
         role="combobox"
         popoverTarget={panelId}
-        aria-haspopup="listbox"
+        aria-haspopup={searchable ? "dialog" : "listbox"}
         aria-expanded={open}
-        aria-controls={listId}
+        aria-controls={searchable ? panelId : listId}
         aria-activedescendant={
-          open && active >= 0 ? optionId(listId, active) : undefined
+          open && !searchable && active >= 0
+            ? optionId(listId, active)
+            : undefined
         }
         aria-label={id ? undefined : label}
         aria-describedby={cn(props["aria-describedby"], valueId)}
         aria-invalid={props["aria-invalid"]}
         disabled={disabled}
-        onKeyDown={onKeyDown}
+        onKeyDown={(event) => {
+          // Typing on the closed button starts the search with that letter.
+          if (searchable && !open && isLetter(event)) {
+            event.preventDefault();
+            setQuery(event.key);
+            show();
+          } else onKeyDown(event);
+        }}
         className={cn(
           controlVariants({ size }),
           "flex cursor-pointer items-center gap-2 text-left",
@@ -168,7 +190,24 @@ export function SelectMenu(
         id={panelId}
         ref={panelRef}
         popover="auto"
-        onToggle={track}
+        role={searchable ? "dialog" : undefined}
+        aria-label={searchable ? label : undefined}
+        onToggle={(event) => {
+          track(event);
+          if (event.newState === "open")
+            searchRef.current?.focus({ preventScroll: true });
+          else setQuery("");
+        }}
+        // Tabbing out of the search closes the panel, as it does for a select.
+        onBlur={(event) => {
+          const to = event.relatedTarget;
+          if (
+            to &&
+            !event.currentTarget.contains(to) &&
+            !anchorRef.current?.contains(to)
+          )
+            hide();
+        }}
         // Before, not after, so a key pressed right away already moves from here.
         onBeforeToggle={(event) => {
           onBeforeToggle(event);
@@ -182,6 +221,39 @@ export function SelectMenu(
         }}
         className={cn(floatingClass)}
       >
+        {open && searchable ? (
+          <div className="flex items-center gap-2 border-b border-border px-4 py-2.5">
+            <Search
+              aria-hidden="true"
+              className="size-4 shrink-0 text-muted-foreground"
+            />
+            <input
+              ref={searchRef}
+              type="text"
+              role="combobox"
+              autoComplete="off"
+              spellCheck={false}
+              aria-label={`Search ${label}`}
+              aria-autocomplete="list"
+              aria-expanded
+              aria-controls={listId}
+              aria-activedescendant={
+                active >= 0 ? optionId(listId, active) : undefined
+              }
+              placeholder={searchPlaceholder}
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setActive(0);
+              }}
+              onKeyDown={onKeyDown}
+              className="h-6 w-full min-w-40 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+            />
+            <span role="status" className="sr-only">
+              {`${String(matches.length)} ${matches.length === 1 ? "option" : "options"}`}
+            </span>
+          </div>
+        ) : null}
         {open ? (
           <Listbox
             id={listId}
@@ -190,7 +262,8 @@ export function SelectMenu(
             values={values}
             active={active}
             multiple={multiple}
-            allState={allStateOf(options, values)}
+            allState={allStateOf(matches, values)}
+            empty={emptyText}
             onActive={setActive}
             onPick={pick}
           />
