@@ -172,7 +172,9 @@ export function Combobox(
         className={cn(
           controlGroup,
           GROUP_SIZE[size],
-          "cursor-text flex-wrap gap-1.5 py-1 pr-9",
+          "cursor-text flex-wrap gap-1.5 py-1",
+          // Room for the arrow, and for the button that clears the field.
+          props.clearable ? "pr-16" : "pr-9",
         )}
       >
         {multiple
