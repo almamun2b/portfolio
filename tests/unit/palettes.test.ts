@@ -70,6 +70,7 @@ const TEXT_TOKENS = [
   "--secondary-strong",
   "--accent-strong",
   "--success",
+  "--warning",
   "--error",
 ];
 

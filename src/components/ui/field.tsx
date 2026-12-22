@@ -1,26 +1,47 @@
 import { cn } from "cn";
+import { TriangleAlert } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
+import {
+  controlBase,
+  controlVariants,
+  type ControlSize,
+} from "./_internal/sizes";
 
-const control = [
-  "w-full rounded-2xl border border-input bg-card px-4 text-[0.95rem] text-foreground backdrop-blur-md",
-  "placeholder:text-muted-foreground/80",
-  "transition-[border-color,box-shadow] duration-200",
-  "hover:border-primary/70",
-  "focus-visible:border-primary focus-visible:shadow-[0_0_0_4px_color-mix(in_srgb,var(--primary)_22%,transparent)] focus-visible:outline-none",
-  "aria-invalid:border-error aria-invalid:focus-visible:shadow-[0_0_0_4px_color-mix(in_srgb,var(--error)_22%,transparent)]",
-  "disabled:cursor-not-allowed disabled:opacity-50",
-];
-
-export function Input({ className, ...props }: ComponentProps<"input">) {
-  return <input className={cn(control, "h-12", className)} {...props} />;
+/** `size` is the control's height (xs 32, sm 36, md 44, lg 48px), not the HTML attribute. */
+export function Input({
+  className,
+  size = "lg",
+  ...props
+}: Omit<ComponentProps<"input">, "size"> & { size?: ControlSize }) {
+  return (
+    <input className={cn(controlVariants({ size }), className)} {...props} />
+  );
 }
 
-export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
+const AREA_SIZE: Record<ControlSize, string> = {
+  xs: "min-h-20 rounded-xl px-2.5 py-1.5 text-xs",
+  sm: "min-h-24 rounded-xl px-3 py-2 text-sm",
+  md: "min-h-28 px-4 py-2.5 text-[0.92rem]",
+  lg: "min-h-36 px-4 py-3 text-[0.95rem]",
+};
+
+export function Textarea({
+  className,
+  size = "lg",
+  autoGrow = false,
+  ...props
+}: ComponentProps<"textarea"> & {
+  size?: ControlSize;
+  /** Grow with the text, up to 24rem. Browsers without `field-sizing` keep the drag handle. */
+  autoGrow?: boolean;
+}) {
   return (
     <textarea
       className={cn(
-        control,
-        "min-h-36 resize-y py-3 leading-relaxed",
+        controlBase,
+        AREA_SIZE[size],
+        "resize-y leading-relaxed",
+        autoGrow && "field-sizing-content max-h-96",
         className,
       )}
       {...props}
@@ -40,9 +61,17 @@ export function Label({ className, ...props }: ComponentProps<"label">) {
 /** Ids and ARIA wiring for a control inside <Field>. */
 export function fieldIds(
   id: string,
-  { hint, error }: { hint?: ReactNode; error?: ReactNode },
+  {
+    hint,
+    error,
+    warning,
+  }: { hint?: ReactNode; error?: ReactNode; warning?: ReactNode },
 ) {
-  const describedBy = [hint ? `${id}-hint` : null, error ? `${id}-error` : null]
+  const describedBy = [
+    hint ? `${id}-hint` : null,
+    warning ? `${id}-warning` : null,
+    error ? `${id}-error` : null,
+  ]
     .filter(Boolean)
     .join(" ");
   return {
@@ -60,6 +89,7 @@ export function Field({
   id,
   label,
   hint,
+  warning,
   error,
   required,
   className,
@@ -68,6 +98,8 @@ export function Field({
   id: string;
   label: ReactNode;
   hint?: ReactNode;
+  /** Worth a second look, but it doesn't block saving. */
+  warning?: ReactNode;
   error?: ReactNode;
   required?: boolean;
   className?: string;
@@ -85,6 +117,18 @@ export function Field({
       {hint ? (
         <p id={`${id}-hint`} className="text-sm text-muted-foreground">
           {hint}
+        </p>
+      ) : null}
+      {warning ? (
+        <p
+          id={`${id}-warning`}
+          className="flex items-start gap-1.5 text-sm font-medium text-warning"
+        >
+          <TriangleAlert
+            aria-hidden="true"
+            className="mt-0.5 size-4 shrink-0"
+          />
+          {warning}
         </p>
       ) : null}
       {error ? (

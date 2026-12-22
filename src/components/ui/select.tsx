@@ -1,21 +1,25 @@
 import { cn } from "cn";
 import { ChevronDown } from "lucide-react";
 import type { ComponentProps } from "react";
+import { controlVariants, type ControlSize } from "./_internal/sizes";
 
-/** Native <select> in the field style: full keyboard and mobile-picker support. */
+/**
+ * Native <select> in the field style: full keyboard and mobile-picker support,
+ * and it works without JS. For chips, icons or search use <SelectMenu> or
+ * <Combobox>.
+ */
 export function Select({
   className,
+  size = "md",
   children,
   ...props
-}: ComponentProps<"select">) {
+}: Omit<ComponentProps<"select">, "size"> & { size?: ControlSize }) {
   return (
     <span className="relative inline-flex w-full">
       <select
         className={cn(
-          "h-11 w-full cursor-pointer appearance-none rounded-2xl border border-input bg-card py-0 pr-10 pl-4 text-[0.92rem] text-foreground backdrop-blur-md",
-          "transition-[border-color,box-shadow] duration-200 hover:border-primary/70",
-          "focus-visible:border-primary focus-visible:shadow-[0_0_0_4px_color-mix(in_srgb,var(--primary)_22%,transparent)] focus-visible:outline-none",
-          "disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-error",
+          controlVariants({ size }),
+          "cursor-pointer appearance-none py-0 pr-9",
           className,
         )}
         {...props}
@@ -24,7 +28,7 @@ export function Select({
       </select>
       <ChevronDown
         aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-muted-foreground"
+        className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground"
       />
     </span>
   );

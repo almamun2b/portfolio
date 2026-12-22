@@ -2,25 +2,32 @@
 
 import { cn } from "cn";
 import {
+  cloneElement,
   createContext,
-  useCallback,
   useContext,
-  useEffect,
   useId,
-  useRef,
-  useState,
+  type ButtonHTMLAttributes,
   type HTMLAttributes,
   type ReactElement,
   type ReactNode,
+  type RefObject,
 } from "react";
+import type { Align, Side } from "./_internal/floating";
+import { floatingClass, useNativePopover } from "./_internal/use-floating";
+
+// A panel next to a button, on the native Popover API: top layer, outside
+// press and Esc come from the browser. The trigger is the real button
+// (`popoverTarget`), so pressing it again closes the panel, and assistive tech
+// reads the expanded state on the button itself.
 
 interface PopoverCtx {
   open: boolean;
   setOpen: (next: boolean) => void;
   contentId: string;
-  triggerRef: React.RefObject<HTMLSpanElement | null>;
-  contentRef: React.RefObject<HTMLDivElement | null>;
-  place: () => void;
+  anchorRef: RefObject<HTMLElement | null>;
+  panelRef: RefObject<HTMLDivElement | null>;
+  onBeforeToggle: (event: React.ToggleEvent<HTMLElement>) => void;
+  onToggle: (event: React.ToggleEvent<HTMLElement>) => void;
 }
 
 const Ctx = createContext<PopoverCtx | null>(null);
@@ -36,76 +43,44 @@ export function Popover({
   onOpenChange,
   side = "bottom",
   align = "center",
+  matchWidth = false,
   children,
 }: {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
-  side?: "top" | "bottom" | "left" | "right";
-  align?: "start" | "center" | "end";
+  side?: Side;
+  align?: Align;
+  /** At least as wide as the trigger. */
+  matchWidth?: boolean;
   children: ReactNode;
 }) {
-  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
-  const open = controlledOpen ?? uncontrolledOpen;
   const contentId = useId();
-  const triggerRef = useRef<HTMLSpanElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
-
-  const setOpen = useCallback(
-    (next: boolean) => {
-      if (controlledOpen === undefined) setUncontrolledOpen(next);
-      onOpenChange?.(next);
-    },
-    [controlledOpen, onOpenChange],
-  );
-
-  const place = useCallback(() => {
-    const el = contentRef.current;
-    const anchor = triggerRef.current;
-    if (!el || !anchor) return;
-    const rect = anchor.getBoundingClientRect();
-    const width = el.offsetWidth;
-    const height = el.offsetHeight;
-
-    let left =
-      align === "end"
-        ? rect.right - width
-        : align === "start"
-          ? rect.left
-          : rect.left + (rect.width - width) / 2;
-    left = Math.max(8, Math.min(left, window.innerWidth - width - 8));
-
-    const below = rect.bottom + 6;
-    const above = rect.top - height - 6;
-    const top =
-      side === "top"
-        ? above >= 8
-          ? above
-          : below
-        : below + height <= window.innerHeight - 8
-          ? below
-          : Math.max(8, above);
-
-    el.style.left = `${String(left)}px`;
-    el.style.top = `${String(top)}px`;
-  }, [align, side]);
-
-  useEffect(() => {
-    const el = contentRef.current;
-    if (!el) return;
-    if (open) {
-      if (!el.matches(":popover-open")) el.showPopover();
-      place();
-    } else if (el.matches(":popover-open")) {
-      el.hidePopover();
-    }
-  }, [open, place]);
-
+  const { open, anchorRef, panelRef, show, hide, onBeforeToggle, onToggle } =
+    useNativePopover({
+      open: controlledOpen,
+      onOpenChange,
+      side,
+      align,
+      matchWidth,
+    });
+  const setOpen = (next: boolean) => {
+    if (next) show();
+    else hide();
+  };
   return (
-    <Ctx.Provider
-      value={{ open, setOpen, contentId, triggerRef, contentRef, place }}
+    <Ctx
+      value={{
+        open,
+        setOpen,
+        contentId,
+        anchorRef,
+        panelRef,
+        onBeforeToggle,
+        onToggle,
+      }}
     >
       {children}
-    </Ctx.Provider>
+    </Ctx>
   );
 }
 
@@ -114,53 +89,83 @@ export function PopoverTrigger({
   haspopup = "dialog",
   className,
 }: {
-  children: ReactElement;
-  haspopup?: "dialog" | "menu";
+  /** One <button>, or a component that passes its props to one. */
+  children: ReactElement<ButtonHTMLAttributes<HTMLButtonElement>>;
+  haspopup?: "dialog" | "menu" | "listbox";
   /** Added to the wrapper, e.g. `w-full` so a full-width button is not sized by its label. */
   className?: string;
 }) {
-  const { open, setOpen, contentId, triggerRef } = usePopoverContext();
+  const { open, contentId, anchorRef } = usePopoverContext();
   return (
     <span
-      ref={triggerRef}
-      aria-haspopup={haspopup}
-      aria-expanded={open}
-      aria-controls={contentId}
-      className={cn("inline-flex", className)}
-      onClick={() => {
-        setOpen(!open);
+      ref={(node) => {
+        anchorRef.current = node;
       }}
+      className={cn("inline-flex", className)}
     >
-      {children}
+      {cloneElement(children, {
+        popoverTarget: contentId,
+        "aria-haspopup": haspopup,
+        "aria-expanded": open,
+        "aria-controls": contentId,
+      })}
     </span>
   );
 }
 
+/**
+ * The panel. Its children mount only while it is open. Focus moves to the
+ * `initialFocus` element, else to the panel, and returns to the
+ * trigger when it closes from inside.
+ */
 export function PopoverContent({
   className,
   children,
+  role = "dialog",
+  initialFocus = "[data-autofocus]",
   onToggle,
   ...props
-}: HTMLAttributes<HTMLDivElement>) {
-  const { contentId, contentRef, setOpen, place } = usePopoverContext();
+}: HTMLAttributes<HTMLDivElement> & {
+  /** Selector of the element that gets focus when the panel opens. */
+  initialFocus?: string;
+}) {
+  const {
+    open,
+    contentId,
+    anchorRef,
+    panelRef,
+    onBeforeToggle,
+    onToggle: track,
+  } = usePopoverContext();
   return (
     <div
-      id={contentId}
-      ref={contentRef}
-      popover="auto"
-      onToggle={(event) => {
-        const isOpen = event.newState === "open";
-        if (isOpen) place();
-        setOpen(isOpen);
-        onToggle?.(event);
-      }}
-      className={cn(
-        "fixed z-50 m-0 rounded-2xl border border-border-strong bg-popover text-popover-foreground shadow-card backdrop-blur-xl",
-        className,
-      )}
+      role={role}
+      tabIndex={-1}
       {...props}
+      id={contentId}
+      ref={panelRef}
+      popover="auto"
+      onBeforeToggle={onBeforeToggle}
+      onToggle={(event) => {
+        track(event);
+        onToggle?.(event);
+        if (event.target !== event.currentTarget) return;
+        const panel = event.currentTarget;
+        const inside = panel.contains(document.activeElement);
+        if (event.newState === "open") {
+          if (!inside)
+            (panel.querySelector<HTMLElement>(initialFocus) ?? panel).focus({
+              preventScroll: true,
+            });
+        } else if (inside || document.activeElement === document.body) {
+          anchorRef.current
+            ?.querySelector<HTMLElement>("[popovertarget]")
+            ?.focus({ preventScroll: true });
+        }
+      }}
+      className={cn(floatingClass, "outline-none", className)}
     >
-      {children}
+      {open ? children : null}
     </div>
   );
 }

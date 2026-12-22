@@ -7,16 +7,20 @@ import {
   createContext,
   useContext,
   useId,
-  useRef,
   type ComponentProps,
   type ReactNode,
   type RefObject,
 } from "react";
+import { moveFocus } from "./_internal/move-focus";
+import { floatingClass, useNativePopover } from "./_internal/use-floating";
 
 // Action menu on the native Popover API: it renders in the top layer (so a
 // table's overflow can't clip it), light-dismisses on outside click, and
-// closes on Esc. We add the menu keyboard pattern (arrows, Home/End) and
-// place it under its button.
+// closes on Esc. We add the menu keyboard pattern (arrows, Home/End, typing a
+// letter) and place it under its button.
+
+const MENU_ITEMS =
+  '[role="menuitem"]:not([aria-disabled="true"]):not(:disabled)';
 
 const CloseContext = createContext<() => void>(() => undefined);
 
@@ -40,50 +44,21 @@ export function Dropdown({
   children: ReactNode;
 }) {
   const id = useId();
-  const menu = useRef<HTMLDivElement>(null);
-
-  const close = () => {
-    menu.current?.hidePopover();
-  };
-
-  function place() {
-    const el = menu.current;
-    const anchor = document.querySelector(`[popovertarget="${id}"]`);
-    if (!el || !anchor) return;
-    const rect = anchor.getBoundingClientRect();
-    const width = el.offsetWidth;
-    const left = align === "end" ? rect.right - width : rect.left;
-    el.style.left = `${String(Math.max(8, Math.min(left, window.innerWidth - width - 8)))}px`;
-    const below = rect.bottom + 6;
-    const fits = below + el.offsetHeight < window.innerHeight - 8;
-    el.style.top = `${String(fits ? below : Math.max(8, rect.top - el.offsetHeight - 6))}px`;
-  }
-
-  function onKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    const items = [
-      ...event.currentTarget.querySelectorAll<HTMLElement>(
-        '[role="menuitem"]:not([aria-disabled="true"])',
-      ),
-    ];
-    const index = items.indexOf(document.activeElement as HTMLElement);
-    const move = (to: number) => {
-      event.preventDefault();
-      items.at(to % items.length)?.focus();
-    };
-    if (event.key === "ArrowDown") move(index + 1);
-    else if (event.key === "ArrowUp") move(index <= 0 ? -1 : index - 1);
-    else if (event.key === "Home") move(0);
-    else if (event.key === "End") move(-1);
-  }
+  const { open, anchorRef, panelRef, hide, onBeforeToggle, onToggle } =
+    useNativePopover({ align });
 
   return (
     <>
       <button
         type="button"
-        ref={triggerRef}
+        ref={(node) => {
+          anchorRef.current = node;
+          if (triggerRef) triggerRef.current = node;
+        }}
         popoverTarget={id}
         aria-label={label}
         aria-haspopup="menu"
+        aria-expanded={open}
         className={cn(
           "inline-grid size-9 cursor-pointer place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
           triggerClassName,
@@ -93,23 +68,24 @@ export function Dropdown({
       </button>
       <div
         id={id}
-        ref={menu}
+        ref={panelRef}
         popover="auto"
         role="menu"
         aria-label={label}
-        onKeyDown={onKeyDown}
-        onToggle={(event) => {
-          if (event.nativeEvent.newState !== "open") return;
-          place();
-          menu.current
-            ?.querySelector<HTMLElement>(
-              '[role="menuitem"]:not([aria-disabled="true"])',
-            )
-            ?.focus();
+        onKeyDown={(event) => {
+          moveFocus(event, MENU_ITEMS, { typeahead: true });
         }}
-        className="fixed m-0 min-w-52 rounded-2xl border border-border-strong bg-popover p-1.5 text-popover-foreground shadow-card"
+        onBeforeToggle={onBeforeToggle}
+        onToggle={(event) => {
+          onToggle(event);
+          if (event.newState === "open")
+            event.currentTarget
+              .querySelector<HTMLElement>(MENU_ITEMS)
+              ?.focus({ preventScroll: true });
+        }}
+        className={cn(floatingClass, "min-w-52 p-1.5")}
       >
-        <CloseContext value={close}>{children}</CloseContext>
+        <CloseContext value={hide}>{children}</CloseContext>
       </div>
     </>
   );

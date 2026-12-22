@@ -12,6 +12,7 @@ import {
   THead,
   TRow,
 } from "./table";
+import { SelectAllRows, SelectRow } from "./table-selection";
 
 export interface Column<Row> {
   id: string;
@@ -46,6 +47,7 @@ export function DataTable<Row>({
   searchParams,
   sortBy,
   sortOrder,
+  getRowLabel,
   className,
 }: {
   caption: string;
@@ -56,6 +58,8 @@ export function DataTable<Row>({
   searchParams: SearchParamsInput;
   sortBy?: string;
   sortOrder?: "asc" | "desc";
+  /** Adds a checkbox column; names each row's checkbox. Needs <TableSelection> around the table. */
+  getRowLabel?: (row: Row) => string;
   className?: string;
 }) {
   return (
@@ -64,6 +68,11 @@ export function DataTable<Row>({
         <caption className="sr-only">{caption}</caption>
         <THead>
           <tr>
+            {getRowLabel ? (
+              <TH className="w-12 pr-0">
+                <SelectAllRows />
+              </TH>
+            ) : null}
             {columns.map((column) => {
               const cls = cn(
                 column.hideBelow && HIDE[column.hideBelow],
@@ -101,7 +110,17 @@ export function DataTable<Row>({
         </THead>
         <TBody>
           {rows.map((row) => (
-            <TRow key={getRowId(row)}>
+            <TRow
+              key={getRowId(row)}
+              className={
+                getRowLabel && "has-[[data-select-row]:checked]:bg-primary/10"
+              }
+            >
+              {getRowLabel ? (
+                <TD className="w-12 pr-0">
+                  <SelectRow id={getRowId(row)} label={getRowLabel(row)} />
+                </TD>
+              ) : null}
               {columns.map((column) => (
                 <TD
                   key={column.id}

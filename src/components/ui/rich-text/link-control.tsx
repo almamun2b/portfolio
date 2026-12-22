@@ -65,7 +65,7 @@ export function LinkControl({
           <Input
             id="rte-link"
             value={value}
-            autoFocus
+            data-autofocus=""
             placeholder="https:// or /contact"
             aria-invalid={error}
             onChange={(event) => {

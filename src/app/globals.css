@@ -51,6 +51,7 @@
   --ring: #c4b5fd;
 
   --success: #34d399;
+  --warning: #fbbf24;
   --error: #fb7185;
 
   --header: rgb(9 7 15 / 0.82);
@@ -139,6 +140,7 @@
   --ring: #6d28d9;
 
   --success: #047857;
+  --warning: #b45309;
   --error: #be123c;
 
   --header: rgb(248 246 253 / 0.8);
@@ -212,6 +214,7 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-success: var(--success);
+  --color-warning: var(--warning);
   --color-error: var(--error);
   --color-toggle-thumb-foreground: var(--toggle-thumb-foreground);
   --color-traffic-red: var(--traffic-red);

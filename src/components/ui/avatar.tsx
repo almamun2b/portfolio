@@ -7,9 +7,11 @@ const avatarVariants = cva(
   {
     variants: {
       size: {
+        xs: "size-6 text-[0.6rem]",
         sm: "size-8 text-xs",
         md: "size-10 text-sm",
         lg: "size-14 text-lg",
+        xl: "size-20 text-2xl",
       },
     },
     defaultVariants: { size: "md" },
@@ -34,12 +36,15 @@ export function Avatar({
   name,
   email,
   size,
+  src,
   className,
   ...props
 }: Omit<ComponentProps<"span">, "children"> &
   VariantProps<typeof avatarVariants> & {
     name?: string | null;
     email: string;
+    /** Picture; the initials show when there is none. */
+    src?: string | null;
   }) {
   return (
     <span
@@ -47,7 +52,51 @@ export function Avatar({
       className={cn(avatarVariants({ size }), className)}
       {...props}
     >
-      {initials(name, email)}
+      {src ? (
+        // A plain <img>: avatars are tiny, already sized, and can come from
+        // any https address, which next/image would have to allow one by one.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt="" className="size-full rounded-full object-cover" />
+      ) : (
+        initials(name, email)
+      )}
+    </span>
+  );
+}
+
+/** Overlapping avatars; anyone past `max` becomes a "+N". `label` names the group. */
+export function AvatarGroup({
+  people,
+  max = 4,
+  size = "md",
+  label,
+}: {
+  people: { name?: string | null; email: string; src?: string | null }[];
+  max?: number;
+  size?: VariantProps<typeof avatarVariants>["size"];
+  label: string;
+}) {
+  const rest = people.length - max;
+  return (
+    <span role="img" aria-label={label} className="inline-flex -space-x-2.5">
+      {people.slice(0, max).map((person) => (
+        <Avatar
+          key={person.email}
+          {...person}
+          size={size}
+          className="bg-card-solid ring-2 ring-background"
+        />
+      ))}
+      {rest > 0 ? (
+        <span
+          className={cn(
+            avatarVariants({ size }),
+            "bg-card-solid font-sans text-xs text-muted-foreground ring-2 ring-background",
+          )}
+        >
+          +{rest}
+        </span>
+      ) : null}
     </span>
   );
 }

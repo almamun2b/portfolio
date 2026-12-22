@@ -27,7 +27,7 @@ export function TextField({
   hint,
   required,
   ...input
-}: Common & Omit<ComponentProps<"input">, "name" | "id">) {
+}: Common & Omit<ComponentProps<typeof Input>, "name" | "id">) {
   const { id, error, aria } = useFieldWiring(name, hint);
   return (
     <Field id={id} label={label} hint={hint} error={error} required={required}>
@@ -43,7 +43,7 @@ export function PasswordField({
   hint,
   required,
   ...input
-}: Common & Omit<ComponentProps<"input">, "name" | "id" | "type">) {
+}: Common & Omit<ComponentProps<typeof PasswordInput>, "name" | "id">) {
   const { id, error, aria } = useFieldWiring(name, hint);
   return (
     <Field id={id} label={label} hint={hint} error={error} required={required}>
@@ -59,7 +59,7 @@ export function TextareaField({
   hint,
   required,
   ...input
-}: Common & Omit<ComponentProps<"textarea">, "name" | "id">) {
+}: Common & Omit<ComponentProps<typeof Textarea>, "name" | "id">) {
   const { id, error, aria } = useFieldWiring(name, hint);
   return (
     <Field id={id} label={label} hint={hint} error={error} required={required}>
@@ -77,7 +77,7 @@ export function SelectField({
   options,
   ...input
 }: Common &
-  Omit<ComponentProps<"select">, "name" | "id" | "children"> & {
+  Omit<ComponentProps<typeof Select>, "name" | "id" | "children"> & {
     options: { value: string; label: string }[];
   }) {
   const { id, error, aria } = useFieldWiring(name, hint);

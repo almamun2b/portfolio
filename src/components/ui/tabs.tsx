@@ -21,6 +21,9 @@ interface TabsState {
   value: string;
   select: (value: string) => void;
   baseId: string;
+  variant: "pill" | "underline";
+  orientation: "horizontal" | "vertical";
+  size: "sm" | "md" | "lg";
 }
 
 const TabsContext = createContext<TabsState | null>(null);
@@ -37,12 +40,19 @@ export function Tabs({
   defaultValue,
   value: controlled,
   onValueChange,
+  variant = "pill",
+  orientation = "horizontal",
+  size = "md",
   className,
   children,
 }: {
   defaultValue: string;
   value?: string;
   onValueChange?: (value: string) => void;
+  variant?: TabsState["variant"];
+  /** Vertical tabs sit beside their panels from the `sm` breakpoint up. */
+  orientation?: TabsState["orientation"];
+  size?: TabsState["size"];
   className?: string;
   children: ReactNode;
 }) {
@@ -54,8 +64,16 @@ export function Tabs({
     onValueChange?.(next);
   };
   return (
-    <TabsContext value={{ value, select, baseId }}>
-      <div className={className}>{children}</div>
+    <TabsContext value={{ value, select, baseId, variant, orientation, size }}>
+      <div
+        className={cn(
+          orientation === "vertical" &&
+            "grid gap-5 sm:grid-cols-[13rem_minmax(0,1fr)]",
+          className,
+        )}
+      >
+        {children}
+      </div>
     </TabsContext>
   );
 }
@@ -69,7 +87,9 @@ export function TabsList({
   className?: string;
   children: ReactNode;
 }) {
-  const { value } = useTabs();
+  const { value, variant, orientation } = useTabs();
+  const vertical = orientation === "vertical";
+  const underline = variant === "underline";
   const listRef = useRef<HTMLDivElement>(null);
   const indicator = useSlidingIndicator(
     listRef,
@@ -85,8 +105,9 @@ export function TabsList({
     const current = tabs.findIndex((tab) => tab === document.activeElement);
     const last = tabs.length - 1;
     const target = {
-      ArrowRight: current === last ? 0 : current + 1,
-      ArrowLeft: current <= 0 ? last : current - 1,
+      [vertical ? "ArrowDown" : "ArrowRight"]:
+        current === last ? 0 : current + 1,
+      [vertical ? "ArrowUp" : "ArrowLeft"]: current <= 0 ? last : current - 1,
       Home: 0,
       End: last,
     }[event.key];
@@ -101,15 +122,24 @@ export function TabsList({
       ref={listRef}
       role="tablist"
       aria-label={label}
-      aria-orientation="horizontal"
+      aria-orientation={orientation}
       onKeyDown={onKeyDown}
-      data-indicator={indicator.box ? "ready" : undefined}
+      data-indicator={indicator.box && !underline ? "ready" : undefined}
       className={cn(
-        "group/pills relative inline-flex w-fit max-w-full [scrollbar-width:none] gap-1 overflow-x-auto rounded-full border border-border bg-muted p-1 backdrop-blur-md",
+        "group/pills relative inline-flex max-w-full [scrollbar-width:none] gap-1",
+        vertical ? "h-fit w-full flex-col" : "w-fit overflow-x-auto",
+        underline
+          ? vertical
+            ? "border-l border-border-strong"
+            : "border-b border-border-strong"
+          : [
+              "border border-border bg-muted p-1 backdrop-blur-md",
+              vertical ? "rounded-3xl" : "rounded-full",
+            ],
         className,
       )}
     >
-      <SlidingIndicator state={indicator} />
+      {underline ? null : <SlidingIndicator state={indicator} />}
       {children}
     </div>
   );
@@ -117,19 +147,30 @@ export function TabsList({
 
 export function TabsTrigger({
   value,
+  disabled,
   className,
   children,
 }: {
   value: string;
+  disabled?: boolean;
   className?: string;
   children: ReactNode;
 }) {
-  const { value: active, select, baseId } = useTabs();
+  const {
+    value: active,
+    select,
+    baseId,
+    variant,
+    orientation,
+    size,
+  } = useTabs();
+  const underline = variant === "underline";
   const selected = active === value;
   return (
     <button
       type="button"
       role="tab"
+      disabled={disabled}
       id={`${baseId}-tab-${safe(value)}`}
       aria-controls={`${baseId}-panel-${safe(value)}`}
       aria-selected={selected}
@@ -138,11 +179,26 @@ export function TabsTrigger({
         select(value);
       }}
       className={cn(
-        "relative inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-medium whitespace-nowrap transition-[background-color,color,box-shadow] duration-300",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-        selected
+        "relative inline-flex shrink-0 cursor-pointer items-center gap-2 font-medium whitespace-nowrap transition-[background-color,color,box-shadow,border-color] duration-300",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-45",
+        {
+          sm: "min-h-8 px-3 text-xs",
+          md: "min-h-10 px-4 text-sm",
+          lg: "min-h-12 px-5 text-base",
+        }[size],
+        underline
+          ? [
+              "rounded-t-lg border-transparent focus-visible:-outline-offset-2",
+              orientation === "vertical"
+                ? "-ml-px rounded-l-none rounded-r-lg border-l-2"
+                : "-mb-px border-b-2",
+              selected && "border-primary text-primary-strong",
+            ]
+          : "rounded-full",
+        selected && !underline
           ? "bg-gradient-button text-primary-foreground shadow-button group-data-[indicator=ready]/pills:bg-none group-data-[indicator=ready]/pills:shadow-none"
-          : "text-muted-foreground hover:bg-primary/10 hover:text-foreground",
+          : !selected &&
+              "text-muted-foreground hover:bg-primary/10 hover:text-foreground",
         className,
       )}
     >
