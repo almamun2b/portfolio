@@ -49,12 +49,6 @@ export function Toolbar({
         compact={compact}
       />
       {compact ? null : <FontSizeControl editor={editor} flags={flags} />}
-      <InsertMenu
-        tools={hidden}
-        editor={editor}
-        flags={flags}
-        showTextSize={compact}
-      />
       {shown.map((tool, i) => (
         <Fragment key={tool.id}>
           {i === 0 || shown[i - 1]?.group !== tool.group ? (
@@ -78,6 +72,12 @@ export function Toolbar({
           )}
         </Fragment>
       ))}
+      <InsertMenu
+        tools={hidden}
+        editor={editor}
+        flags={flags}
+        showTextSize={compact}
+      />
     </div>
   );
 }

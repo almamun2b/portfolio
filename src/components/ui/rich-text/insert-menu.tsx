@@ -23,7 +23,7 @@ function Heading({ children }: { children: string }) {
 }
 
 /**
- * The `+` after the text controls, where its menu has room to open straight down. It holds the blocks that have no button of their own, and any tool the bar had
+ * The `+` at the end of the bar. It holds the blocks that have no button of their own, and any tool the bar had
  * no room for: a tool is here only while it is not in the bar, so nothing appears twice.
  */
 export function InsertMenu({
@@ -60,7 +60,7 @@ export function InsertMenu({
     ));
 
   return (
-    <DropdownMenu>
+    <DropdownMenu align="end">
       <DropdownMenuTrigger>
         <ToolbarButton icon={Plus} label="Insert and more tools" />
       </DropdownMenuTrigger>

@@ -29,6 +29,9 @@ export function useFloatingPosition({
     const panel = panelRef.current;
     if (!open || !anchor || !panel) return;
 
+    // Once placed above or below it stays there while it fits, so a list that
+    // shrinks as you search doesn't jump to the other side.
+    let kept = side;
     const place = () => {
       const rect = anchor.getBoundingClientRect();
       if (matchWidth) panel.style.minWidth = `${String(rect.width)}px`;
@@ -39,9 +42,10 @@ export function useFloatingPosition({
           width: document.documentElement.clientWidth,
           height: window.innerHeight,
         },
-        side,
+        side: kept,
         align,
       });
+      kept = at.side;
       panel.style.left = `${String(at.left)}px`;
       panel.style.top = `${String(at.top)}px`;
       panel.dataset.side = at.side;
@@ -61,9 +65,13 @@ export function useFloatingPosition({
   }, [anchorRef, panelRef, open, side, align, matchWidth]);
 }
 
-/** Classes every floating panel shares: top layer, no UA centring, our surface, unfolding away from its button. */
+/**
+ * Classes every floating panel shares: top layer, no UA centring, our
+ * surface. It fades in from its button's side. `transition-none` matters: the duration utility
+ * alone would also animate `left`, and the panel would glide in sideways to its place.
+ */
 export const floatingClass =
-  "fixed inset-auto m-0 max-w-[calc(100vw-1rem)] rounded-2xl border border-border-strong bg-popover text-popover-foreground shadow-card backdrop-blur-xl motion-safe:open:animate-in motion-safe:open:fade-in motion-safe:open:slide-in-from-top-1 motion-safe:open:data-[side=top]:slide-in-from-bottom-1 motion-safe:open:duration-150";
+  "fixed inset-auto m-0 max-w-[calc(100vw-1rem)] rounded-2xl border border-border-strong bg-popover text-popover-foreground shadow-card backdrop-blur-xl transition-none motion-safe:open:animate-in motion-safe:open:fade-in motion-safe:open:slide-in-from-top-1 motion-safe:open:data-[side=top]:slide-in-from-bottom-1 motion-safe:open:duration-150";
 
 /**
  * A panel on the native Popover API (`popover="auto"`): the browser puts it in
