@@ -6,6 +6,7 @@ import type {
   HTMLAttributes,
   ReactElement,
   ReactNode,
+  RefObject,
 } from "react";
 import type { Align, Side } from "./_internal/floating";
 import { moveFocus } from "./_internal/move-focus";
@@ -22,6 +23,7 @@ export function DropdownMenu(props: {
   children: ReactNode;
   side?: Side;
   align?: Align;
+  anchorRef?: RefObject<HTMLElement | null>;
 }) {
   return <Popover {...props} />;
 }

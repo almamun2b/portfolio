@@ -42,8 +42,9 @@ export function Popover({
   open: controlledOpen,
   onOpenChange,
   side = "bottom",
-  align = "center",
+  align = "start",
   matchWidth = false,
+  anchorRef: placeAt,
   children,
 }: {
   open?: boolean;
@@ -52,6 +53,8 @@ export function Popover({
   align?: Align;
   /** At least as wide as the trigger. */
   matchWidth?: boolean;
+  /** Place the panel at this element instead of at the trigger. */
+  anchorRef?: RefObject<HTMLElement | null>;
   children: ReactNode;
 }) {
   const contentId = useId();
@@ -62,6 +65,7 @@ export function Popover({
       side,
       align,
       matchWidth,
+      placeAt,
     });
   const setOpen = (next: boolean) => {
     if (next) show();

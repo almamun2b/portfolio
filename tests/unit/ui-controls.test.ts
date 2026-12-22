@@ -61,7 +61,30 @@ describe("placeFloating", () => {
       side: "bottom",
       align: "start",
     });
-    expect(at.left).toBe(792);
+    expect(at.left).toBe(790);
+  });
+
+  it("lines up with the button's right edge when there is no room to its right", () => {
+    const anchor = { left: 850, top: 100, width: 60, height: 40 };
+    const at = placeFloating({
+      anchor,
+      panel,
+      viewport,
+      side: "bottom",
+      align: "start",
+    });
+    expect(at.left + panel.width).toBe(anchor.left + anchor.width);
+  });
+
+  it("moves only as far as the window needs when neither edge fits", () => {
+    const at = placeFloating({
+      anchor: { left: 100, top: 100, width: 40, height: 40 },
+      panel: { width: 280, height: 150 },
+      viewport: { width: 320, height: 600 },
+      side: "bottom",
+      align: "start",
+    });
+    expect(at.left).toBe(32);
   });
 });
 

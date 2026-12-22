@@ -44,6 +44,7 @@ export function useFloatingPosition({
       });
       panel.style.left = `${String(at.left)}px`;
       panel.style.top = `${String(at.top)}px`;
+      panel.dataset.side = at.side;
     };
 
     place();
@@ -60,9 +61,9 @@ export function useFloatingPosition({
   }, [anchorRef, panelRef, open, side, align, matchWidth]);
 }
 
-/** Classes every floating panel shares: top layer, no UA centring, our surface. */
+/** Classes every floating panel shares: top layer, no UA centring, our surface, unfolding away from its button. */
 export const floatingClass =
-  "fixed inset-auto m-0 max-w-[calc(100vw-1rem)] rounded-2xl border border-border-strong bg-popover text-popover-foreground shadow-card backdrop-blur-xl motion-safe:open:animate-in motion-safe:open:fade-in motion-safe:open:duration-150";
+  "fixed inset-auto m-0 max-w-[calc(100vw-1rem)] rounded-2xl border border-border-strong bg-popover text-popover-foreground shadow-card backdrop-blur-xl motion-safe:open:animate-in motion-safe:open:fade-in motion-safe:open:slide-in-from-top-1 motion-safe:open:data-[side=top]:slide-in-from-bottom-1 motion-safe:open:duration-150";
 
 /**
  * A panel on the native Popover API (`popover="auto"`): the browser puts it in
@@ -73,6 +74,7 @@ export const floatingClass =
 export function useNativePopover({
   open: controlled,
   onOpenChange,
+  placeAt,
   ...placement
 }: {
   open?: boolean | undefined;
@@ -80,6 +82,8 @@ export function useNativePopover({
   side?: Side;
   align?: Align;
   matchWidth?: boolean;
+  /** Placed at this element instead of at the trigger. */
+  placeAt?: RefObject<HTMLElement | null> | undefined;
 }) {
   const [shown, setShown] = useState(false);
   const anchorRef = useRef<HTMLElement>(null);
@@ -94,7 +98,12 @@ export function useNativePopover({
     if (!controlled && isOpen) panel.hidePopover();
   }, [controlled]);
 
-  useFloatingPosition({ anchorRef, panelRef, open: shown, ...placement });
+  useFloatingPosition({
+    anchorRef: placeAt ?? anchorRef,
+    panelRef,
+    open: shown,
+    ...placement,
+  });
 
   return {
     open: shown,

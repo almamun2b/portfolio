@@ -32,7 +32,7 @@ export function Dropdown({
   trigger,
   triggerRef,
   triggerClassName,
-  align = "end",
+  align = "start",
   children,
 }: {
   /** Accessible name of the trigger button. */

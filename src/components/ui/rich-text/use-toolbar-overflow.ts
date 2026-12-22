@@ -36,8 +36,8 @@ export function useBarWidth(ref: RefObject<HTMLElement | null>) {
 }
 
 /**
- * One row only: pinned tools always stay, the others are taken in order while they fit, and the `+` button is
- * always the last. Everything else (the tools that did not fit, and the menu-only blocks) goes into the menu.
+ * One row only: pinned tools always stay, the others are taken in order while they fit, and the `+` button
+ * always has its place. Everything else (the tools that did not fit, and the menu-only blocks) goes into the menu.
  */
 export function splitTools(tools: ToolItem[], width: number) {
   const shown: ToolItem[] = [];

@@ -2,7 +2,7 @@
 
 import type { Editor } from "@tiptap/core";
 import { ChevronDown } from "lucide-react";
-import { useState, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 
 import {
   DropdownMenu,
@@ -55,6 +55,8 @@ export function FontSizeControl({
 }) {
   const shown = currentFontSize(flags);
   const [draft, setDraft] = useState<string | null>(null);
+  // The list opens under the whole field, not under its small arrow.
+  const fieldRef = useRef<HTMLDivElement>(null);
 
   const commit = () => {
     if (draft === null) return;
@@ -85,6 +87,7 @@ export function FontSizeControl({
 
   return (
     <div
+      ref={fieldRef}
       role="group"
       aria-label="Font size"
       className={cn(
@@ -108,7 +111,7 @@ export function FontSizeControl({
         onKeyDown={onKeyDown}
         className="h-full min-w-0 flex-1 bg-transparent pl-2 text-[13px] outline-none placeholder:text-muted-foreground"
       />
-      <DropdownMenu align="end">
+      <DropdownMenu anchorRef={fieldRef}>
         <DropdownMenuTrigger>
           <button
             type="button"

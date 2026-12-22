@@ -20,8 +20,10 @@ const OPPOSITE: Record<Side, Side> = {
 
 /**
  * Where a floating panel goes next to its anchor, in viewport pixels. It flips
- * to the opposite side when it doesn't fit and that side has more room, and is
- * then kept inside the viewport. Pure, so it can be unit tested.
+ * to the opposite side when it doesn't fit and that side has more room. A panel
+ * above or below starts at its anchor's left edge; with no room there it lines
+ * up with the other edge instead of sliding away from its button. It is then
+ * kept inside the viewport. Pure, so it can be unit tested.
  */
 export function placeFloating({
   anchor,
@@ -58,8 +60,20 @@ export function placeFloating({
         ? start + length - size
         : start + (length - size) / 2;
 
+  const inside = (x: number) =>
+    x >= margin && x + panel.width <= viewport.width - margin;
+  const alongX = (): number => {
+    const wanted = along(anchor.left, anchor.width, panel.width);
+    if (inside(wanted) || align === "center") return wanted;
+    const flipped =
+      align === "start"
+        ? anchor.left + anchor.width - panel.width
+        : anchor.left;
+    return inside(flipped) ? flipped : wanted;
+  };
+
   const left = vertical
-    ? along(anchor.left, anchor.width, panel.width)
+    ? alongX()
     : placed === "left"
       ? anchor.left - offset - panel.width
       : anchor.left + anchor.width + offset;
