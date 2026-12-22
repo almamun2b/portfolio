@@ -10,6 +10,8 @@ const PASSWORD = env.E2E_ADMIN_PASSWORD;
 test.describe.configure({ mode: "serial", timeout: 90_000 });
 
 async function expectNoSeriousA11yIssues(page: Page) {
+  // The title streams in with the page, a moment after the address changes.
+  await expect(page).toHaveTitle(/\S/);
   const axe = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
     .analyze();
@@ -138,7 +140,7 @@ test.describe("signed in", () => {
     }
     await nav.getByRole("link", { name: "Users" }).click();
     await expect(page).toHaveURL(/\/admin\/users$/);
-    // Metadata streams with the page; wait for its title before axe checks it.
+    // The new page's own title, not the last one's.
     await expect(page).toHaveTitle(/Users/);
     await expectNoSeriousA11yIssues(page);
 

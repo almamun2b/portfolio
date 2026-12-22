@@ -26,6 +26,8 @@ const field = (page: Page, label: RegExp | string) =>
   page.getByLabel(label).filter({ visible: true });
 
 async function expectNoSeriousA11yIssues(page: Page) {
+  // The title streams in with the page, a moment after the address changes.
+  await expect(page).toHaveTitle(/\S/);
   const axe = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
     .analyze();
