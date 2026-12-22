@@ -48,7 +48,7 @@ export function ShotCard({
       <div className="flex items-center gap-2">
         <Select
           aria-label={`${label} device`}
-          className="min-w-0 flex-1"
+          className="min-w-28 flex-1"
           value={shot.device}
           onChange={(event) => {
             const device = DEVICES.find((d) => d === event.target.value);
@@ -66,7 +66,8 @@ export function ShotCard({
           aria-label={`Change ${label.toLowerCase()}`}
           onClick={onReplace}
         >
-          <Images aria-hidden="true" /> Change
+          <Images aria-hidden="true" />{" "}
+          <span className="max-sm:sr-only">Change</span>
         </Button>
         <IconButton
           variant="ghost"

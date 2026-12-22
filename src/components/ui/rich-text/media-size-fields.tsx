@@ -68,6 +68,14 @@ export function MediaSizeFields({
       ...(locked ? { [other]: sideFor(side, value, ratio.current) } : {}),
     });
   };
+  // Half-typed text stays; once a corner is dragged, the new size takes its place.
+  const shownText = (side: Side) => {
+    const typed = draft?.side === side ? draft.text : null;
+    const value = mediaPixels(typed);
+    return typed !== null && (value === null || value === size?.[side])
+      ? typed
+      : String(size?.[side] ?? "");
+  };
   const field = (side: Side) => (
     <InputGroup
       size="sm"
@@ -76,7 +84,7 @@ export function MediaSizeFields({
       aria-label={side === "width" ? "Width in pixels" : "Height in pixels"}
       before={side === "width" ? "W" : "H"}
       disabled={!size}
-      value={draft?.side === side ? draft.text : (size?.[side] ?? "")}
+      value={shownText(side)}
       onFocus={() => {
         if (size) ratio.current = size.width / size.height;
       }}
