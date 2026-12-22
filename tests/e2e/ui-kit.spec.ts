@@ -52,6 +52,11 @@ const open = async (section: string) => {
   await expect(
     page.getByRole("heading", { level: 1 }).filter({ visible: true }),
   ).toBeVisible();
+  // Until its code has loaded, the editor shows the text but takes no clicks.
+  if (section === "/editor")
+    await expect(
+      page.getByRole("textbox", { name: "Example article" }),
+    ).toBeVisible();
 };
 const button = (name: string | RegExp) =>
   page.getByRole("button", { name }).filter({ visible: true });
@@ -65,10 +70,6 @@ for (const section of SECTIONS) {
   test(`kit page ${section} is accessible and fits`, async () => {
     problems.length = 0;
     await open(section);
-    if (section === "/editor")
-      await expect(
-        page.getByRole("textbox", { name: "Example article" }),
-      ).toBeVisible();
     const axe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
       .analyze();

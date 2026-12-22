@@ -44,6 +44,18 @@ async function signIn(page: Page) {
   await expect(page).toHaveURL(/\/admin$/);
 }
 
+/** One closes and the next moves under the pointer, where it would wait; so all of them go. */
+async function dismissToasts(page: Page) {
+  const close = page
+    .getByRole("region", { name: "Notifications" })
+    .getByRole("button", { name: "Dismiss notification" });
+  await expect(async () => {
+    if (await close.count()) await close.first().click({ timeout: 1000 });
+    await expect(close).toHaveCount(0, { timeout: 500 });
+  }).toPass();
+  await page.mouse.move(0, 0);
+}
+
 async function deleteRow(
   page: Page,
   name: string,
@@ -194,11 +206,7 @@ test("separate project and blog categories, a project, and a post go from draft 
   await field(page, "Status").selectOption("PUBLISHED");
   await page.getByRole("button", { name: "Save project" }).click();
   await expect(page.getByText("Project saved.")).toBeVisible();
-  await page
-    .getByRole("region", { name: "Notifications" })
-    .locator("> div", { hasText: "Project saved." })
-    .getByRole("button", { name: "Dismiss notification" })
-    .click();
+  await dismissToasts(page);
   // Coming back to the form must not announce the old save again.
   await page.getByRole("link", { name: "Back to projects" }).click();
   await expect(page).toHaveURL(/\/admin\/projects$/);
