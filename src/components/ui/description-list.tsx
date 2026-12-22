@@ -1,7 +1,7 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
 
-/** Read-only facts about one record: name on the left, value on the right; stacked on phones. */
+/** Read-only facts about one record: name on the left, value on the right; stacked where there is no room. */
 export function DescriptionList({
   items,
   className,
@@ -10,11 +10,11 @@ export function DescriptionList({
   className?: string;
 }) {
   return (
-    <dl className={cn("divide-y divide-border text-sm", className)}>
+    <dl className={cn("@container divide-y divide-border text-sm", className)}>
       {items.map(({ term, value }) => (
         <div
           key={term}
-          className="grid gap-0.5 py-2.5 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4"
+          className="grid gap-0.5 py-2.5 @md:grid-cols-[10rem_minmax(0,1fr)] @md:gap-4"
         >
           <dt className="text-muted-foreground">{term}</dt>
           <dd className="min-w-0 [overflow-wrap:anywhere]">

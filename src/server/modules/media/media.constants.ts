@@ -1,0 +1,21 @@
+import { CACHE_TAGS, type MutationTags } from "@/server/core/cache";
+
+export const MEDIA_SEARCHABLE_FIELDS = ["name", "alt"] as const;
+
+interface WithId {
+  id: string;
+}
+
+const changed = ({ id }: WithId) => [
+  CACHE_TAGS.MEDIA,
+  CACHE_TAGS.media(id),
+  CACHE_TAGS.AUDIT,
+];
+
+export const mediaTags = {
+  /** Asking where a file may go changes nothing yet. */
+  prepare: () => [],
+  create: () => [CACHE_TAGS.MEDIA, CACHE_TAGS.AUDIT],
+  update: changed,
+  remove: changed,
+} satisfies MutationTags;

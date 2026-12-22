@@ -61,6 +61,7 @@ export function ProjectCover({
             src={shot.src}
             alt={shot.alt}
             fill
+            unoptimized={shot.unoptimized}
             sizes={sizes}
             preload={priority}
             className={cn(

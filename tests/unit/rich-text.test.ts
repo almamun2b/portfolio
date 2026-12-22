@@ -205,3 +205,24 @@ describe("wrapTables", () => {
     expect(out).toContain("</table></div>");
   });
 });
+
+describe("files from the media library", () => {
+  it.each([
+    "/api/media/local/local/2026/12/a-1.png",
+    "https://abc.public.blob.vercel-storage.com/production/2026/12/a-1.png",
+  ])("keeps an image block from %s", (src) => {
+    const html = sanitizePostHtml(
+      `<figure data-kind="mediaImage"><img src="${src}" alt="A"></figure>`,
+    );
+    expect(html).toContain(`src="${src}"`);
+    expect(html).toContain('data-kind="mediaImage"');
+  });
+
+  it("keeps a library video and rebuilds its attributes", () => {
+    const html = sanitizePostHtml(
+      '<figure data-kind="mediaVideo"><video src="/api/media/local/local/2026/12/a-1.mp4" autoplay onplay="x()"></video></figure>',
+    );
+    expect(html).toContain('src="/api/media/local/local/2026/12/a-1.mp4"');
+    expect(html).not.toMatch(/autoplay|onplay/);
+  });
+});

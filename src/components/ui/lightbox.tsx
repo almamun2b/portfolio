@@ -11,6 +11,7 @@ export interface LightboxImage {
   width: number;
   height: number;
   alt: string;
+  unoptimized?: boolean;
 }
 
 /**
@@ -63,6 +64,7 @@ export function Lightbox({
               src={image.src}
               alt={image.alt}
               fill
+              unoptimized={image.unoptimized}
               sizes="(min-width: 1280px) 76rem, 100vw"
               className="object-contain p-2 motion-safe:animate-in motion-safe:zoom-in-95 motion-safe:fade-in"
             />

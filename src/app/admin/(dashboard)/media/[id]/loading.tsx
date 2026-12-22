@@ -1,0 +1,14 @@
+import { HeaderSkeleton } from "@/components/admin/skeletons";
+import { Skeleton } from "@/components/ui/misc";
+
+export default function Loading() {
+  return (
+    <div className="flex flex-col gap-6">
+      <HeaderSkeleton />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <Skeleton className="aspect-video w-full rounded-3xl" />
+        <Skeleton className="h-96 w-full rounded-3xl" />
+      </div>
+    </div>
+  );
+}

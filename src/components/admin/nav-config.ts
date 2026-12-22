@@ -3,6 +3,7 @@ import {
   Component,
   FolderKanban,
   FolderTree,
+  Images,
   Inbox,
   LayoutDashboard,
   Newspaper,
@@ -99,6 +100,13 @@ export const NAV_GROUPS: NavGroup[] = [
         label: "Blog categories",
         description: "Categories shown on /blog and posts.",
         icon: Tags,
+        status: "ready",
+      },
+      {
+        href: "/admin/media",
+        label: "Media",
+        description: "Images, videos, audio and documents.",
+        icon: Images,
         status: "ready",
       },
       {

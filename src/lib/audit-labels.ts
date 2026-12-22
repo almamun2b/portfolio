@@ -20,6 +20,9 @@ const LABELS: Record<string, string> = {
   "post.create": "Created a blog post",
   "post.update": "Updated a blog post",
   "post.delete": "Deleted a blog post",
+  "media.create": "Uploaded a file",
+  "media.update": "Updated a file's details",
+  "media.delete": "Deleted a file",
   "message.update": "Changed a message's status",
   "message.delete": "Deleted a message",
   "settings.update": "Updated site settings",
@@ -45,6 +48,7 @@ export const AUDIT_AREAS = [
   { value: "project", label: "Projects" },
   { value: "post", label: "Blog posts" },
   { value: "category", label: "Categories" },
+  { value: "media", label: "Media" },
   { value: "message", label: "Messages" },
   { value: "settings", label: "Settings" },
 ] as const;

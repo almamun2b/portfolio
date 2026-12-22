@@ -39,6 +39,7 @@ jobs:
       # build: the public pages are prerendered from Postgres.
       AUTH_SECRET: ci-only-secret-ci-only-secret-ci-only-secret
       AUTH_TRUST_HOST: "true"
+      MEDIA_LOCAL_DIR: ${{ github.workspace }}/.media
       SEED_ADMIN_EMAIL: e2e-admin@example.com
       SEED_ADMIN_NAME: E2E Admin
       SEED_ADMIN_PASSWORD: E2e-admin-pass-123

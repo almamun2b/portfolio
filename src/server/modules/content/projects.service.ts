@@ -1,5 +1,6 @@
 import { cacheLife, cacheTag } from "next/cache";
 import "server-only";
+import { isOwnImage } from "@/lib/media/own-image";
 import type { Project } from "@/lib/schemas/content";
 import { CACHE_TAGS } from "@/server/core/cache";
 import { db } from "@/server/core/db";
@@ -45,7 +46,12 @@ async function listPublished(): Promise<Project[]> {
       myPart: row.myPart.length > 0 ? row.myPart : undefined,
       links: parseLinks(row.links),
       coverArt: toCoverArt(row.coverArt),
-      media: { shots: parseShots(row.media) },
+      media: {
+        shots: parseShots(row.media).map((shot) => ({
+          ...shot,
+          unoptimized: !isOwnImage(shot.src),
+        })),
+      },
     };
   });
 }

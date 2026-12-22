@@ -13,6 +13,7 @@ const LIST_ROUTES = new Set([
   "/admin/project-categories",
   "/admin/blogs",
   "/admin/blog-categories",
+  "/admin/media",
   "/admin/messages",
   "/admin/users",
   "/admin/audit-log",

@@ -15,11 +15,13 @@ export const CACHE_TAGS = {
   POSTS: "posts",
   MESSAGES: "messages",
   SETTINGS: "settings",
+  MEDIA: "media",
   user: (id: string) => `user:${id}`,
   project: (id: string) => `project:${id}`,
   post: (id: string) => `post:${id}`,
   projectCategory: (id: string) => `project-category:${id}`,
   blogCategory: (id: string) => `blog-category:${id}`,
+  media: (id: string) => `media:${id}`,
   message: (id: string) => `message:${id}`,
   sessions: (userId: string) => `sessions:${userId}`,
 } as const;

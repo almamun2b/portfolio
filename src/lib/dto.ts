@@ -141,6 +141,37 @@ export interface MessageDTO {
   createdAt: string;
 }
 
+export interface MediaDTO {
+  id: string;
+  kind: "IMAGE" | "VIDEO" | "AUDIO" | "DOCUMENT";
+  name: string;
+  alt: string | null;
+  url: string;
+  /** Next's image optimizer may resize it: it is on this site or in our own store. */
+  optimizable: boolean;
+  mimeType: string;
+  size: number;
+  width: number | null;
+  height: number | null;
+  /** Seconds. */
+  duration: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** A post or project that shows a media file. */
+export interface MediaUsageDTO {
+  type: "post" | "project";
+  id: string;
+  title: string;
+  status: PublishStatusDTO;
+}
+
+export interface MediaDetailDTO extends MediaDTO {
+  uploadedBy: string | null;
+  usage: MediaUsageDTO[];
+}
+
 export interface PaginationMeta {
   page: number;
   limit: number;

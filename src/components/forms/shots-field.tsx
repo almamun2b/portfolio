@@ -1,7 +1,8 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
+import { Images, Plus, Trash2 } from "lucide-react";
 import { useId, useState } from "react";
+import { useMediaPicker } from "@/components/media/media-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
@@ -32,6 +33,23 @@ export function ShotsField({
   );
   const [nextKey, setNextKey] = useState(defaultValue.length);
 
+  const { pick, picker } = useMediaPicker();
+
+  const add = (shot: Partial<ProjectShotDTO>) => {
+    setRows((current) => [...current, { ...shot, key: nextKey }]);
+    setNextKey((key) => key + 1);
+  };
+  const addFromLibrary = async () => {
+    const media = await pick("IMAGE");
+    if (!media) return;
+    const { url, alt, width, height } = media;
+    add({
+      src: url,
+      alt: alt ?? "",
+      device: width && height && height > width ? "mobile" : "desktop",
+      ...(width && height ? { width, height } : {}),
+    });
+  };
   const patch = (key: number, change: Partial<ProjectShotDTO>) => {
     setRows((current) =>
       current.map((row) => (row.key === key ? { ...row, ...change } : row)),
@@ -51,7 +69,8 @@ export function ShotsField({
       <legend className="text-sm font-medium">Screenshots</legend>
       <p id={`${id}-hint`} className="text-xs text-muted-foreground">
         Optional. Without screenshots the case study shows the designed cover
-        illustration. Use an https:// URL or a path under /public.
+        illustration. Choose from the media library, or use an https:// address
+        or a path under /public.
       </p>
       <ul className="flex flex-col gap-3">
         {rows.map((row, index) => (
@@ -103,17 +122,20 @@ export function ShotsField({
           </li>
         ))}
       </ul>
-      <div>
+      <div className="flex flex-wrap gap-3">
+        <Button variant="outline" onClick={() => void addFromLibrary()}>
+          <Images aria-hidden="true" /> Add from media library
+        </Button>
         <Button
           variant="outline"
           onClick={() => {
-            setRows((c) => [...c, { key: nextKey, device: "desktop" }]);
-            setNextKey((k) => k + 1);
+            add({ device: "desktop" });
           }}
         >
-          <Plus aria-hidden="true" /> Add screenshot
+          <Plus aria-hidden="true" /> Add by address
         </Button>
       </div>
+      {picker}
       <input type="hidden" name={name} value={json} />
       {error ? (
         <p role="alert" className="text-sm text-error">

@@ -41,6 +41,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# uploads of the local media driver (MEDIA_LOCAL_DIR)
+/.media/
+
 # db (generated prisma client)
 /src/generated
 

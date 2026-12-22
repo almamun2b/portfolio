@@ -1,8 +1,10 @@
 import type { NextConfig } from "next";
 import { env } from "./src/env";
+import { blobHost } from "./src/lib/media/store-host";
 import { EMBED_HOSTS } from "./src/lib/rich-text/media-url";
 
 const root = import.meta.dirname;
+const mediaHost = blobHost(env.BLOB_READ_WRITE_TOKEN);
 
 // Static security headers (ARCHITECTURE.md §11). Every page is static, so the
 // CSP is a static policy ('unsafe-inline' for Next's inline bootstrap
@@ -16,9 +18,13 @@ const csp = [
   // the embed hosts the editor and the sanitizer allow.
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
-  `frame-src ${EMBED_HOSTS.map((host) => `https://${host}`).join(" ")}`,
+  // Our own store too: the media library shows PDFs in the page.
+  `frame-src 'self' ${[...EMBED_HOSTS, ...(mediaHost ? [mediaHost] : [])]
+    .map((host) => `https://${host}`)
+    .join(" ")}`,
   "font-src 'self'",
-  "connect-src 'self'",
+  // The browser sends media files straight to Vercel Blob.
+  "connect-src 'self' https://vercel.com",
   "worker-src 'self' blob:",
   "frame-ancestors 'none'",
   "base-uri 'self'",
@@ -92,7 +98,13 @@ const nextConfig: NextConfig = {
     // the mutation); the timers are only a safety net.
     admin: { stale: 60, revalidate: 3600, expire: 86400 },
   },
-  images: { formats: ["image/avif", "image/webp"] },
+  images: {
+    formats: ["image/avif", "image/webp"],
+    // Only our own media store may be resized by the image optimizer.
+    remotePatterns: mediaHost
+      ? [{ protocol: "https", hostname: mediaHost }]
+      : [],
+  },
   headers() {
     return [
       {
@@ -104,6 +116,11 @@ const nextConfig: NextConfig = {
               hsts,
               { key: "Content-Security-Policy-Report-Only", value: csp },
             ],
+      },
+      {
+        // Files of the local media driver: the library shows PDFs in a frame.
+        source: "/api/media/local/:path*",
+        headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }],
       },
     ];
   },

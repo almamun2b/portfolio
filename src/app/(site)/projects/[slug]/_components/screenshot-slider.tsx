@@ -146,6 +146,7 @@ function SlideStage({
         src={shot.src}
         alt={shot.alt}
         fill
+        unoptimized={shot.unoptimized}
         preload={first}
         sizes="(min-width: 1280px) 76rem, 100vw"
         className={cn(

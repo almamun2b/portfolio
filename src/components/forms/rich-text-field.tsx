@@ -1,9 +1,37 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useCallback, useId, useState, type ReactNode } from "react";
+import { useMediaPicker } from "@/components/media/media-picker";
+import { sendFile } from "@/components/media/send-file";
 import { Label } from "@/components/ui/field";
 import { RichTextEditorLazy } from "@/components/ui/rich-text/lazy";
+import type { PickMedia, UploadMedia } from "@/components/ui/rich-text/nodes";
+import type { MediaDTO } from "@/lib/dto";
 import { useFormState } from "./form-state";
+
+const toBlock = ({ id, url, alt }: MediaDTO) => ({
+  id,
+  src: url,
+  alt: alt ?? "",
+});
+
+/** Pasted and dropped files go into the media library too. */
+const uploadMedia: UploadMedia = async (file, kind, onProgress) => {
+  try {
+    const media = await sendFile(file, {
+      kinds: [kind],
+      onProgress: (percent) => {
+        onProgress(Math.round(percent));
+      },
+    });
+    return { ok: true, media: toBlock(media) };
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : "The upload failed.",
+    };
+  }
+};
 
 /**
  * The blog editor: full Tiptap suite from `src/components/ui/rich-text/`.
@@ -26,6 +54,14 @@ export function RichTextField({
   const id = useId();
   const error = useFormState().errors[name]?.[0];
   const [html, setHtml] = useState(defaultValue);
+  const { pick, picker } = useMediaPicker();
+  const pickMedia = useCallback<PickMedia>(
+    async (kind) => {
+      const media = await pick(kind);
+      return media ? toBlock(media) : null;
+    },
+    [pick],
+  );
 
   return (
     <div className="flex flex-col gap-2">
@@ -36,10 +72,13 @@ export function RichTextField({
       <RichTextEditorLazy
         value={defaultValue}
         onHtmlChange={setHtml}
+        pickMedia={pickMedia}
+        uploadMedia={uploadMedia}
         label={typeof label === "string" ? label : "Post content"}
         invalid={Boolean(error)}
       />
       <input type="hidden" name={name} value={html} />
+      {picker}
       {error ? (
         <p role="alert" className="text-sm text-error">
           {error}

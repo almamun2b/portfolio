@@ -161,8 +161,13 @@ export type Faq = z.infer<typeof faqSchema>;
 export type CoverArt = z.infer<typeof coverArtSchema>;
 export type ProjectInput = z.input<typeof projectSchema>;
 export type ProjectRecord = z.infer<typeof projectSchema>;
-export type Shot = z.infer<typeof shotSchema>;
-export type ProjectMedia = z.infer<typeof projectMediaSchema>;
+export type Shot = z.infer<typeof shotSchema> & {
+  /** Hosted elsewhere, so <Image> must show it as it is (see `isOwnImage`). */
+  unoptimized?: boolean;
+};
+export interface ProjectMedia {
+  shots: Shot[];
+}
 
 /**
  * A project as pages receive it from the database: the content record, its

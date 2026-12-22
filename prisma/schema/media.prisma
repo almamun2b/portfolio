@@ -1,0 +1,34 @@
+enum MediaKind {
+  IMAGE
+  VIDEO
+  AUDIO
+  DOCUMENT
+}
+
+// One uploaded file. The bytes live in object storage (src/server/core/storage),
+// never in the database; where a file is used is looked up in the content itself.
+model MediaAsset {
+  id           String    @id @default(cuid())
+  kind         MediaKind
+  name         String
+  // Default description for screen readers when the file is placed somewhere.
+  alt          String?
+  url          String    @unique
+  // Key in the store; starts with the environment it belongs to.
+  pathname     String    @unique
+  mimeType     String
+  size         Int
+  width        Int?
+  height       Int?
+  // Seconds, for video and audio.
+  duration     Int?
+  uploadedBy   User?     @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  // Kept apart from the audit log so the page can name the uploader.
+  uploadedById String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([kind, createdAt])
+  @@index([createdAt])
+  @@index([uploadedById])
+}

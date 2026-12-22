@@ -1,0 +1,144 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect as baseExpect, test, type Page } from "@playwright/test";
+import { env } from "../../src/env-node";
+
+// The media library, end to end: upload, use a file in a post, and see that it
+// can't be deleted until the post lets go of it.
+const EMAIL = env.E2E_ADMIN_EMAIL;
+const PASSWORD = env.E2E_ADMIN_PASSWORD;
+
+test.describe.configure({ timeout: 90_000 });
+// Each step waits for the server to store something, not only for a render.
+const expect = baseExpect.configure({ timeout: 15_000 });
+test.skip(!EMAIL || !PASSWORD, "Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD.");
+
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+async function signIn(page: Page) {
+  await page.goto("/admin/sign-in");
+  await page.getByLabel(/^Email/).fill(EMAIL ?? "");
+  await page.getByLabel(/^Password/).fill(PASSWORD ?? "");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+}
+
+async function expectAccessible(page: Page) {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(
+    violations
+      .filter((v) => v.impact === "serious" || v.impact === "critical")
+      .map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`),
+  ).toEqual([]);
+  // Nothing is wider than the screen.
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
+}
+
+test("a file is uploaded, used, protected and deleted", async ({
+  page,
+}, info) => {
+  const stamp = `${info.project.name}-${Date.now().toString(36)}`;
+  const file = `e2e-${stamp}.png`;
+  const title = `E2E media ${stamp}`;
+  await signIn(page);
+
+  await page.goto("/admin/media");
+  const upload = page.getByRole("dialog", { name: "Upload files" });
+  await expect(async () => {
+    await page.getByRole("button", { name: "Upload files" }).click();
+    await expect(upload).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await upload.locator("input[type=file]").setInputFiles([
+    { name: file, mimeType: "image/png", buffer: PNG },
+    {
+      name: `fake-${stamp}.pdf`,
+      mimeType: "application/pdf",
+      buffer: Buffer.from("<html>not a pdf</html>"),
+    },
+  ]);
+  const uploads = upload.getByRole("list", { name: "Uploads" });
+  await expect(uploads.getByText("Uploaded", { exact: true })).toBeVisible();
+  await expect(uploads.getByText(/not a real \.pdf file/)).toBeVisible();
+  await expectAccessible(page);
+  await page.keyboard.press("Escape");
+
+  await page.goto(`/admin/media?searchTerm=${stamp}`);
+  await expect(page.getByRole("list", { name: "Files" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /fake-/ })).toHaveCount(0);
+  await expectAccessible(page);
+  await page.getByRole("link", { name: file }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(file);
+  const fileUrl = page.url();
+  await page.getByLabel(/^Description/).fill("A tiny test picture");
+  await page.getByRole("button", { name: "Save details" }).click();
+  await expect(page.getByText("File details saved.")).toBeVisible();
+  await expectAccessible(page);
+
+  // Use it as a cover, through the picker.
+  await page.goto("/admin/blogs/new");
+  await page.getByLabel(/^Title/).fill(title);
+  await page.getByLabel(/^Slug/).fill(`e2e-media-${stamp}`);
+  await page.getByLabel(/^Summary/).fill("Written by a test, then removed.");
+  await page.getByRole("textbox", { name: "Post", exact: true }).fill("Text");
+  await page.getByRole("button", { name: "Choose cover image" }).click();
+  const picker = page.getByRole("dialog", { name: "Choose an image" });
+  await picker.getByRole("searchbox").fill(stamp);
+  await expect(picker.getByRole("list", { name: "Library" })).toBeVisible();
+  await expect(
+    picker.getByRole("list", { name: "Library" }).getByRole("button"),
+  ).toHaveCount(1);
+  await expectAccessible(page);
+  await picker.getByRole("button", { name: file }).click();
+  await expect(page.getByLabel(/^Cover image description/)).toHaveValue(
+    "A tiny test picture",
+  );
+  await page.getByRole("button", { name: "Create post" }).click();
+  await expect(page).toHaveURL(/\/admin\/blogs\/(?!new)/, {
+    timeout: 20_000,
+  });
+
+  await page.goto(fileUrl);
+  await expect(page.getByRole("link", { name: title })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Delete file" }),
+  ).toBeDisabled();
+
+  await page.goto(`/admin/blogs?searchTerm=${stamp}`);
+  await page.getByRole("button", { name: `Actions for ${title}` }).click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
+  const confirmPost = page.getByRole("dialog");
+  await confirmPost.getByRole("textbox").fill(`e2e-media-${stamp}`);
+  await confirmPost.getByRole("button", { name: /^Delete/ }).click();
+  await expect(confirmPost).toBeHidden();
+
+  await page.goto(fileUrl);
+  await page.getByRole("button", { name: "Delete file" }).click();
+  await page
+    .getByRole("dialog", { name: "Delete this file?" })
+    .getByRole("button", { name: "Delete file" })
+    .click();
+  await expect(page).toHaveURL(/\/admin\/media$/, { timeout: 20_000 });
+  await page.goto(`/admin/media?searchTerm=${stamp}`);
+  await expect(page.getByText("No files match")).toBeVisible();
+});
+
+test("files and uploads need an admin", async ({ request }) => {
+  expect((await request.get("/api/media")).status()).toBe(401);
+  const put = await request.put(
+    "/api/media/local/local/2026/12/anything-1.png",
+    { data: PNG },
+  );
+  expect(put.status()).toBe(401);
+  const forged = await request.post("/api/media/upload", {
+    data: { type: "blob.generate-client-token", payload: {} },
+  });
+  expect(forged.status()).toBeGreaterThanOrEqual(400);
+});

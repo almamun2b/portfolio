@@ -23,6 +23,7 @@ model User {
   sessions  Session[]
   auditLogs AuditLog[]
   posts     Post[]
+  media     MediaAsset[]
 
   @@index([createdAt])
   @@index([status])
