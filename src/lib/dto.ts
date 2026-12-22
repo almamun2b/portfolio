@@ -144,6 +144,8 @@ export interface MessageDTO {
 export interface MediaDTO {
   id: string;
   kind: "IMAGE" | "VIDEO" | "AUDIO" | "DOCUMENT";
+  /** PRIVATE files open only for signed-in admins and can't be placed on the site. */
+  visibility: "PUBLIC" | "PRIVATE";
   name: string;
   alt: string | null;
   url: string;

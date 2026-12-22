@@ -97,6 +97,11 @@ test("a file is uploaded, used, protected and deleted", async ({
   ).toHaveCount(1);
   await expectAccessible(page);
   await picker.getByRole("button", { name: file }).click();
+  await expect(picker.getByLabel(/^Description/)).toHaveValue(
+    "A tiny test picture",
+  );
+  await expectAccessible(page);
+  await picker.getByRole("button", { name: "Use this image" }).click();
   await expect(page.getByLabel(/^Cover image description/)).toHaveValue(
     "A tiny test picture",
   );
@@ -133,7 +138,7 @@ test("a file is uploaded, used, protected and deleted", async ({
 test("files and uploads need an admin", async ({ request }) => {
   expect((await request.get("/api/media")).status()).toBe(401);
   const put = await request.put(
-    "/api/media/local/local/2026/12/anything-1.png",
+    "/api/media/files/local/2026/12/anything-1.png",
     { data: PNG },
   );
   expect(put.status()).toBe(401);
@@ -141,4 +146,48 @@ test("files and uploads need an admin", async ({ request }) => {
     data: { type: "blob.generate-client-token", payload: {} },
   });
   expect(forged.status()).toBeGreaterThanOrEqual(400);
+});
+
+test("a private file opens only for a signed-in admin", async ({
+  page,
+  browser,
+}, info) => {
+  const stamp = `private-${info.project.name}-${Date.now().toString(36)}`;
+  await signIn(page);
+  await page.goto("/admin/media");
+  const upload = page.getByRole("dialog", { name: "Upload files" });
+  await expect(async () => {
+    await page.getByRole("button", { name: "Upload files" }).click();
+    await expect(upload).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await upload.getByRole("radio", { name: /^Private/ }).check();
+  await upload.locator("input[type=file]").setInputFiles({
+    name: `${stamp}.png`,
+    mimeType: "image/png",
+    buffer: PNG,
+  });
+  await expect(
+    upload.getByRole("list", { name: "Uploads" }).getByText("Uploaded"),
+  ).toBeVisible();
+  await expectAccessible(page);
+
+  await page.goto(`/admin/media?searchTerm=${stamp}&visibility=PRIVATE`);
+  await page.getByRole("link", { name: stamp }).click();
+  await expect(page.getByText("Signed-in admins only")).toBeVisible();
+  const address = await page
+    .getByRole("link", { name: /^Open/ })
+    .getAttribute("href");
+  expect(address).toContain("/private/");
+  const file = new URL(address ?? "", page.url()).href;
+  expect((await page.request.get(file)).status()).toBe(200);
+  const stranger = await browser.newContext();
+  expect((await stranger.request.get(file)).status()).toBe(404);
+  await stranger.close();
+
+  await page.getByRole("button", { name: "Delete file" }).click();
+  await page
+    .getByRole("dialog", { name: "Delete this file?" })
+    .getByRole("button", { name: "Delete file" })
+    .click();
+  await expect(page).toHaveURL(/\/admin\/media$/, { timeout: 20_000 });
 });

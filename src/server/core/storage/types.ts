@@ -1,3 +1,8 @@
+/** Files this site serves itself: private ones, and all of them off Vercel. */
+export const MEDIA_FILES_ROUTE = "/api/media/files";
+export const mediaFileUrl = (pathname: string) =>
+  `${MEDIA_FILES_ROUTE}/${pathname}`;
+
 export interface StoredFile {
   url: string;
   size: number;
@@ -12,4 +17,6 @@ export interface MediaStorage {
   readStart: (pathname: string, length: number) => Promise<Uint8Array>;
   /** Succeeds when the file is gone already. */
   remove: (pathname: string) => Promise<void>;
+  /** A link to a private file that works for a few minutes. Blob only. */
+  signedUrl?: (pathname: string) => Promise<string>;
 }

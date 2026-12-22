@@ -90,3 +90,7 @@ export function checkMediaFile(
     maxSize: mediaRule(file.name)?.maxSize,
   });
 }
+
+/** PUBLIC: anyone with the link. PRIVATE: signed-in admins only, never on the site. */
+export const MEDIA_VISIBILITIES = ["PUBLIC", "PRIVATE"] as const;
+export type MediaVisibility = (typeof MEDIA_VISIBILITIES)[number];

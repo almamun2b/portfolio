@@ -32,6 +32,7 @@ export default async function MediaPage({
       "limit",
       "searchTerm",
       "kind",
+      "visibility",
       "sortBy",
       "sortOrder",
     ]),
@@ -58,7 +59,11 @@ export default async function MediaPage({
             ? "Images, videos, audio and documents for posts and projects."
             : `${String(totals.count)} ${totals.count === 1 ? "file" : "files"}, ${formatBytes(totals.size)} used.`
         }
-        actions={ready ? <UploadDialog /> : undefined}
+        actions={
+          ready ? (
+            <UploadDialog privateReady={getStorage("PRIVATE") !== null} />
+          ) : undefined
+        }
       />
       {ready ? null : <StorageHelp />}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -69,6 +74,7 @@ export default async function MediaPage({
           defaultValue={params.searchTerm}
           preserve={{
             kind: params.kind,
+            visibility: params.visibility,
             sortBy: first(query.sortBy),
             sortOrder: first(query.sortOrder),
             limit: first(query.limit),
@@ -84,6 +90,16 @@ export default async function MediaPage({
               value: kind,
               label: `${KIND_LABELS[kind]}s`.replace("Audios", "Audio"),
             }))}
+          />
+          <FilterSelect
+            param="visibility"
+            label="Filter by who can open it"
+            value={params.visibility}
+            allLabel="Public and private"
+            options={[
+              { value: "PUBLIC", label: "Public" },
+              { value: "PRIVATE", label: "Private" },
+            ]}
           />
           <MediaSort sortBy={params.sortBy} sortOrder={params.sortOrder} />
         </div>

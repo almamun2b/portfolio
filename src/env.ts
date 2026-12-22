@@ -35,6 +35,8 @@ const schema = z.object({
   // Media library. A token means Vercel Blob; without one, files go to the
   // folder MEDIA_LOCAL_DIR (development and CI only, see core/storage).
   BLOB_READ_WRITE_TOKEN: optionalText,
+  // A second store, created as private, for files only admins may open.
+  BLOB_PRIVATE_READ_WRITE_TOKEN: optionalText,
   MEDIA_LOCAL_DIR: optionalText,
   // Set by Vercel itself; empty everywhere else.
   VERCEL_ENV: z.preprocess(
@@ -77,6 +79,7 @@ const parsed = schema.safeParse({
   SITE_URL: process.env.SITE_URL,
   NODE_ENV: process.env.NODE_ENV,
   BLOB_READ_WRITE_TOKEN: process.env.BLOB_READ_WRITE_TOKEN,
+  BLOB_PRIVATE_READ_WRITE_TOKEN: process.env.BLOB_PRIVATE_READ_WRITE_TOKEN,
   MEDIA_LOCAL_DIR: process.env.MEDIA_LOCAL_DIR,
   VERCEL_ENV: process.env.VERCEL_ENV,
   SEED_ADMIN_EMAIL: process.env.SEED_ADMIN_EMAIL,

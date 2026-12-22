@@ -57,7 +57,27 @@ describe("names in the store", () => {
     expect(ownPathnameRule(build("a.png"), "production")).toBeNull();
   });
 
+  it("say who may open the file", () => {
+    const hidden = buildPathname({
+      environment: "preview",
+      visibility: "PRIVATE",
+      name: "cv.pdf",
+      extension: "pdf",
+      random: "abc123",
+      now,
+    });
+    expect(hidden).toBe("preview/private/2026/02/cv-abc123.pdf");
+    expect(ownPathnameRule(hidden, "preview")?.visibility).toBe("PRIVATE");
+    expect(ownPathnameRule(build("a.png"), "preview")?.visibility).toBe(
+      "PUBLIC",
+    );
+    expect(ownPathnameRule(hidden, "production")).toBeNull();
+  });
+
   it.each([
+    "preview/Private/2026/02/a.png",
+    "preview/private/private/2026/02/a.png",
+    "preview/private/../2026/02/a.png",
     "preview/../production/2026/02/a.png",
     "preview/2026/02/../../a.png",
     "/preview/2026/02/a.png",

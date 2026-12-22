@@ -1,6 +1,10 @@
 import type { MediaDTO } from "@/lib/dto";
 import type { ActionResult } from "@/lib/action-result";
-import { checkMediaFile, type MediaKind } from "@/lib/media/rules";
+import {
+  checkMediaFile,
+  type MediaKind,
+  type MediaVisibility,
+} from "@/lib/media/rules";
 import {
   prepareUploadAction,
   saveUploadAction,
@@ -11,6 +15,8 @@ interface SendOptions {
   kinds?: readonly MediaKind[];
   /** Send the exact file: full size, with any location it carries. */
   keepOriginal?: boolean;
+  /** Who may open the file; anyone with the link unless said otherwise. */
+  visibility?: MediaVisibility;
   signal?: AbortSignal;
   onProgress?: (percent: number) => void;
 }
@@ -57,13 +63,23 @@ function putLocal(
 /** Puts one file into the media library. Rejects with a message made for the user. */
 export async function sendFile(
   original: File,
-  { kinds, keepOriginal = false, signal, onProgress }: SendOptions = {},
+  {
+    kinds,
+    keepOriginal = false,
+    visibility = "PUBLIC",
+    signal,
+    onProgress,
+  }: SendOptions = {},
 ): Promise<MediaDTO> {
   const { file, ...details } = await prepareFile(original, keepOriginal);
   const problem = checkMediaFile(file, kinds);
   if (problem) throw new Error(problem);
   const target = valueOf(
-    await prepareUploadAction(null, { name: file.name, size: file.size }),
+    await prepareUploadAction(null, {
+      name: file.name,
+      size: file.size,
+      visibility,
+    }),
   );
   signal?.throwIfAborted();
   if (target.driver === "local")
@@ -74,7 +90,7 @@ export async function sendFile(
   else {
     const { put } = await import("@vercel/blob/client");
     await put(target.pathname, file, {
-      access: "public",
+      access: target.access,
       token: target.token,
       contentType: target.mimeType,
       multipart: file.size > PARTS_FROM,

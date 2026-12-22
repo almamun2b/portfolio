@@ -32,8 +32,12 @@ export function MediaDetailsForm({ media }: { media: MediaDTO }) {
           {media.kind === "DOCUMENT" ? null : (
             <TextareaField
               name="alt"
-              label="Description (optional)"
-              hint="Read aloud to people who can't see it. Suggested when you place the file; places that already use it keep their own text."
+              label={
+                media.kind === "IMAGE"
+                  ? "Description (alt text)"
+                  : "Description (optional)"
+              }
+              hint="Read aloud to people who can't see it, and used by search engines. Suggested when you place the file; places that already use it keep their own text."
               defaultValue={media.alt ?? ""}
               className="min-h-20"
             />

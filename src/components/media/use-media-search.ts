@@ -22,6 +22,8 @@ export function useMediaSearch(kind: MediaKind) {
   const [found, setFound] = useState<Found | null>(null);
   const key = new URLSearchParams({
     kind,
+    // Private files can't be shown on the site.
+    visibility: "PUBLIC",
     page: String(page),
     limit: String(PER_PAGE),
     searchTerm: query.trim(),
@@ -68,6 +70,12 @@ export function useMediaSearch(kind: MediaKind) {
       setPage(1);
     },
     items: found?.items ?? [],
+    /** Puts a file that was just uploaded in front. */
+    add: (media: MediaDTO) => {
+      setFound(
+        (before) => before && { ...before, items: [media, ...before.items] },
+      );
+    },
     loading: found?.key !== key,
     error: found?.key === key && found.error,
     total: found?.meta?.total ?? 0,

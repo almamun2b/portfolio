@@ -37,16 +37,26 @@ function facts(media: MediaDetailDTO) {
     ...(media.duration === null
       ? []
       : [{ term: "Length", value: formatDuration(media.duration) }]),
+    {
+      term: "Who can open it",
+      value:
+        media.visibility === "PRIVATE"
+          ? "Signed-in admins only"
+          : "Anyone with the link",
+    },
     { term: "Uploaded", value: formatDateTime(media.createdAt) },
     { term: "Uploaded by", value: media.uploadedBy ?? "A removed user" },
   ];
 }
 
-function Usage({ usage }: Pick<MediaDetailDTO, "usage">) {
+function Usage({ usage, visibility }: MediaDetailDTO) {
+  const isPrivate = visibility === "PRIVATE";
   if (!usage.length)
     return (
       <p className="text-sm text-muted-foreground">
-        Not used in any post or project.
+        {isPrivate
+          ? "Private files can't be shown in posts or projects."
+          : "Not used in any post or project."}
       </p>
     );
   return (
@@ -104,7 +114,7 @@ export default async function MediaDetailPage({
               <CardTitle>Where it is used</CardTitle>
             </CardHeader>
             <CardContent>
-              <Usage usage={media.usage} />
+              <Usage {...media} />
             </CardContent>
           </Card>
         </div>

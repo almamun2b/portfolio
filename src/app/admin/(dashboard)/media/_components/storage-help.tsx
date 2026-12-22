@@ -7,7 +7,8 @@ export function StorageHelp() {
       <p>
         On Vercel: open Storage, create a public Blob store, connect it to this
         project with its read-write token, then deploy again. On your own
-        computer: set <code>MEDIA_LOCAL_DIR</code> in <code>.env</code>.
+        computer: set <code>MEDIA_LOCAL_DIR</code> in <code>.env</code>. Private
+        files need a second store, created as private.
       </p>
     </Alert>
   );

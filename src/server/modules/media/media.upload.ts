@@ -7,14 +7,18 @@ import {
 import { env } from "@/env";
 import type { MediaDTO } from "@/lib/dto";
 import { ownPathnameRule } from "@/lib/media/pathname";
-import type { MediaRule } from "@/lib/media/rules";
+import type { MediaRule, MediaVisibility } from "@/lib/media/rules";
 import { matchesSignature, SIGNATURE_BYTES } from "@/lib/media/signature";
 import type { SaveUploadInput } from "@/lib/schemas/media";
 import { writeAudit } from "@/server/core/audit";
 import { db } from "@/server/core/db";
 import { AppError } from "@/server/core/errors/app-error";
-import { getStorage, mediaEnvironment } from "@/server/core/storage";
-import { LOCAL_MEDIA_ROUTE } from "@/server/core/storage/local";
+import {
+  getStorage,
+  mediaEnvironment,
+  storeToken,
+} from "@/server/core/storage";
+import { mediaFileUrl } from "@/server/core/storage/types";
 import { assertAdmin } from "@/server/modules/auth/auth.guard";
 import { isUniqueViolation } from "@/server/modules/users/users.model";
 import { mediaSelect, toMediaDTO } from "./media.model";
@@ -30,29 +34,34 @@ const TOKEN_LIFETIME_MS = 60 * 60 * 1000;
 export type UploadTarget = {
   pathname: string;
   mimeType: string;
-} & ({ driver: "blob"; token: string } | { driver: "local"; url: string });
+} & (
+  | { driver: "blob"; token: string; access: "public" | "private" }
+  | { driver: "local"; url: string }
+);
 
 /** Where the browser may send one file of this type; null without storage. */
 export async function uploadTarget(
   pathname: string,
   rule: MediaRule,
+  visibility: MediaVisibility,
   uploaderId: string,
 ): Promise<UploadTarget | null> {
-  const storage = getStorage();
+  const storage = getStorage(visibility);
   if (!storage) return null;
   const base = { pathname, mimeType: rule.mimeType };
   if (storage.driver === "local")
     return {
       ...base,
       driver: "local",
-      url: `${LOCAL_MEDIA_ROUTE}/${pathname}`,
+      url: mediaFileUrl(pathname),
     };
   return {
     ...base,
     driver: "blob",
+    access: visibility === "PRIVATE" ? "private" : "public",
     // Good for this one name, type and size, and never for replacing a file.
     token: await generateClientTokenFromReadWriteToken({
-      token: env.BLOB_READ_WRITE_TOKEN,
+      token: storeToken(visibility),
       pathname,
       allowedContentTypes: [rule.mimeType],
       maximumSizeInBytes: rule.maxSize,
@@ -88,10 +97,16 @@ export async function completeUpload(
   request: Request,
 ): Promise<MediaDTO | null> {
   let saved: MediaDTO | null = null;
+  // The signature is made with the token of the store the file went to.
+  const visibility =
+    body.type === "blob.upload-completed"
+      ? ownPathnameRule(body.payload.blob.pathname, mediaEnvironment)
+          ?.visibility
+      : undefined;
   await handleUpload({
     body,
     request,
-    token: env.BLOB_READ_WRITE_TOKEN,
+    token: storeToken(visibility ?? "PUBLIC"),
     onBeforeGenerateToken: () =>
       Promise.reject(AppError.badRequest("Tokens are not given out here.")),
     onUploadCompleted: async ({ blob, tokenPayload }) => {
@@ -138,7 +153,7 @@ async function registerUpload(
   uploaderId: string,
 ): Promise<MediaDTO> {
   const rule = ownPathnameRule(pathname, mediaEnvironment);
-  const storage = getStorage();
+  const storage = rule && getStorage(rule.visibility);
   if (!rule || !storage)
     throw AppError.badRequest("That is not a file of this media library.");
   const known = await complete(pathname, details);
@@ -163,6 +178,7 @@ async function registerUpload(
       const created = await tx.mediaAsset.create({
         data: {
           kind: rule.kind,
+          visibility: rule.visibility,
           name: details.name,
           url: file.url,
           pathname,

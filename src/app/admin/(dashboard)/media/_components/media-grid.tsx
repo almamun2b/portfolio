@@ -32,7 +32,9 @@ export function MediaGrid({
   params: MediaListParams;
   searchParams: SearchParamsInput;
 }) {
-  const filtered = Boolean(params.searchTerm || params.kind);
+  const filtered = Boolean(
+    params.searchTerm || (params.kind ?? params.visibility),
+  );
   if (data.meta.total === 0)
     return (
       <Card className="flex min-h-0 flex-1 flex-col">

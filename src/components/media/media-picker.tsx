@@ -1,92 +1,27 @@
 "use client";
 
+import { Search } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { UploadButton } from "@/components/ui/file-upload";
+import { FileDropzone } from "@/components/ui/file-upload";
 import { InputGroup } from "@/components/ui/input-group";
-import { LoadingBar, Spinner } from "@/components/ui/spinner";
+import { LoadingBar } from "@/components/ui/spinner";
 import type { MediaDTO } from "@/lib/dto";
+import { formatBytes } from "@/lib/files";
 import {
   acceptFor,
   KIND_LABELS,
   MEDIA_LIMITS,
   type MediaKind,
 } from "@/lib/media/rules";
-import { MediaThumb } from "./media-thumb";
+import { ChosenImage } from "./chosen-image";
+import { LibraryResults } from "./library-results";
 import { sendFile } from "./send-file";
 import { useMediaSearch } from "./use-media-search";
 
-function Results({
-  library,
-  noun,
-  onPick,
-}: {
-  library: ReturnType<typeof useMediaSearch>;
-  noun: string;
-  onPick: (media: MediaDTO) => void;
-}) {
-  if (library.error)
-    return (
-      <p role="alert" className="py-10 text-center text-sm text-error">
-        The library could not load. Close this window and try again.
-      </p>
-    );
-  if (!library.items.length)
-    return (
-      <p
-        role="status"
-        className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground"
-      >
-        {library.loading ? (
-          <>
-            <Spinner /> Loading
-          </>
-        ) : library.query ? (
-          `No ${noun}s match.`
-        ) : (
-          `No ${noun}s yet. Upload the first one.`
-        )}
-      </p>
-    );
-  return (
-    <>
-      <ul
-        aria-label="Library"
-        className="grid grid-cols-2 gap-3 sm:grid-cols-4"
-      >
-        {library.items.map((media) => (
-          <li key={media.id} className="min-w-0">
-            <button
-              type="button"
-              onClick={() => {
-                onPick(media);
-              }}
-              className="flex w-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-border-strong bg-card text-left transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              <MediaThumb media={media} sizes="12rem" />
-              <span className="truncate px-2.5 py-2 text-xs font-medium">
-                {media.name}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      {library.more ? (
-        <Button
-          variant="outline"
-          size="sm"
-          className="self-center"
-          loading={library.loading}
-          onClick={library.more}
-        >
-          Show more
-        </Button>
-      ) : null}
-    </>
-  );
-}
+const article = (noun: string) =>
+  `${/^[aeiou]/.test(noun) ? "an" : "a"} ${noun}`;
 
 function PickerBody({
   kind,
@@ -96,47 +31,44 @@ function PickerBody({
   onPick: (media: MediaDTO) => void;
 }) {
   const library = useMediaSearch(kind);
+  const [chosen, setChosen] = useState<MediaDTO | null>(null);
   const [percent, setPercent] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const noun = KIND_LABELS[kind].toLowerCase();
 
+  // A picture still needs its description; anything else is done.
+  const choose = (media: MediaDTO) => {
+    if (kind === "IMAGE") setChosen(media);
+    else onPick(media);
+  };
   const upload = async (file: File) => {
     setError(null);
     setPercent(0);
     try {
-      // A new upload is what the person came for, so it is chosen right away.
-      onPick(await sendFile(file, { kinds: [kind], onProgress: setPercent }));
+      const media = await sendFile(file, {
+        kinds: [kind],
+        onProgress: setPercent,
+      });
+      library.add(media);
+      choose(media);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "The upload failed.");
-      setPercent(null);
     }
+    setPercent(null);
   };
 
   return (
-    <div className="flex min-h-80 flex-col gap-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-        <div className="min-w-0 flex-1">
-          <InputGroup
-            type="search"
-            aria-label={`Search ${noun}s`}
-            placeholder="Search by name or description"
-            value={library.query}
-            onChange={(event) => {
-              library.search(event.target.value);
-            }}
-          />
-        </div>
-        <UploadButton
-          accept={acceptFor([kind])}
-          maxSize={MEDIA_LIMITS[kind]}
-          loading={percent !== null}
-          onFiles={([file]) => {
-            if (file) void upload(file);
-          }}
-        >
-          Upload {noun}
-        </UploadButton>
-      </div>
+    <div className="flex min-h-96 flex-col gap-5">
+      <FileDropzone
+        accept={acceptFor([kind])}
+        maxSize={MEDIA_LIMITS[kind]}
+        label={`Drop ${article(noun)} here, or choose one`}
+        hint={`Up to ${formatBytes(MEDIA_LIMITS[kind])}. It is added to the media library.`}
+        disabled={percent !== null}
+        onFiles={([file]) => {
+          if (file) void upload(file);
+        }}
+      />
       {percent === null ? null : (
         <LoadingBar label={`Uploading the ${noun}`} value={percent} size="sm" />
       )}
@@ -145,7 +77,30 @@ function PickerBody({
           {error}
         </p>
       ) : null}
-      <Results library={library} noun={noun} onPick={onPick} />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h3 className="text-sm font-semibold">Or pick one you uploaded</h3>
+        <InputGroup
+          type="search"
+          size="sm"
+          className="sm:w-72"
+          before={<Search aria-hidden="true" />}
+          aria-label={`Search ${noun}s`}
+          placeholder="Search by name or description"
+          value={library.query}
+          onChange={(event) => {
+            library.search(event.target.value);
+          }}
+        />
+      </div>
+      <LibraryResults
+        library={library}
+        noun={noun}
+        chosenId={chosen?.id}
+        onChoose={choose}
+      />
+      {chosen ? (
+        <ChosenImage key={chosen.id} media={chosen} onUse={onPick} />
+      ) : null}
     </div>
   );
 }
@@ -181,7 +136,7 @@ export function useMediaPicker() {
           <Dialog
             open
             size="lg"
-            title={`Choose ${/^[aeiou]/i.test(KIND_LABELS[kind]) ? "an" : "a"} ${KIND_LABELS[kind].toLowerCase()}`}
+            title={`Choose ${article(KIND_LABELS[kind].toLowerCase())}`}
             onOpenChange={(open) => {
               if (!open) finish(null);
             }}

@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import { Lock } from "lucide-react";
 import Image from "next/image";
 import { FileTypeIcon } from "@/components/ui/file-upload";
 import type { MediaDTO } from "@/lib/dto";
@@ -32,6 +33,11 @@ export function MediaThumb({
       ) : (
         <FileTypeIcon type={media.mimeType} className="size-9" />
       )}
+      {media.visibility === "PRIVATE" ? (
+        <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full border border-border-strong bg-card-solid px-2 py-0.5 text-xs font-medium text-foreground">
+          <Lock aria-hidden="true" className="size-3" /> Private
+        </span>
+      ) : null}
       {media.kind === "IMAGE" ? null : (
         <span className="absolute right-2 bottom-2 rounded-full border border-border-strong bg-card-solid px-2 py-0.5 text-xs font-medium text-foreground uppercase">
           {media.url.split(".").at(-1)}

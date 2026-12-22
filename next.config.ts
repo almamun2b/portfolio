@@ -5,6 +5,7 @@ import { EMBED_HOSTS } from "./src/lib/rich-text/media-url";
 
 const root = import.meta.dirname;
 const mediaHost = blobHost(env.BLOB_READ_WRITE_TOKEN);
+const privateHost = blobHost(env.BLOB_PRIVATE_READ_WRITE_TOKEN, "private");
 
 // Static security headers (ARCHITECTURE.md §11). Every page is static, so the
 // CSP is a static policy ('unsafe-inline' for Next's inline bootstrap
@@ -18,8 +19,9 @@ const csp = [
   // the embed hosts the editor and the sanitizer allow.
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
-  // Our own store too: the media library shows PDFs in the page.
-  `frame-src 'self' ${[...EMBED_HOSTS, ...(mediaHost ? [mediaHost] : [])]
+  // Our own stores too: the media library shows PDFs in the page.
+  `frame-src 'self' ${[...EMBED_HOSTS, mediaHost, privateHost]
+    .filter((host) => host !== null)
     .map((host) => `https://${host}`)
     .join(" ")}`,
   "font-src 'self'",
@@ -118,8 +120,8 @@ const nextConfig: NextConfig = {
             ],
       },
       {
-        // Files of the local media driver: the library shows PDFs in a frame.
-        source: "/api/media/local/:path*",
+        // Files this site serves itself: the library shows PDFs in a frame.
+        source: "/api/media/files/:path*",
         headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }],
       },
     ];

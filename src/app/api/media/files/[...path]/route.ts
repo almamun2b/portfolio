@@ -1,4 +1,4 @@
 export {
-  readLocalFileRoute as GET,
+  readFileRoute as GET,
   storeLocalFileRoute as PUT,
 } from "@/server/modules/media/media.controller";

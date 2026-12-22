@@ -6,13 +6,11 @@ import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { ReadableStream as NodeReadableStream } from "node:stream/web";
 import { AppError } from "@/server/core/errors/app-error";
-import type { MediaStorage } from "./types";
+import { mediaFileUrl, type MediaStorage } from "./types";
 
 // Files in a folder on this computer, for development and CI only: Vercel has
 // no lasting disk. Callers check the pathname first (ownPathnameRule), so it
 // can't point outside the folder.
-
-export const LOCAL_MEDIA_ROUTE = "/api/media/local";
 
 const fileIn = (dir: string, pathname: string) =>
   path.join(/*turbopackIgnore: true*/ path.resolve(dir), pathname);
@@ -34,9 +32,7 @@ export function localStorage(dir: string): MediaStorage {
     driver: "local",
     stat: async (pathname) => {
       const size = await sizeOf(fileIn(dir, pathname));
-      return size === null
-        ? null
-        : { url: `${LOCAL_MEDIA_ROUTE}/${pathname}`, size };
+      return size === null ? null : { url: mediaFileUrl(pathname), size };
     },
     readStart: async (pathname, length) => {
       const file = await open(fileIn(dir, pathname));
@@ -93,6 +89,7 @@ export async function localFileResponse(
   pathname: string,
   mimeType: string,
   range: string | null,
+  cacheControl: string,
 ): Promise<Response | null> {
   const file = fileIn(dir, pathname);
   const size = await sizeOf(file);
@@ -115,7 +112,7 @@ export async function localFileResponse(
         "Content-Type": mimeType,
         "Content-Length": String(to - from + 1),
         "Accept-Ranges": "bytes",
-        "Cache-Control": "public, max-age=3600",
+        "Cache-Control": cacheControl,
         "X-Content-Type-Options": "nosniff",
         ...(match
           ? {

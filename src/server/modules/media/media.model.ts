@@ -6,6 +6,7 @@ import { isOwnImage } from "@/lib/media/own-image";
 export const mediaSelect = {
   id: true,
   kind: true,
+  visibility: true,
   name: true,
   alt: true,
   url: true,
@@ -24,10 +25,12 @@ export function toMediaDTO(row: MediaRow): MediaDTO {
   return {
     id: row.id,
     kind: row.kind,
+    visibility: row.visibility,
     name: row.name,
     alt: row.alt,
     url: row.url,
-    optimizable: isOwnImage(row.url),
+    // The optimizer has no session, so it can't read a private file.
+    optimizable: row.visibility === "PUBLIC" && isOwnImage(row.url),
     mimeType: row.mimeType,
     size: row.size,
     width: row.width,

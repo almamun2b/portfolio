@@ -24,8 +24,8 @@ export function CoverField({
     const media = await pick("IMAGE");
     if (!media) return;
     setUrl(media.url);
-    // Don't replace words the author wrote.
-    setAlt((current) => current || (media.alt ?? ""));
+    // The old words described another picture.
+    setAlt(media.alt ?? "");
   };
 
   return (

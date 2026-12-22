@@ -1,6 +1,10 @@
 import type { Paginated, MediaDetailDTO, MediaDTO } from "@/lib/dto";
 import { buildPathname, ownPathnameRule } from "@/lib/media/pathname";
-import { checkMediaFile, mediaRule } from "@/lib/media/rules";
+import {
+  checkMediaFile,
+  mediaRule,
+  type MediaVisibility,
+} from "@/lib/media/rules";
 import type {
   MediaListParams,
   PrepareUploadInput,
@@ -27,8 +31,12 @@ import { uploadTarget, type UploadTarget } from "./media.upload";
 
 const gone = () => AppError.notFound("That file no longer exists.");
 
-const noStorage = () =>
-  AppError.conflict("File storage is not set up yet. See the media page.");
+const noStorage = (visibility: MediaVisibility) =>
+  AppError.conflict(
+    visibility === "PRIVATE"
+      ? "Private files need a private Blob store, which is not set up yet."
+      : "File storage is not set up yet. See the media page.",
+  );
 
 // ---- reads (authorize first, then cached + tagged) -------------------------
 
@@ -50,7 +58,7 @@ async function listMediaCached(
       searchText: params.searchTerm,
       fields: [...MEDIA_SEARCHABLE_FIELDS],
     })
-    .filter({ kind: params.kind })
+    .filter({ kind: params.kind, visibility: params.visibility })
     .orderBy([{ [params.sortBy]: params.sortOrder }, { id: "asc" }])
     .paginate({ page: params.page, limit: params.limit })
     .select(mediaSelect)
@@ -139,15 +147,17 @@ export async function prepareUpload(
   const target = await uploadTarget(
     buildPathname({
       environment: mediaEnvironment,
+      visibility: input.visibility,
       name: input.name,
       extension: rule.extension,
       random: randomBytes(6).toString("hex"),
       now: new Date(),
     }),
     rule,
+    input.visibility,
     actor.id,
   );
-  if (!target) throw noStorage();
+  if (!target) throw noStorage(input.visibility);
   return target;
 }
 
@@ -185,7 +195,7 @@ export async function deleteMedia(id: string): Promise<void> {
   const actor = await assertAdmin();
   const target = await db.mediaAsset.findUnique({
     where: { id },
-    select: { name: true, url: true, pathname: true },
+    select: { name: true, url: true, pathname: true, visibility: true },
   });
   if (!target) throw gone();
   const usage = await findUsage(target.url);
@@ -198,8 +208,8 @@ export async function deleteMedia(id: string): Promise<void> {
     throw AppError.conflict(
       "This file belongs to another environment and can't be deleted from here.",
     );
-  const storage = getStorage();
-  if (!storage) throw noStorage();
+  const storage = getStorage(target.visibility);
+  if (!storage) throw noStorage(target.visibility);
   // The file goes first: if the row then fails to go, deleting again works,
   // while a file without a row could never be found.
   await storage.remove(target.pathname);

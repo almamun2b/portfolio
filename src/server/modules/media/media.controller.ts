@@ -14,8 +14,13 @@ import { normalizeError } from "@/server/core/errors/normalize";
 import { fail } from "@/server/core/http/response";
 import { apiRoute } from "@/server/core/http/route";
 import { newRequestId } from "@/server/core/logger";
-import { localMediaDir, mediaEnvironment } from "@/server/core/storage";
+import {
+  getStorage,
+  localMediaDir,
+  mediaEnvironment,
+} from "@/server/core/storage";
 import { localFileResponse, writeLocalFile } from "@/server/core/storage/local";
+import { getAdmin } from "@/server/modules/auth/auth.guard";
 import { mediaTags } from "./media.constants";
 import {
   deleteMedia,
@@ -87,41 +92,64 @@ export async function uploadCompletedRoute(
   }
 }
 
-// ---- files on this computer (development and CI) ---------------------------
+// ---- files this site serves itself -----------------------------------------
 
-const localParams = z.object({ path: z.array(z.string()) });
+const fileParams = z.object({ path: z.array(z.string()) });
 
-function localFile(path: string[]) {
+function ownFile(path: string[]) {
   const pathname = path.join("/");
   const rule = ownPathnameRule(pathname, mediaEnvironment);
-  if (!localMediaDir || !rule) return null;
-  return { dir: localMediaDir, pathname, rule };
+  return rule && { pathname, rule };
 }
 
-/** Takes the file's bytes. The library lists it only after saveUploadAction. */
+/** Development and CI: takes the file's bytes. The library lists it only after saveUploadAction. */
 export const storeLocalFileRoute = apiRoute(
-  { name: "media.storeLocal", auth: "admin", params: localParams, status: 201 },
+  { name: "media.storeLocal", auth: "admin", params: fileParams, status: 201 },
   async ({ params, req }) => {
-    const file = localFile(params.path);
-    if (!file || !req.body) throw AppError.notFound("Not found.");
-    await writeLocalFile(file.dir, file.pathname, req.body, file.rule.maxSize);
+    const file = ownFile(params.path);
+    if (!localMediaDir || !file || !req.body)
+      throw AppError.notFound("Not found.");
+    await writeLocalFile(
+      localMediaDir,
+      file.pathname,
+      req.body,
+      file.rule.maxSize,
+    );
     return null;
   },
 );
 
-/** Public, like the files of the real store. */
-export async function readLocalFileRoute(
+const missingFile = () => new Response("Not found", { status: 404 });
+
+/**
+ * One file. A private one answers 404 to anybody but a signed-in admin, so its
+ * address gives nothing away. On Vercel the admin is sent on to a link that
+ * works for a few minutes: large files and video seeking go past this function.
+ */
+export async function readFileRoute(
   req: NextRequest,
   { params }: { params: Promise<{ path: string[] }> },
 ): Promise<Response> {
-  const file = localFile((await params).path);
-  const response = file
+  const file = ownFile((await params).path);
+  if (!file) return missingFile();
+  const hidden = file.rule.visibility === "PRIVATE";
+  if (hidden && !(await getAdmin())) return missingFile();
+  const signed = hidden
+    ? await getStorage("PRIVATE")?.signedUrl?.(file.pathname)
+    : undefined;
+  if (signed)
+    return new Response(null, {
+      status: 307,
+      headers: { Location: signed, "Cache-Control": "private, no-store" },
+    });
+  const response = localMediaDir
     ? await localFileResponse(
-        file.dir,
+        localMediaDir,
         file.pathname,
         file.rule.mimeType,
         req.headers.get("range"),
+        hidden ? "private, no-store" : "public, max-age=3600",
       )
     : null;
-  return response ?? new Response("Not found", { status: 404 });
+  return response ?? missingFile();
 }

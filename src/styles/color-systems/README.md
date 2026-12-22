@@ -35,7 +35,7 @@ Every colour system the site can wear, saved as data. Each JSON file holds the *
 }
 ```
 
-`dark` and `light` always carry the same token names, in the same roles (see DESIGN.md › Colors). Every palette keeps the same rules: two hues, two-stop gradients that start on the primary, white text only on the deep `--gradient-button` stops, and success/error that never change with the brand.
+`dark` and `light` always carry the same token names, in the same roles (see DESIGN.md › Colors). Every palette keeps the same rules: two hues, two-stop gradients that start on the primary, white text only on the deep `--gradient-button` stops, and success/warning/error that never change with the brand.
 
 ## Guardrails
 
@@ -43,7 +43,7 @@ Every colour system the site can wear, saved as data. Each JSON file holds the *
 
 - dark and light define identical token sets;
 - white text holds ≥ 4.5:1 on both button stops;
-- `--foreground`, `--muted-foreground`, `--primary-strong`, `--secondary-strong`, `--accent-strong`, `--success`, and `--error` hold ≥ 4.5:1 on `--background` in both themes, and `--primary` holds ≥ 3:1 (non-text);
+- `--foreground`, `--muted-foreground`, `--primary-strong`, `--secondary-strong`, `--accent-strong`, `--success`, `--warning`, and `--error` hold ≥ 4.5:1 on `--background` in both themes, and `--primary` holds ≥ 3:1 (non-text);
 - the active palette's values are exactly what `globals.css` contains.
 
 A new palette that fails contrast can't land silently.

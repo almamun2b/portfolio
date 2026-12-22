@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MEDIA_KINDS } from "@/lib/media/rules";
+import { MEDIA_KINDS, MEDIA_VISIBILITIES } from "@/lib/media/rules";
 import { idSchema, listBase, sortByParam, sortOrder } from "./common";
 import { optionalText } from "./form-helpers";
 
@@ -8,6 +8,7 @@ export const MEDIA_SORT_KEYS = ["createdAt", "name", "size"] as const;
 export const mediaListParamsSchema = z.object({
   ...listBase,
   kind: z.enum(MEDIA_KINDS).optional().catch(undefined),
+  visibility: z.enum(MEDIA_VISIBILITIES).optional().catch(undefined),
   sortBy: sortByParam(MEDIA_SORT_KEYS, "createdAt"),
   sortOrder,
 });
@@ -24,8 +25,9 @@ const pixels = z.number().int().positive().max(100_000).nullish();
 export const prepareUploadSchema = z.object({
   name: nameField,
   size: z.number().int().positive(),
+  visibility: z.enum(MEDIA_VISIBILITIES).default("PUBLIC"),
 });
-export type PrepareUploadInput = z.input<typeof prepareUploadSchema>;
+export type PrepareUploadInput = z.output<typeof prepareUploadSchema>;
 
 /** Sent after the file arrived in the store. */
 export const saveUploadSchema = z.object({
