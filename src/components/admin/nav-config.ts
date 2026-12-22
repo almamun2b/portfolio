@@ -23,6 +23,8 @@ export interface NavItem {
   label: string;
   description: string;
   icon: LucideIcon;
+  /** Where the menu goes when the module opens on a page below `href`. */
+  start?: string;
   /** "soon" modules render a Coming soon page and a badge. */
   status: "ready" | "soon";
 }
@@ -140,6 +142,7 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       {
         href: "/admin/ui-kit",
+        start: "/admin/ui-kit/buttons",
         label: "UI kit",
         description: "Every component, with its variants and states.",
         icon: Component,

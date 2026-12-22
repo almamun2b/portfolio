@@ -39,6 +39,7 @@ export function LoadingState({ label = "Loading" }: { label?: string }) {
 
 const BAR = {
   brand: "bg-gradient-brand",
+  secondary: "bg-secondary-strong",
   success: "bg-success",
   warning: "bg-warning",
   danger: "bg-error",

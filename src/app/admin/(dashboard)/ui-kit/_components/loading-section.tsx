@@ -44,6 +44,12 @@ export function LoadingSection() {
             <LoadingBar label="Example, 35%" value={35} size="sm" />
             <LoadingBar label="Example, 60%" value={60} showValue />
             <LoadingBar
+              label="Example, 50%"
+              value={50}
+              tone="secondary"
+              showValue
+            />
+            <LoadingBar
               label="Storage, 85%"
               value={85}
               tone="warning"

@@ -18,6 +18,13 @@ export const buttonVariants = cva(
           "after:absolute after:inset-0 after:-z-10 after:rounded-[inherit] after:bg-white/0 after:transition-colors",
           "hover:-translate-y-0.5 hover:shadow-lift hover:after:bg-white/12 active:translate-y-0",
         ],
+        // A solid second choice. The palettes keep this colour readable against
+        // the page background, so the background is its text colour.
+        secondary: [
+          "bg-secondary-strong text-background",
+          "after:absolute after:inset-0 after:-z-10 after:rounded-[inherit] after:bg-white/0 after:transition-colors",
+          "hover:-translate-y-0.5 hover:after:bg-white/12 active:translate-y-0",
+        ],
         outline: [
           "border border-border-strong bg-card text-foreground backdrop-blur-md",
           "hover:-translate-y-0.5 hover:border-primary hover:bg-muted active:translate-y-0",

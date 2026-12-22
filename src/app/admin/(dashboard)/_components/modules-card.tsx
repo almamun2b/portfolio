@@ -19,7 +19,7 @@ export function ModulesCard() {
           {modules.map((item) => (
             <li key={item.href}>
               <Link
-                href={item.href as Route}
+                href={(item.start ?? item.href) as Route}
                 className="group flex items-center gap-3 rounded-2xl border border-transparent px-3 py-2.5 transition-colors hover:border-border-strong hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
               >
                 <item.icon

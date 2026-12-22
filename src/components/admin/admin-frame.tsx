@@ -19,6 +19,15 @@ const LIST_ROUTES = new Set([
   "/admin/audit-log",
 ]);
 
+/** As tall as the top bar and with the same line under it, so the two meet. */
+function BrandRow() {
+  return (
+    <div className="h-16 shrink-0 border-b border-border">
+      <AdminBrand className="h-full" />
+    </div>
+  );
+}
+
 function AdminScrollSync() {
   const pathname = usePathname();
   const isList = LIST_ROUTES.has(pathname);
@@ -67,7 +76,7 @@ export function AdminFrame({
         id="admin-sidebar"
         className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border bg-card-solid transition-[width] duration-300 ease-out-expo lg:flex rail:w-[4.5rem]"
       >
-        <AdminBrand />
+        <BrandRow />
         <SidebarToggle />
         {/* Only the menu scrolls. In the rail its box reaches past the edge (and
             lets clicks through), so the icons' tooltips aren't cut off. */}
@@ -92,7 +101,7 @@ export function AdminFrame({
               setDrawerOpen(false);
             }}
           />
-          <AdminBrand />
+          <BrandRow />
           <div className="min-h-0 flex-1 overflow-y-auto">
             <SidebarNav
               onNavigate={() => {

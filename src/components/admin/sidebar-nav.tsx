@@ -36,7 +36,7 @@ function NavList({
   onNavigate?: () => void;
 }) {
   return (
-    <nav aria-label="Admin" className="flex flex-col gap-3 px-3 py-2">
+    <nav aria-label="Admin" className="flex flex-col gap-3 px-3 pt-3 pb-2">
       {NAV_GROUPS.map((group) => (
         <div key={group.label} className="flex flex-col gap-0.5">
           <p
@@ -81,7 +81,7 @@ function NavLink({
   const Icon = item.icon;
   const link = (
     <Link
-      href={item.href as Route}
+      href={(item.start ?? item.href) as Route}
       ref={active ? reveal : undefined}
       aria-current={active ? "page" : undefined}
       onClick={onNavigate}

@@ -12,7 +12,6 @@ test.describe.configure({ mode: "default", timeout: 90_000 });
 test.skip(!EMAIL || !PASSWORD, "needs a seeded admin");
 
 const SECTIONS = [
-  "",
   "/buttons",
   "/loading",
   "/forms",
@@ -57,8 +56,13 @@ const open = async (section: string) => {
 const button = (name: string | RegExp) =>
   page.getByRole("button", { name }).filter({ visible: true });
 
+test("the kit opens on its first section", async () => {
+  await page.goto("/admin/ui-kit");
+  await expect(page).toHaveURL(/\/admin\/ui-kit\/buttons$/);
+});
+
 for (const section of SECTIONS) {
-  test(`kit page ${section || "/"} is accessible and fits`, async () => {
+  test(`kit page ${section} is accessible and fits`, async () => {
     problems.length = 0;
     await open(section);
     if (section === "/editor")

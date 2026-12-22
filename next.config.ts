@@ -131,6 +131,17 @@ const nextConfig: NextConfig = {
         destination,
         permanent: true,
       })),
+      // Addresses people type by habit. Not permanent, so browsers don't
+      // remember them if these pages ever exist.
+      ...[
+        ["/login", "/admin/sign-in"],
+        ["/admin/login", "/admin/sign-in"],
+        ["/admin/ui-kit", "/admin/ui-kit/buttons"],
+      ].map(([source = "", destination = ""]) => ({
+        source,
+        destination,
+        permanent: false,
+      })),
     ];
   },
   allowedDevOrigins: [new URL(env.SITE_URL).hostname],

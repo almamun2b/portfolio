@@ -7,6 +7,7 @@ import { CONTROL_SIZES } from "./sections";
 
 const VARIANTS = [
   "primary",
+  "secondary",
   "outline",
   "soft",
   "ghost",
@@ -18,7 +19,7 @@ export function ButtonExamples() {
   return (
     <KitGroup
       title="Buttons"
-      description="One primary button per view. Danger is for actions that remove something."
+      description="One primary button per view; secondary is a strong second choice, outline a quiet one. Danger is for actions that remove something."
     >
       <Example
         title="Every variant in every size"
@@ -26,7 +27,7 @@ export function ButtonExamples() {
       >
         {VARIANTS.map((variant) => (
           <div key={variant} className="flex flex-wrap items-center gap-3">
-            <span className="w-16 text-xs text-muted-foreground">
+            <span className="w-18 text-xs text-muted-foreground">
               {variant}
             </span>
             {CONTROL_SIZES.map((size) => (
@@ -76,6 +77,9 @@ export function ButtonExamples() {
             <Pencil aria-hidden="true" />
           </IconButton>
           <IconButton label="Edit" variant="outline">
+            <Pencil aria-hidden="true" />
+          </IconButton>
+          <IconButton label="Edit, secondary" variant="secondary">
             <Pencil aria-hidden="true" />
           </IconButton>
           <IconButton label="Favourite" variant="soft">
