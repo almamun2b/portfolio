@@ -77,7 +77,7 @@ See [`.env.example`](.env.example). `DATABASE_URL` is required to build and run 
 
 Locally, uploads go to the folder `MEDIA_LOCAL_DIR`. On Vercel the disk is temporary, so the media library needs Vercel Blob:
 
-1. **Storage → Create → Blob**, access **Public**. Connect it to the project and include the read-write token, which adds `BLOB_READ_WRITE_TOKEN`.
+1. **Storage → Create Storage → Blob**, access **Public**. Tick **Add a read-write token env var to this connection**, which adds `BLOB_READ_WRITE_TOKEN`.
 2. Optional, for files only admins may open: a second Blob store with access **Private**, connected with the variable prefix `BLOB_PRIVATE`, which adds `BLOB_PRIVATE_READ_WRITE_TOKEN`.
 3. Deploy again. Without a store the media page says what is missing, and nothing is written.
 
@@ -87,19 +87,20 @@ Locally, uploads go to the folder `MEDIA_LOCAL_DIR`. On Vercel the disk is tempo
 
 `pnpm build` runs `prisma generate` because `src/generated/` is gitignored, then runs `prisma migrate deploy` before `next build`. This applies pending migrations on every build, including local builds and Vercel previews. Point `DIRECT_URL` at the intended database for that environment; never let a preview build migrate the production database. Public pages are prerendered from Postgres, so `DATABASE_URL` must point to a migrated, seeded database and is also used by the running app. Set `DIRECT_URL` to the provider's direct, non-pooled connection for migrations and seeding; if the provider gives only one connection string, it can be used for both. Seed a new database once with `pnpm db:seed` after migrations. `AUTH_SECRET` is only needed at runtime for `/admin`. After deploy, an admin save refreshes the affected pages through cache tags, with no rebuild.
 
-**Vercel:** the live site deploys from `main` to `portfolio-mamun.vercel.app`. Vercel's default Build Command (`pnpm build`) generates Prisma Client and applies pending migrations on every deployment, including previews; no custom Build Command is needed. Configure `DATABASE_URL`, `DIRECT_URL`, and `SITE_URL` for each Vercel environment: use the pooled URL for `DATABASE_URL` and the matching direct URL for `DIRECT_URL`, both pointing to that environment's database. Use a separate database for previews so their builds cannot migrate production. `SITE_URL` sets the canonical origin and secure auth-cookie behavior; if the site moves to a custom domain, update it accordingly. On Vercel the standalone output and its copy script are unused but harmless. Old URLs from the previous portfolio redirect through `next.config.ts`; after launch, submit `/sitemap.xml` in Search Console.
+**Vercel:** [docs/VERCEL-SETUP.md](docs/VERCEL-SETUP.md) is the step-by-step setup guide (in Bengali): which variables to set, where their values come from, database, Blob stores, first admin, and troubleshooting. The live site deploys from `main` to `portfolio-mamun.vercel.app`. Vercel's default Build Command (`pnpm build`) generates Prisma Client and applies pending migrations on every deployment, including previews; no custom Build Command is needed. Configure `DATABASE_URL`, `DIRECT_URL`, and `SITE_URL` for each Vercel environment: use the pooled URL for `DATABASE_URL` and the matching direct URL for `DIRECT_URL`, both pointing to that environment's database. Use a separate database for previews so their builds cannot migrate production. `SITE_URL` sets the canonical origin and secure auth-cookie behavior; if the site moves to a custom domain, update it accordingly. On Vercel the standalone output and its copy script are unused but harmless. Old URLs from the previous portfolio redirect through `next.config.ts`; after launch, submit `/sitemap.xml` in Search Console.
 
 The standalone build can also run on any Node 22.22.1+ host.
 
-The database must allow the `citext` extension. The `pnpm prisma:setup` helper applies migrations and runs the seed for initial setup; the regular build applies migrations but does not run the seed.
+The database must allow the `citext` extension. The build applies migrations but does not run the seed; run `pnpm db:seed` once for a new database.
 
 ## Documentation
 
-| File                               | What it covers                                                                                           |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| [README.md](README.md)             | Overview, quick start, scripts, and deployment (this file)                                               |
-| [PRODUCT.md](PRODUCT.md)           | Product truth: who the template serves, its purpose, positioning, brand commitments, and principles      |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | System design: stack decisions, layering, auth, SEO, a11y, security, and the implementation status table |
-| [DESIGN.md](DESIGN.md)             | Design system: colour tokens, light/dark theming, typography, component conventions, and UI setup status |
-| [AGENTS.md](AGENTS.md)             | Commands, conventions, gotchas, and the definition of done for coding agents                             |
-| [CLAUDE.md](CLAUDE.md)             | Claude Code entry point (imports AGENTS.md, adds Claude-specific notes)                                  |
+| File                                         | What it covers                                                                                           |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| [README.md](README.md)                       | Overview, quick start, scripts, and deployment (this file)                                               |
+| [PRODUCT.md](PRODUCT.md)                     | Product truth: who the template serves, its purpose, positioning, brand commitments, and principles      |
+| [ARCHITECTURE.md](ARCHITECTURE.md)           | System design: stack decisions, layering, auth, SEO, a11y, security, and the implementation status table |
+| [DESIGN.md](DESIGN.md)                       | Design system: colour tokens, light/dark theming, typography, component conventions, and UI setup status |
+| [AGENTS.md](AGENTS.md)                       | Commands, conventions, gotchas, and the definition of done for coding agents                             |
+| [docs/VERCEL-SETUP.md](docs/VERCEL-SETUP.md) | Setting up Vercel step by step, in Bengali                                                               |
+| [CLAUDE.md](CLAUDE.md)                       | Claude Code entry point (imports AGENTS.md, adds Claude-specific notes)                                  |
