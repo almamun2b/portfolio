@@ -222,7 +222,7 @@ All four are two-stop, 135°.
 
 ### Named Rules
 
-**The Two Colours Rule.** The active palette has one primary and one secondary hue, and every gradient has exactly two stops, primary first. No third hue, no three-stop gradients. Success green and error rose are status colours, not brand colours.
+**The Two Colours Rule.** The active palette has one primary and one secondary hue, and every gradient has exactly two stops, primary first. No third hue, no three-stop gradients. Success green, warning amber and error rose are status colours, not brand colours: they only ever report a state, always with an icon or words beside them.
 
 **The Deep Stops Rule.** White text and white icons only ever sit on `--gradient-button` (#7c3aed → #4f46e5). Never put white on `--gradient-brand`; its bright stops fail contrast.
 
@@ -310,21 +310,23 @@ Soft, rounded geometry throughout. Pills (`rounded-full`) for buttons, badges, s
 
 ## Components
 
-All primitives are hand-built in `src/components/ui/` on native platform features, by the owner's decision: **no shadcn, no Radix**. `Dialog` / `Sheet` / `Lightbox` use the modal `<dialog>` (browser focus trap, Esc, focus return; `html:has(dialog[open]:modal)` locks scroll). `Tabs` is a WAI-ARIA tablist with roving tabindex. `Accordion` is `<details>` with an `interpolate-size` height transition. Variants are declared with `cva`, classes merged with `cn`. Reuse these; do not add a second implementation.
+All primitives are hand-built in `src/components/ui/` on native platform features, by the owner's decision: **no shadcn, no Radix**. The one exception is the calendar: `react-day-picker` with `date-fns`, a headless library loaded only in the admin. `Dialog` / `Sheet` / `Lightbox` use the modal `<dialog>` (browser focus trap, Esc, focus return; `html:has(dialog[open]:modal)` locks scroll). `Tabs` is a WAI-ARIA tablist with roving tabindex. `Accordion` is `<details>` with an `interpolate-size` height transition. Variants are declared with `cva`, classes merged with `cn`. Reuse these; do not add a second implementation.
 
 ### Buttons
 
 Confident, luminous pills.
 
-- **Shape:** full pill; heights 36 / 44 / 52px (`sm` / `md` / `lg`), icon buttons 36 / 44px square.
+- **Shape:** full pill; heights 32 / 36 / 44 / 52px (`xs` / `sm` / `md` / `lg`), icon buttons 32 / 36 / 44px square.
 - **Primary:** `--gradient-button` fill, white semibold text, `--shadow-button`. Hover lifts 2px, swaps to `--shadow-lift`, and brightens through a 12% white overlay.
+- **Secondary:** flat `--secondary-strong` fill with the page background as text colour; no glow. For a second strong action beside the primary.
 - **Outline:** glass fill with `hairline-primary-strong` border; hover lifts and turns the border `--primary`.
+- **Danger:** `--error` fill, for actions that remove something.
 - **Ghost / Soft / Link:** ghost is text on a primary wash on hover; soft is primary-strong text on the wash; link is underlined primary-strong text.
 - **Focus:** 2px `--ring` outline, 3px offset. `ButtonLink` shares the same variants so links and buttons cannot drift.
 
 ### Chips
 
-- **Badge:** pill, 1px border, 24–28px tall. Default primary-strong on primary wash; `secondary` secondary hue; `success` success green; `outline` muted; `solid` uses the button gradient.
+- **Badge:** pill, 1px border, 24–28px tall. Default primary-strong on primary wash; `secondary` secondary hue; `success`, `warning` and `danger` the status colours; `outline` muted; `solid` uses the button gradient.
 - **Status pill:** larger pill with a pulsing dot (`animate-pulse-dot`) for availability.
 
 ### Cards / Containers
@@ -337,7 +339,9 @@ Confident, luminous pills.
 
 ### Inputs / Fields
 
-- **Style:** 48px tall, 16px corners, glass fill, `input-stroke` border (0.55 alpha so the boundary passes 3:1).
+- **One size scale:** every control (input, select, combobox, date picker, button) takes `xs` 32, `sm` 36, `md` 44 or `lg` 52px and defaults to `md`, so controls placed side by side always line up (`ui/_internal/sizes.ts`).
+- **Native and custom:** `Select`, checkbox, radio, date, time, colour, slider, file and progress each exist as the browser's own control and as a custom one that posts its value through a hidden input. The UI kit shows both.
+- **Style:** 16px corners, glass fill, `input-stroke` border (0.55 alpha so the boundary passes 3:1).
 - **Hover / Focus:** border to `--primary` at 70% / 100%, plus a 4px primary halo.
 - **Error:** `error-rose` border and halo; errors linked with `aria-describedby` / `aria-invalid` through `fieldIds()`.
 
@@ -375,7 +379,10 @@ The `/admin` area reuses the same tokens, with a utilitarian layout (no constell
 - **Feedback:** `Toaster` (bottom, `aria-live="polite"`, auto-dismiss 4.5s, errors 8s), `EmptyState`, `Skeleton`/`TableSkeleton`/`UserMenuSkeleton`/`ActivitySkeleton` (same footprint as the content; the sidebar and top bar themselves are prerendered, so only the user block and the page content ever show a placeholder), `Spinner`, `ErrorState` for `error.tsx`, and `WidgetBoundary` (an inline error card with retry for one dashboard widget).
 - **Forms:** `Field` + `Input`, `PasswordInput` (show/hide button with `aria-pressed`), `Select` (native), `SearchInput` (GET form that also updates the URL after a pause). Errors are linked with `aria-describedby`/`aria-invalid`, and focus moves to the first invalid field.
 - **Status:** `Badge` gains a `danger` variant (error rose) next to `success`; an account is Active (success) or Disabled (danger). `Avatar` shows initials on `--gradient-tile`. `StatCard` is a glass card with an icon tile.
-- **No new colour:** no warning amber. Anything that needs a third state uses the two brand hues or the two status colours.
+- **Menus:** every list that drops down (select, combobox, dropdown, icon and date pickers, editor menus) opens under its trigger with the same short fade and scale, never from the side. The panel has no padding on its right edge, so its thin scrollbar runs along the edge.
+- **Scrollbars:** 6px everywhere, `--gradient-brand` thumb on a clear track. The sidebar's own menu only scrolls when the screen is too short for it.
+- **Icon picker:** three per row with names on up to two lines; the search field is focused on opening and covers the whole Lucide library, by name and by meaning.
+- **Choosing a file:** the picker has a drop zone (drop or choose), then a search over the library. A picture asks for its alt text before it is used.
 
 ### Icons
 
@@ -436,6 +443,8 @@ Keep this in step with `src/app/globals.css` and ARCHITECTURE.md's Implementatio
 | Fonts (Space Grotesk / Inter / JetBrains Mono via `next/font`)                                                                                                                                                                                                                                                                                  | Done.                                                                                                    |
 | `ThemeProvider` (dark default, no system) and header theme switch                                                                                                                                                                                                                                                                               | Done.                                                                                                    |
 | Primitives in `src/components/ui/` (button, badge, card, field, dialog/sheet, lightbox, tabs with sliding indicator, accordion, tooltip, timeline, marquee, typewriter, stat counter)                                                                                                                                                           | Done, hand-built, no shadcn/Radix.                                                                       |
+| Form controls (select menu, combobox, checkbox, radio group, switch, slider, colour picker, date, range, date-time and time pickers, tag input, file dropzone and upload list, icon and visual pickers), sortable list, alert, description list, loading bar                                                                                    | Done; all shown in `/admin/ui-kit`.                                                                      |
+| `--warning` status colour in every palette                                                                                                                                                                                                                                                                                                      | Done; contrast-checked with the other status colours.                                                    |
 | CMS form fields (`TextareaField`, `SelectField`, `CheckboxField`, `CheckboxGroupField`, `ShotsField`, Tiptap `RichTextField`) and the token-based `.rich-text` typography in `globals.css` (including `figure`, `figcaption`, and 16:9 players and full-width audio players for blog media); `PostCover` placeholder for posts without an image | ✅ present                                                                                               |
 | Admin primitives (avatar, table and data-table, pagination with a rows-per-page dropdown, list region, pending mark, search, filter select, password input, drawer, confirm dialog, dropdown, toast, empty state, stat card, page header, spinner) and the admin shell                                                                          | Done, hand-built on native `<dialog>` and Popover (see Admin console).                                   |
 | Lightbox fixed frame (`xl` width, stage `min(68dvh,46rem)`, `object-contain`)                                                                                                                                                                                                                                                                   | Done.                                                                                                    |

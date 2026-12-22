@@ -73,6 +73,14 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the full target structure, layering r
 
 See [`.env.example`](.env.example). `DATABASE_URL` is required to build and run the site because public pages are prerendered from Postgres. `AUTH_SECRET` is required for `/admin`; in production, also set `SITE_URL` to the canonical HTTPS origin and `AUTH_TRUST_HOST=true` behind a trusted proxy. `DIRECT_URL` is optional; when set, Prisma CLI operations and `pnpm db:seed` use its direct, non-pooled connection, falling back to `DATABASE_URL` otherwise. Seed credentials are needed only when creating or resetting the first admin, and E2E/capture variables are optional tooling settings. Let Next.js manage `NODE_ENV`; do not set it in `.env`. The full list is in [ARCHITECTURE.md §13](ARCHITECTURE.md#13-environments-and-deployment).
 
+### Media storage
+
+Locally, uploads go to the folder `MEDIA_LOCAL_DIR`. On Vercel the disk is temporary, so the media library needs Vercel Blob:
+
+1. **Storage → Create → Blob**, access **Public**. Connect it to the project and include the read-write token, which adds `BLOB_READ_WRITE_TOKEN`.
+2. Optional, for files only admins may open: a second Blob store with access **Private**, connected with the variable prefix `BLOB_PRIVATE`, which adds `BLOB_PRIVATE_READ_WRITE_TOKEN`.
+3. Deploy again. Without a store the media page says what is missing, and nothing is written.
+
 ## Deployment
 
 `pnpm build` produces a standalone Node server in `.next/standalone` and copies `.next/static` (and `public/`, if present) into it. `pnpm start` runs that server.
