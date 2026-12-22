@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/field";
 import { toast } from "@/components/ui/toast";
 import type { MediaDTO } from "@/lib/dto";
 import { updateMediaAction } from "@/server/modules/media/media.actions";
-import { ALT_HINT } from "./chosen-image";
+import { ALT_HINT } from "./chosen";
 import { MediaThumb } from "./media-thumb";
 
 /** Alt text for pictures that were just uploaded, while you still know what they show. */

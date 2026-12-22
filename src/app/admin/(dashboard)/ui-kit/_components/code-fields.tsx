@@ -54,6 +54,14 @@ export function CodeFields() {
           <Field id="kit-otp-native" label="Six digits">
             <NativeOtp id="kit-otp-native" length={6} placeholder="000000" />
           </Field>
+          <Field id="kit-otp-native-letters" label="Letters and digits">
+            <NativeOtp
+              id="kit-otp-native-letters"
+              length={8}
+              letters
+              placeholder="AB12CD34"
+            />
+          </Field>
         </Example>
         <Example title="Code, sizes" kind="custom" defaults="size md">
           {CONTROL_SIZES.map((size) => (

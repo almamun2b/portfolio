@@ -76,6 +76,18 @@ export function useMediaSearch(kind: MediaKind) {
         (before) => before && { ...before, items: [media, ...before.items] },
       );
     },
+    /** Shows a description that was just saved. */
+    describe: (id: string, alt: string | null) => {
+      setFound(
+        (before) =>
+          before && {
+            ...before,
+            items: before.items.map((item) =>
+              item.id === id ? { ...item, alt } : item,
+            ),
+          },
+      );
+    },
     loading: found?.key !== key,
     error: found?.key === key && found.error,
     total: found?.meta?.total ?? 0,

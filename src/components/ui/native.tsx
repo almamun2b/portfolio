@@ -144,19 +144,24 @@ export function NativeProgress({
 /** One plain field for a one-time code; OtpInput draws a box per character. */
 export function NativeOtp({
   length = 6,
+  letters = false,
   className,
   ...props
 }: Omit<ComponentProps<typeof Input>, "type" | "maxLength"> & {
   length?: number;
+  /** Take letters as well as digits. */
+  letters?: boolean;
 }) {
   return (
     <Input
       type="text"
-      inputMode="numeric"
+      inputMode={letters ? "text" : "numeric"}
+      autoCapitalize={letters ? "characters" : "off"}
+      spellCheck={false}
       autoComplete="one-time-code"
       maxLength={length}
-      pattern={`\\d{${String(length)}}`}
-      title={`${String(length)} digits`}
+      pattern={`${letters ? "[A-Za-z0-9]" : "[0-9]"}{${String(length)}}`}
+      title={`${String(length)} ${letters ? "letters or digits" : "digits"}`}
       className={cn("font-mono tracking-[0.4em]", className)}
       {...props}
     />

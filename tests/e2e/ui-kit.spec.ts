@@ -369,6 +369,12 @@ test("a one-time code is typed, pasted and corrected by box", async () => {
   await expect(six).toBeFocused();
   await paste("482 913");
   await expect(boxes(six)).toHaveText(["4", "8", "2", "9", "1", "3"]);
+
+  // With `letters` it takes both, as capitals.
+  const mixed = page.getByRole("textbox", { name: "Eight letters and digits" });
+  await mixed.focus();
+  await page.keyboard.type("ab-12cd34");
+  await expect(mixed).toHaveValue("AB12CD34");
 });
 
 test("a select can be searched from inside its dropdown", async () => {

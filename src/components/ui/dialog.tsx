@@ -53,6 +53,8 @@ export interface DialogProps {
   size?: keyof typeof WIDTHS;
   className?: string;
   panelClassName?: string;
+  /** The part under the title, which scrolls when it is too tall. */
+  bodyClassName?: string;
   children: ReactNode;
 }
 
@@ -66,6 +68,7 @@ export function Dialog({
   size,
   className,
   panelClassName,
+  bodyClassName,
   children,
 }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -76,7 +79,11 @@ export function Dialog({
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      dialog.showModal();
+      // The browser goes to the first control, which is the close button.
+      dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    }
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
@@ -87,8 +94,9 @@ export function Dialog({
       aria-describedby={description ? descriptionId : undefined}
       // Light dismiss where supported; the click handler covers the rest.
       {...{ closedby: "any" }}
-      onClose={() => {
-        onOpenChange(false);
+      // React also hands a dialog the "close" of a dialog opened inside it.
+      onClose={(event) => {
+        if (event.target === event.currentTarget) onOpenChange(false);
       }}
       // Close only when the press both starts and ends on the backdrop, so a
       // text selection dragged out of the panel doesn't dismiss it.
@@ -139,6 +147,7 @@ export function Dialog({
           className={cn(
             "min-h-0 flex-1 overflow-y-auto",
             !hideHeader && "px-5 pb-6 sm:px-6",
+            bodyClassName,
           )}
         >
           {children}

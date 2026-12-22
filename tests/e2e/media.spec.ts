@@ -93,17 +93,53 @@ test("a file is uploaded, used, protected and deleted", async ({
   await picker.getByRole("searchbox").fill(stamp);
   await expect(picker.getByRole("list", { name: "Library" })).toBeVisible();
   await expect(
-    picker.getByRole("list", { name: "Library" }).getByRole("button"),
+    picker.getByRole("list", { name: "Library" }).getByRole("listitem"),
   ).toHaveCount(1);
   await expectAccessible(page);
-  await picker.getByRole("button", { name: file }).click();
-  await expect(picker.getByLabel(/^Description/)).toHaveValue(
+  const use = picker.getByRole("button", { name: "Use this image" });
+  await expect(use).toBeDisabled();
+  const picture = picker.getByRole("button", { name: file, exact: true });
+  await picture.click();
+  await expect(picture).toHaveAttribute("aria-pressed", "true");
+  await expect(use).toBeEnabled();
+
+  // The pencil beside the name opens the description over the window.
+  await picker
+    .getByRole("button", { name: `Edit the description of ${file}` })
+    .click();
+  const describe = page.getByRole("dialog", { name: "Describe the picture" });
+  await expect(describe.getByLabel(/^Description/)).toHaveValue(
     "A tiny test picture",
   );
+  await page.keyboard.press("Escape");
+  await expect(describe).toBeHidden();
+  await expect(picker).toBeVisible();
+  await picker
+    .getByRole("button", { name: `Edit the description of ${file}` })
+    .click();
+  await expect(describe.getByLabel(/^Description/)).toBeFocused();
+  await describe.getByLabel(/^Description/).fill("A picture for the test");
   await expectAccessible(page);
-  await picker.getByRole("button", { name: "Use this image" }).click();
+  await describe.getByRole("button", { name: "Save description" }).click();
+  await expect(describe).toBeHidden();
+  await expect(picker.getByText("A picture for the test")).toBeVisible();
+
+  // The address field can be put away again.
+  await picker.getByRole("button", { name: /web address instead/ }).click();
+  const address = picker.getByLabel("Web address of the picture");
+  await address.fill("nonsense");
+  await picker.getByRole("button", { name: "Show it" }).click();
+  await expect(picker.getByRole("alert")).toBeVisible();
+  await address.fill("");
+  await expect(picker.getByRole("alert")).toBeHidden();
+  await picker.getByRole("button", { name: "Close the address field" }).click();
+  await expect(address).toBeHidden();
+
+  // A double click needs no button.
+  await picture.dblclick();
+  await expect(picker).toBeHidden();
   await expect(page.getByLabel(/^Description \(alt text\)/)).toHaveValue(
-    "A tiny test picture",
+    "A picture for the test",
   );
   await expect(
     page.getByRole("button", { name: "View the cover image full size" }),

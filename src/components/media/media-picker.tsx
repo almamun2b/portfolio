@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import { Search } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -7,7 +8,6 @@ import { Dialog } from "@/components/ui/dialog";
 import { FileDropzone } from "@/components/ui/file-upload";
 import { InputGroup } from "@/components/ui/input-group";
 import { LoadingBar } from "@/components/ui/spinner";
-import type { MediaDTO } from "@/lib/dto";
 import { formatBytes } from "@/lib/files";
 import {
   acceptFor,
@@ -16,7 +16,9 @@ import {
   type MediaKind,
 } from "@/lib/media/rules";
 import { AddressField } from "./address-field";
-import { ChosenImage, type ChosenMedia } from "./chosen-image";
+import type { ChosenMedia } from "./chosen";
+import { ChosenBar } from "./chosen-bar";
+import { DescribeDialog } from "./describe-dialog";
 import { LibraryResults } from "./library-results";
 import { sendFile } from "./send-file";
 import { useMediaSearch } from "./use-media-search";
@@ -35,15 +37,12 @@ function PickerBody({
 }) {
   const library = useMediaSearch(kind);
   const [chosen, setChosen] = useState<ChosenMedia | null>(null);
+  const [describing, setDescribing] = useState<ChosenMedia | null>(null);
+  const [typing, setTyping] = useState(false);
   const [percent, setPercent] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const noun = KIND_LABELS[kind].toLowerCase();
 
-  // A picture still needs its description; anything else is done.
-  const choose = (media: MediaDTO) => {
-    if (kind === "IMAGE") setChosen(media);
-    else onPick(media);
-  };
   const upload = async (file: File) => {
     setError(null);
     setPercent(0);
@@ -53,7 +52,7 @@ function PickerBody({
         onProgress: setPercent,
       });
       library.add(media);
-      choose(media);
+      setChosen(media);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "The upload failed.");
     }
@@ -61,8 +60,11 @@ function PickerBody({
   };
 
   return (
-    <div className="flex min-h-96 flex-col gap-5">
+    <>
       <FileDropzone
+        compact
+        // A phone has room for one of the two.
+        className={cn("shrink-0", typing && "max-sm:hidden")}
         accept={acceptFor([kind])}
         maxSize={MEDIA_LIMITS[kind]}
         label={`Drop ${article(noun)} here, or choose one`}
@@ -75,13 +77,23 @@ function PickerBody({
       {percent === null ? null : (
         <LoadingBar label={`Uploading the ${noun}`} value={percent} size="sm" />
       )}
-      {address ? <AddressField onFound={setChosen} /> : null}
+      {address ? (
+        <AddressField
+          open={typing}
+          onOpenChange={setTyping}
+          onFound={setChosen}
+          onCleared={() => {
+            // Only a picture that came from the address goes with it.
+            setChosen((media) => (media?.id === "" ? null : media));
+          }}
+        />
+      ) : null}
       {error ? (
         <p role="alert" className="text-sm font-medium text-error">
           {error}
         </p>
       ) : null}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex shrink-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h3 className="text-sm font-semibold">Or pick one you uploaded</h3>
         <InputGroup
           type="search"
@@ -100,12 +112,32 @@ function PickerBody({
         library={library}
         noun={noun}
         chosenId={chosen?.id}
-        onChoose={choose}
+        onChoose={setChosen}
+        onUse={onPick}
+        onDescribe={kind === "IMAGE" ? setDescribing : undefined}
       />
-      {chosen ? (
-        <ChosenImage key={chosen.url} media={chosen} onUse={onPick} />
+      <ChosenBar
+        chosen={chosen}
+        noun={noun}
+        image={kind === "IMAGE"}
+        onDescribe={setDescribing}
+        onUse={onPick}
+      />
+      {describing ? (
+        <DescribeDialog
+          media={describing}
+          onSaved={(alt) => {
+            library.describe(describing.id, alt);
+            setChosen((media) =>
+              media?.url === describing.url ? { ...media, alt } : media,
+            );
+          }}
+          onClose={() => {
+            setDescribing(null);
+          }}
+        />
       ) : null}
-    </div>
+    </>
   );
 }
 
@@ -144,6 +176,9 @@ export function useMediaPicker() {
           <Dialog
             open
             size="lg"
+            // One height, so it doesn't jump while searching; only the list scrolls.
+            panelClassName="h-[min(52rem,calc(100dvh-2rem))]"
+            bodyClassName="flex flex-col gap-4"
             title={`Choose ${article(KIND_LABELS[asked.kind].toLowerCase())}`}
             onOpenChange={(open) => {
               if (!open) finish(null);
