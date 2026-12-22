@@ -3,9 +3,17 @@
 import { cn } from "cn";
 import { parseTime, to24, toTime } from "@/lib/date-value";
 import { FormValue } from "./_internal/form-value";
-import type { ControlProps } from "./_internal/sizes";
+import type { ControlProps, ControlSize } from "./_internal/sizes";
 import { useControllableState } from "./_internal/use-controllable-state";
 import { SelectMenu } from "./select-menu";
+
+/** Just wide enough for two digits, and for AM or PM, beside the arrow. */
+const WIDTH: Record<ControlSize, { digits: string; period: string }> = {
+  xs: { digits: "w-16 [&>button]:px-2", period: "w-17 [&>button]:px-2" },
+  sm: { digits: "w-18", period: "w-20" },
+  md: { digits: "w-20", period: "w-24" },
+  lg: { digits: "w-21", period: "w-25" },
+};
 
 const two = (n: number) => String(n).padStart(2, "0");
 
@@ -56,12 +64,16 @@ export function TimePicker({
     <div
       role="group"
       aria-label={label}
-      className={cn("flex items-center gap-1.5", className)}
+      className={cn(
+        "flex items-center",
+        size === "xs" ? "gap-1" : "gap-1.5",
+        className,
+      )}
     >
       <SelectMenu
         {...shared}
         label={`${label}, hour`}
-        className="w-20"
+        className={WIDTH[size].digits}
         value={time ? String(hour12 ? hour % 12 || 12 : hour) : ""}
         onValueChange={(next) => {
           setValue(
@@ -79,7 +91,7 @@ export function TimePicker({
       <SelectMenu
         {...shared}
         label={`${label}, minute`}
-        className="w-20"
+        className={WIDTH[size].digits}
         value={time ? String(minute) : ""}
         onValueChange={(next) => {
           setValue(toTime(hour, Number(next)));
@@ -90,7 +102,7 @@ export function TimePicker({
         <SelectMenu
           {...shared}
           label={`${label}, AM or PM`}
-          className="w-24"
+          className={WIDTH[size].period}
           value={time ? (pm ? "pm" : "am") : ""}
           onValueChange={(next) => {
             setValue(toTime(to24(hour % 12, next === "pm"), minute));

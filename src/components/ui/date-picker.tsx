@@ -2,7 +2,12 @@
 
 import { cn } from "cn";
 import { format } from "date-fns";
-import { CalendarClock, CalendarDays, CalendarRange } from "lucide-react";
+import {
+  CalendarClock,
+  CalendarDays,
+  CalendarRange,
+  Eraser,
+} from "lucide-react";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import type { Matcher } from "react-day-picker";
 import {
@@ -18,7 +23,7 @@ import {
 import { FormValue } from "./_internal/form-value";
 import { controlVariants, type ControlProps } from "./_internal/sizes";
 import { useControllableState } from "./_internal/use-controllable-state";
-import { Button } from "./button";
+import { Button, IconButton } from "./button";
 import { Calendar } from "./calendar";
 import {
   Popover,
@@ -478,16 +483,18 @@ export function DateTimePicker({
               setValue(`${day}T${next}`);
             }}
           />
-          <Button
-            size="xs"
-            variant="ghost"
+          {/* An icon, so the row is no wider than the calendar above it. */}
+          <IconButton
+            size="icon-xs"
+            label="Clear"
+            title="Clear"
             disabled={!value}
             onClick={() => {
               setValue("");
             }}
           >
-            Clear
-          </Button>
+            <Eraser aria-hidden="true" />
+          </IconButton>
         </Footer>
       </PickerButton>
       <FormValue

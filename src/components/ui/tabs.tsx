@@ -15,7 +15,7 @@ import { SlidingIndicator, useSlidingIndicator } from "./sliding-indicator";
 // WAI-ARIA tabs with automatic activation: Arrow keys move and select,
 // Home/End jump to the ends, Tab leaves the list. Inactive panels stay in the
 // DOM (hidden) so server-rendered content remains indexable. The selected
-// pill slides between tabs (SlidingIndicator).
+// pill or line slides between tabs (SlidingIndicator).
 
 interface TabsState {
   value: string;
@@ -124,7 +124,7 @@ export function TabsList({
       aria-label={label}
       aria-orientation={orientation}
       onKeyDown={onKeyDown}
-      data-indicator={indicator.box && !underline ? "ready" : undefined}
+      data-indicator={indicator.box ? "ready" : undefined}
       className={cn(
         "group/pills relative inline-flex max-w-full [scrollbar-width:none] gap-1",
         vertical ? "h-fit w-full flex-col" : "w-fit overflow-x-auto",
@@ -139,7 +139,15 @@ export function TabsList({
         className,
       )}
     >
-      {underline ? null : <SlidingIndicator state={indicator} />}
+      <SlidingIndicator
+        state={indicator}
+        className={
+          underline &&
+          (vertical
+            ? "rounded-none border-l-2 border-primary bg-none shadow-none"
+            : "rounded-none border-b-2 border-primary bg-none shadow-none")
+        }
+      />
       {children}
     </div>
   );
@@ -197,7 +205,8 @@ export function TabsTrigger({
               orientation === "vertical"
                 ? "-ml-px rounded-l-none rounded-r-lg border-l-2"
                 : "-mb-px border-b-2",
-              selected && "border-primary text-primary-strong",
+              selected &&
+                "border-primary text-primary-strong group-data-[indicator=ready]/pills:border-transparent",
             ]
           : "rounded-full",
         selected && !underline

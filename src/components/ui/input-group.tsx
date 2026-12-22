@@ -13,7 +13,8 @@ import { controlGroup, GROUP_SIZE, type ControlSize } from "./_internal/sizes";
 import { Textarea } from "./field";
 
 const bare =
-  "h-full min-w-0 flex-1 bg-transparent py-1 outline-none placeholder:text-muted-foreground/80 disabled:cursor-not-allowed";
+  // The browser adds its own cross to type="search"; `clearable` is ours.
+  "h-full min-w-0 flex-1 bg-transparent py-1 outline-none placeholder:text-muted-foreground/80 disabled:cursor-not-allowed [&::-webkit-search-cancel-button]:hidden";
 
 const inlineButton =
   "grid shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-40";

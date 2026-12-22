@@ -106,7 +106,7 @@ export default async function MediaDetailPage({
           </>
         }
       />
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_25rem]">
         <div className="flex flex-col gap-6">
           <MediaViewer media={media} />
           <Card>

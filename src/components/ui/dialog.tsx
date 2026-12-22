@@ -11,7 +11,7 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 
 const dialogVariants = cva(
   [
-    "fixed m-auto overflow-visible bg-transparent p-0 text-foreground",
+    "fixed m-auto overflow-visible bg-transparent p-0 text-left whitespace-normal text-foreground",
     "backdrop:bg-backdrop backdrop:backdrop-blur-sm",
     "opacity-0 open:opacity-100 starting:open:opacity-0",
     "transition-[opacity,translate,scale,display,overlay] transition-discrete duration-300 ease-out-expo",

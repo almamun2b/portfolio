@@ -71,7 +71,7 @@ export function useFloatingPosition({
  * alone would also animate `left`, and the panel would glide in sideways to its place.
  */
 export const floatingClass =
-  "fixed inset-auto m-0 max-w-[calc(100vw-1rem)] rounded-2xl border border-border-strong bg-popover text-popover-foreground shadow-card backdrop-blur-xl transition-none motion-safe:open:animate-in motion-safe:open:fade-in motion-safe:open:slide-in-from-top-1 motion-safe:open:data-[side=top]:slide-in-from-bottom-1 motion-safe:open:duration-150";
+  "fixed inset-auto m-0 max-w-[calc(100vw-1rem)] rounded-2xl border border-border-strong bg-popover text-left text-popover-foreground shadow-card backdrop-blur-xl transition-none motion-safe:open:animate-in motion-safe:open:fade-in motion-safe:open:slide-in-from-top-1 motion-safe:open:data-[side=top]:slide-in-from-bottom-1 motion-safe:open:duration-150";
 
 /**
  * A panel on the native Popover API (`popover="auto"`): the browser puts it in
