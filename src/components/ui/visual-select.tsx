@@ -57,7 +57,9 @@ function Panel({
           onPicked={() => {
             setOpen(false);
           }}
-          className="max-h-72 overflow-y-auto p-0.5"
+          compact
+          columns={4}
+          className="max-h-60 overflow-y-auto p-0.5"
         />
       ) : (
         <p className="py-6 text-center text-sm text-muted-foreground">
@@ -131,7 +133,7 @@ export function VisualSelect({
             />
           </button>
         </PopoverTrigger>
-        <PopoverContent aria-label={label} className="w-80 p-3">
+        <PopoverContent aria-label={label} className="w-72 p-2.5">
           <Panel
             label={label}
             options={all}

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Field } from "@/components/ui/field";
+import { IconPicker } from "@/components/ui/icon-picker";
 import { VisualGrid } from "@/components/ui/visual-grid";
 import { VisualSelect } from "@/components/ui/visual-select";
 import { Example } from "./kit";
@@ -43,7 +44,20 @@ export function VisualDemo() {
           columns={4}
         />
       </Example>
-      <Example title="The same, in a menu" kind="custom">
+      <Example
+        title="Icon selector"
+        kind="custom"
+        note="Every icon of the library. Search by name or by meaning, for example “delete”."
+        defaults="size md"
+      >
+        <Field id="kit-icon" label="Icon">
+          <IconPicker id="kit-icon" label="Icon" defaultValue="shopping-cart" />
+        </Field>
+        <Field id="kit-icon-empty" label="Nothing chosen yet">
+          <IconPicker id="kit-icon-empty" label="Icon" />
+        </Field>
+      </Example>
+      <Example title="A few pictures, in a menu" kind="custom">
         <Field id="kit-visual" label="Icon">
           <VisualSelect
             id="kit-visual"

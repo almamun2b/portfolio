@@ -22,6 +22,7 @@ export function VisualGrid({
   onPicked,
   name,
   columns = 3,
+  compact = false,
   className,
 }: {
   label: string;
@@ -32,17 +33,20 @@ export function VisualGrid({
   onPicked?: () => void;
   name?: string;
   columns?: 2 | 3 | 4 | 6;
+  /** Small tiles for a menu; the columns stay the same on phones. */
+  compact?: boolean;
   className?: string;
 }) {
   const fallback = useId();
   return (
     <fieldset
       className={cn(
-        "relative grid gap-2",
+        "relative grid",
+        compact ? "gap-1.5" : "gap-2",
         {
           2: "grid-cols-2",
           3: "grid-cols-3",
-          4: "grid-cols-2 sm:grid-cols-4",
+          4: compact ? "grid-cols-4" : "grid-cols-2 sm:grid-cols-4",
           6: "grid-cols-3 sm:grid-cols-6",
         }[columns],
         className,
@@ -52,7 +56,13 @@ export function VisualGrid({
       {options.map((option) => (
         <label
           key={option.value}
-          className="relative flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl border border-border-strong bg-card p-2.5 text-center text-xs transition-colors hover:border-primary/70 has-checked:border-primary has-checked:bg-primary/10 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
+          title={compact ? option.label : undefined}
+          className={cn(
+            "relative flex min-w-0 cursor-pointer flex-col items-center border border-border-strong bg-card text-center transition-colors hover:border-primary/70 has-checked:border-primary has-checked:bg-primary/10 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
+            compact
+              ? "gap-0.5 rounded-xl px-1 py-1.5 text-[0.6875rem]"
+              : "gap-1.5 rounded-2xl p-2.5 text-xs",
+          )}
         >
           <input
             type="radio"
@@ -70,7 +80,10 @@ export function VisualGrid({
           />
           <span
             aria-hidden="true"
-            className="flex h-10 items-center justify-center [&_svg]:size-5"
+            className={cn(
+              "flex items-center justify-center [&_svg]:size-5",
+              compact ? "h-7" : "h-10",
+            )}
           >
             {option.preview}
           </span>
