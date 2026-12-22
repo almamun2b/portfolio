@@ -73,6 +73,7 @@ export function Example({
   title,
   kind,
   note,
+  defaults,
   wide = false,
   row = false,
   children,
@@ -80,6 +81,8 @@ export function Example({
   title: string;
   kind?: "native" | "custom";
   note?: ReactNode;
+  /** What you get when these props are left out, e.g. "size md". */
+  defaults?: string;
   /** Take the full width of a <KitGrid>. */
   wide?: boolean;
   /** Lay the children out in a wrapping row. */
@@ -103,6 +106,12 @@ export function Example({
           ) : null}
         </div>
         {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}
+        {defaults ? (
+          <p className="text-xs text-muted-foreground">
+            Default:{" "}
+            <span className="font-medium text-foreground">{defaults}</span>
+          </p>
+        ) : null}
       </div>
       <div
         className={

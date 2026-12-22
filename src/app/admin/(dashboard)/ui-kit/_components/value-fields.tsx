@@ -25,7 +25,7 @@ export function ValueFields() {
     <>
       <KitGroup title="Colour">
         <KitGrid>
-          <Example title="Colour" kind="native" row>
+          <Example title="Colour" kind="native" defaults="size md" row>
             {CONTROL_SIZES.map((size) => (
               <NativeColor
                 key={size}

@@ -181,11 +181,16 @@ export function TabsTrigger({
       className={cn(
         "relative inline-flex shrink-0 cursor-pointer items-center gap-2 font-medium whitespace-nowrap transition-[background-color,color,box-shadow,border-color] duration-300",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-45",
+        // The whole bar is as tall as a button of the same size: 36, 44 or 52px.
+        // A pill bar spends 10px of that on its own padding and border.
         {
-          sm: "min-h-8 px-3 text-xs",
-          md: "min-h-10 px-4 text-sm",
-          lg: "min-h-12 px-5 text-base",
+          sm: "px-3 text-sm",
+          md: "px-4 text-[0.95rem]",
+          lg: "px-5 text-base",
         }[size],
+        underline
+          ? { sm: "min-h-9", md: "min-h-11", lg: "min-h-13" }[size]
+          : { sm: "min-h-6.5", md: "min-h-8.5", lg: "min-h-10.5" }[size],
         underline
           ? [
               "rounded-t-lg border-transparent focus-visible:-outline-offset-2",

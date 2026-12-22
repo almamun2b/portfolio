@@ -37,7 +37,7 @@ export function ChoiceFields() {
           <NativeCheckbox>Keep me signed in</NativeCheckbox>
           <NativeCheckbox disabled>Disabled</NativeCheckbox>
         </Example>
-        <Example title="Checkbox" kind="custom">
+        <Example title="Checkbox" kind="custom" defaults="size md">
           <Checkbox defaultChecked description="Sent as soon as it is saved.">
             Email me a copy
           </Checkbox>
@@ -68,7 +68,11 @@ export function ChoiceFields() {
             </NativeRadio>
           </fieldset>
         </Example>
-        <Example title="Radio group, list" kind="custom">
+        <Example
+          title="Radio group, list"
+          kind="custom"
+          defaults="variant list, size md"
+        >
           <RadioGroup
             label="Where it runs"
             name="kit-radio-list"
@@ -86,7 +90,7 @@ export function ChoiceFields() {
             options={PLANS}
           />
         </Example>
-        <Example title="Switch" kind="custom" wide>
+        <Example title="Switch" kind="custom" defaults="size md" wide>
           <Switch defaultChecked description="Visitors can see this project.">
             Published
           </Switch>

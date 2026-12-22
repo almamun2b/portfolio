@@ -79,7 +79,7 @@ const SWATCH: Record<ControlSize, string> = {
   xs: "h-8 w-11 rounded-xl",
   sm: "h-9 w-12 rounded-xl",
   md: "h-11 w-16 rounded-2xl",
-  lg: "h-12 w-18 rounded-2xl",
+  lg: "h-13 w-18 rounded-2xl",
 };
 
 /** The browser's colour well; its value is always `#rrggbb`. */
@@ -102,8 +102,8 @@ export function NativeColor({ className, size = "md", ...props }: Native) {
 const FILE: Record<ControlSize, string> = {
   xs: "text-xs file:h-8 file:px-3",
   sm: "text-sm file:h-9 file:px-4",
-  md: "text-sm file:h-11 file:px-5",
-  lg: "text-[0.95rem] file:h-12 file:px-6",
+  md: "text-[0.95rem] file:h-11 file:px-5",
+  lg: "text-base file:h-13 file:px-6",
 };
 
 export function NativeFile({ className, size = "md", ...props }: Native) {

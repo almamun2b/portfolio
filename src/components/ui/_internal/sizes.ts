@@ -1,6 +1,6 @@
 import { cva, type VariantProps } from "class-variance-authority";
 
-/** One height scale for every form control: 32, 36, 44 and 48px. */
+/** One scale of heights and text for every form control, the same as the buttons': 32, 36, 44 and 52px. */
 export type ControlSize = "xs" | "sm" | "md" | "lg";
 
 /** Border, fill, hover, focus halo, invalid and disabled states of a field. */
@@ -20,8 +20,8 @@ export const controlVariants = cva(controlBase, {
     size: {
       xs: "h-8 rounded-xl px-2.5 text-xs",
       sm: "h-9 rounded-xl px-3 text-sm",
-      md: "h-11 px-4 text-[0.92rem]",
-      lg: "h-12 px-4 text-[0.95rem]",
+      md: "h-11 px-4 text-[0.95rem]",
+      lg: "h-13 px-4 text-base",
     },
   },
   defaultVariants: { size: "md" },
@@ -40,8 +40,8 @@ export const controlGroup = [
 export const GROUP_SIZE: Record<ControlSize, string> = {
   xs: "min-h-8 rounded-xl px-2 text-xs",
   sm: "min-h-9 rounded-xl px-2.5 text-sm",
-  md: "min-h-11 rounded-2xl px-3 text-[0.92rem]",
-  lg: "min-h-12 rounded-2xl px-3.5 text-[0.95rem]",
+  md: "min-h-11 rounded-2xl px-3 text-[0.95rem]",
+  lg: "min-h-13 rounded-2xl px-3.5 text-base",
 };
 
 /** Square boxes and dots: checkbox, radio. */

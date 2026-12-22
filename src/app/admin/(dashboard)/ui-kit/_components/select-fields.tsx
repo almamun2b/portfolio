@@ -162,7 +162,7 @@ export function SelectFields() {
   return (
     <KitGroup title="Selects">
       <KitGrid>
-        <Example title="Select" kind="native">
+        <Example title="Select" kind="native" defaults="size md">
           {CONTROL_SIZES.map((size) => (
             <Select key={size} size={size} aria-label={`Status, ${size}`}>
               {NATIVE}
@@ -172,7 +172,7 @@ export function SelectFields() {
             {NATIVE}
           </Select>
         </Example>
-        <Example title="Select, all sizes" kind="custom">
+        <Example title="Select, all sizes" kind="custom" defaults="size md">
           {CONTROL_SIZES.map((size) => (
             <SelectMenu
               key={size}

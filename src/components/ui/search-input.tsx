@@ -86,7 +86,7 @@ export function SearchInput({
         }}
         placeholder={placeholder}
         autoComplete="off"
-        className="h-11 w-full rounded-2xl border border-input bg-card pr-16 pl-11 text-[0.92rem] text-foreground backdrop-blur-md transition-[border-color,box-shadow] duration-200 placeholder:text-muted-foreground/80 hover:border-primary/70 focus-visible:border-primary focus-visible:shadow-[0_0_0_4px_color-mix(in_srgb,var(--primary)_22%,transparent)] focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
+        className="h-11 w-full rounded-2xl border border-input bg-card pr-16 pl-11 text-[0.95rem] text-foreground backdrop-blur-md transition-[border-color,box-shadow] duration-200 placeholder:text-muted-foreground/80 hover:border-primary/70 focus-visible:border-primary focus-visible:shadow-[0_0_0_4px_color-mix(in_srgb,var(--primary)_22%,transparent)] focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
       />
       {Object.entries(preserve).map(([key, val]) =>
         val ? <input key={key} type="hidden" name={key} value={val} /> : null,

@@ -25,33 +25,22 @@ function States() {
   return (
     <Example title="States" note="Hint, warning, error, disabled, read-only.">
       <Field id="kit-hint" label="With a hint" hint={hint}>
-        <Input size="md" {...fieldIds("kit-hint", { hint })} />
+        <Input {...fieldIds("kit-hint", { hint })} />
       </Field>
       <Field id="kit-warning" label="With a warning" warning={warning}>
         <Input
-          size="md"
           defaultValue="hello@example.com"
           {...fieldIds("kit-warning", { warning })}
         />
       </Field>
       <Field id="kit-error" label="With an error" error={error} required>
-        <Input
-          size="md"
-          defaultValue="hello@"
-          {...fieldIds("kit-error", { error })}
-        />
+        <Input defaultValue="hello@" {...fieldIds("kit-error", { error })} />
       </Field>
       <Field id="kit-disabled" label="Disabled">
-        <Input
-          size="md"
-          id="kit-disabled"
-          defaultValue="Can't change"
-          disabled
-        />
+        <Input id="kit-disabled" defaultValue="Can't change" disabled />
       </Field>
       <Field id="kit-readonly" label="Read-only">
         <Input
-          size="md"
           id="kit-readonly"
           defaultValue="Can be selected and copied"
           readOnly
@@ -113,14 +102,13 @@ export function TextFields() {
   return (
     <KitGroup
       title="Text"
-      description="Four sizes share one scale, so any control lines up with any button of the same size."
+      description="Four sizes share one scale, so any control lines up with any button of the same size. Leave the size out and you get md."
     >
       <KitGrid>
         <Example title="Input types" kind="native">
           {TYPES.map(([type, label, placeholder]) => (
             <Field key={type} id={`kit-type-${type}`} label={label}>
               <Input
-                size="md"
                 id={`kit-type-${type}`}
                 type={type}
                 placeholder={placeholder}
@@ -131,7 +119,7 @@ export function TextFields() {
         </Example>
         <States />
         <Extras />
-        <Example title="Sizes">
+        <Example title="Sizes" defaults="size md">
           {CONTROL_SIZES.map((size) => (
             <Input
               key={size}
@@ -143,14 +131,12 @@ export function TextFields() {
         </Example>
         <Example title="Text area" kind="native">
           <Textarea
-            size="md"
             aria-label="Notes"
             placeholder="Drag the corner to resize"
           />
         </Example>
         <Example title="Text area, growing and counting" kind="custom">
           <CountedTextarea
-            size="md"
             autoGrow
             maxLength={160}
             aria-label="Summary"

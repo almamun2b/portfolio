@@ -126,11 +126,11 @@ export function DatesSection() {
           <Example title="Date and time inputs" kind="native">
             {NATIVE.map(([type, label]) => (
               <Field key={type} id={`kit-${type}`} label={label}>
-                <Input size="md" id={`kit-${type}`} type={type} />
+                <Input id={`kit-${type}`} type={type} />
               </Field>
             ))}
           </Example>
-          <Example title="Sizes" kind="custom">
+          <Example title="Sizes" kind="custom" defaults="size md">
             {CONTROL_SIZES.map((size) => (
               <DatePicker key={size} size={size} label={`Date, ${size}`} />
             ))}

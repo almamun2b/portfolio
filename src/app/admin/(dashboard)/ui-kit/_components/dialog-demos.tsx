@@ -64,7 +64,7 @@ function Dialogs() {
       >
         <div className="flex flex-col gap-4">
           <Field id="kit-dialog-name" label="Name">
-            <Input size="md" id="kit-dialog-name" />
+            <Input id="kit-dialog-name" />
           </Field>
           <Field id="kit-dialog-status" label="Status">
             <SelectMenu

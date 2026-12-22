@@ -20,7 +20,10 @@ export function ButtonExamples() {
       title="Buttons"
       description="One primary button per view. Danger is for actions that remove something."
     >
-      <Example title="Every variant in every size">
+      <Example
+        title="Every variant in every size"
+        defaults="variant primary, size md"
+      >
         {VARIANTS.map((variant) => (
           <div key={variant} className="flex flex-wrap items-center gap-3">
             <span className="w-16 text-xs text-muted-foreground">
@@ -59,6 +62,7 @@ export function ButtonExamples() {
         <Example
           title="Icon buttons"
           note="The label is required; it is what screen readers say."
+          defaults="variant ghost, size icon"
           row
         >
           <IconButton

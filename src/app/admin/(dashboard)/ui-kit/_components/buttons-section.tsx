@@ -38,7 +38,11 @@ function BadgeExamples() {
   return (
     <KitGroup title="Badges and status">
       <KitGrid>
-        <Example title="Badges" note="Small and medium.">
+        <Example
+          title="Badges"
+          note="Small and medium."
+          defaults="variant default, size sm"
+        >
           {(["sm", "md"] as const).map((size) => (
             <div key={size} className="flex flex-wrap gap-2">
               {BADGES.map((variant) => (
@@ -87,7 +91,7 @@ export function ButtonsSection() {
       <BadgeExamples />
       <KitGroup title="Avatars">
         <KitGrid>
-          <Example title="Sizes" row>
+          <Example title="Sizes" defaults="size md" row>
             {AVATARS.map((size) => (
               <Avatar
                 key={size}

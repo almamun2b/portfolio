@@ -10,7 +10,7 @@ export function LoadingSection() {
     <>
       <KitGroup title="Spinners">
         <KitGrid>
-          <Example title="Sizes" row>
+          <Example title="Sizes" defaults="size sm" row>
             {(["xs", "sm", "md", "lg"] as const).map((size) => (
               <Spinner key={size} size={size} className="text-primary-strong" />
             ))}
@@ -36,7 +36,11 @@ export function LoadingSection() {
         description="Filled when the length is known, sweeping when it isn't."
       >
         <KitGrid>
-          <Example title="Known length" kind="custom">
+          <Example
+            title="Known length"
+            kind="custom"
+            defaults="tone brand, size md"
+          >
             <LoadingBar label="Example, 35%" value={35} size="sm" />
             <LoadingBar label="Example, 60%" value={60} showValue />
             <LoadingBar

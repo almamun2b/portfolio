@@ -7,10 +7,10 @@ import {
   type ControlSize,
 } from "./_internal/sizes";
 
-/** `size` is the control's height (xs 32, sm 36, md 44, lg 48px), not the HTML attribute. */
+/** `size` is the control's height (xs 32, sm 36, md 44, lg 52px; default md), not the HTML attribute. */
 export function Input({
   className,
-  size = "lg",
+  size = "md",
   ...props
 }: Omit<ComponentProps<"input">, "size"> & { size?: ControlSize }) {
   return (
@@ -21,13 +21,13 @@ export function Input({
 const AREA_SIZE: Record<ControlSize, string> = {
   xs: "min-h-20 rounded-xl px-2.5 py-1.5 text-xs",
   sm: "min-h-24 rounded-xl px-3 py-2 text-sm",
-  md: "min-h-28 px-4 py-2.5 text-[0.92rem]",
-  lg: "min-h-36 px-4 py-3 text-[0.95rem]",
+  md: "min-h-28 px-4 py-2.5 text-[0.95rem]",
+  lg: "min-h-36 px-4 py-3 text-base",
 };
 
 export function Textarea({
   className,
-  size = "lg",
+  size = "md",
   autoGrow = false,
   ...props
 }: ComponentProps<"textarea"> & {

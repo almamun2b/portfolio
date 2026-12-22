@@ -68,7 +68,7 @@ export function DataSection({
       </KitGroup>
       <KitGroup title="Tabs">
         <KitGrid>
-          <Example title="Pills">
+          <Example title="Pills" defaults="variant pill, size md">
             <TabsDemo variant="pill" />
           </Example>
           <Example title="Underlined">
