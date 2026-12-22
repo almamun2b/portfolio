@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckboxGroupField } from "@/components/forms/checkbox-group-field";
+import { MultiSelectField } from "@/components/forms/multi-select-field";
 import { TextField, TextareaField } from "@/components/forms/form-fields";
 import { ShotsField } from "@/components/forms/shots-field";
 import type { ProjectAdminDTO } from "@/lib/dto";
@@ -21,20 +21,22 @@ export function ProjectStoryFields({
 }) {
   return (
     <div className="flex flex-col gap-5">
-      <CheckboxGroupField
+      <MultiSelectField
         name="categoryIds"
-        legend="Project categories"
+        label="Project categories"
         hint="Pick at least one. Manage them under Project categories."
         options={categories}
+        placeholder="Search categories"
+        required
         defaultValues={project?.categories.map((c) => c.id)}
       />
-      <CheckboxGroupField
+      <MultiSelectField
         name="stack"
-        legend="Technologies"
+        label="Technologies"
         hint="Shown as logos on the case study."
         options={techOptions}
+        placeholder="Search technologies"
         defaultValues={project?.stack}
-        columns="sm:grid-cols-3"
       />
       <TextareaField
         name="problem"

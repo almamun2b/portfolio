@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckboxGroupField } from "@/components/forms/checkbox-group-field";
+import { MultiSelectField } from "@/components/forms/multi-select-field";
 import { TextField, TextareaField } from "@/components/forms/form-fields";
 import type { ProfileFormInput } from "@/lib/schemas/settings";
 
@@ -67,21 +67,19 @@ export function ProfileIdentityFields({
         className="min-h-44"
         required
       />
-      <CheckboxGroupField
+      <MultiSelectField
         name="primaryStack"
-        legend="Headline technologies"
+        label="Headline technologies"
         hint="The profile card and the share image."
         options={techOptions}
         defaultValues={list(profile.primaryStack)}
-        columns="sm:grid-cols-3"
       />
-      <CheckboxGroupField
+      <MultiSelectField
         name="stack"
-        legend="Everything I ship with"
+        label="Everything I ship with"
         hint="The first ten form the hero orbits."
         options={techOptions}
         defaultValues={list(profile.stack)}
-        columns="sm:grid-cols-3"
       />
     </div>
   );

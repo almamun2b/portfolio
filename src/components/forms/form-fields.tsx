@@ -14,7 +14,7 @@ interface Common {
 }
 
 /** The first server error for `name`, with the ARIA wiring for it. */
-function useFieldWiring(name: string, hint: ReactNode) {
+export function useFieldWiring(name: string, hint: ReactNode) {
   const id = useId();
   const error = useFormState().errors[name]?.[0];
   return { id, error, aria: fieldIds(id, { hint, error }) };

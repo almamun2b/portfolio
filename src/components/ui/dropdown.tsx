@@ -135,7 +135,8 @@ export function DropdownLink({
   href: string;
   icon?: ReactNode;
   children: ReactNode;
-  target?: "_blank" | "_self" | "_parent" | "_top";
+  /** "_blank" for the public site, so the admin stays open. */
+  target?: "_blank";
 }) {
   const close = useContext(CloseContext);
   return (
@@ -148,6 +149,7 @@ export function DropdownLink({
     >
       {icon}
       {children}
+      {target ? <span className="sr-only"> (opens in a new tab)</span> : null}
     </Link>
   );
 }

@@ -15,7 +15,8 @@ import {
   MEDIA_LIMITS,
   type MediaKind,
 } from "@/lib/media/rules";
-import { ChosenImage } from "./chosen-image";
+import { AddressField } from "./address-field";
+import { ChosenImage, type ChosenMedia } from "./chosen-image";
 import { LibraryResults } from "./library-results";
 import { sendFile } from "./send-file";
 import { useMediaSearch } from "./use-media-search";
@@ -25,13 +26,15 @@ const article = (noun: string) =>
 
 function PickerBody({
   kind,
+  address,
   onPick,
 }: {
   kind: MediaKind;
-  onPick: (media: MediaDTO) => void;
+  address: boolean;
+  onPick: (media: ChosenMedia) => void;
 }) {
   const library = useMediaSearch(kind);
-  const [chosen, setChosen] = useState<MediaDTO | null>(null);
+  const [chosen, setChosen] = useState<ChosenMedia | null>(null);
   const [percent, setPercent] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const noun = KIND_LABELS[kind].toLowerCase();
@@ -72,6 +75,7 @@ function PickerBody({
       {percent === null ? null : (
         <LoadingBar label={`Uploading the ${noun}`} value={percent} size="sm" />
       )}
+      {address ? <AddressField onFound={setChosen} /> : null}
       {error ? (
         <p role="alert" className="text-sm font-medium text-error">
           {error}
@@ -99,7 +103,7 @@ function PickerBody({
         onChoose={choose}
       />
       {chosen ? (
-        <ChosenImage key={chosen.id} media={chosen} onUse={onPick} />
+        <ChosenImage key={chosen.url} media={chosen} onUse={onPick} />
       ) : null}
     </div>
   );
@@ -107,23 +111,27 @@ function PickerBody({
 
 /**
  * Lets the person choose one library file: `await pick("IMAGE")` gives it, or
- * null when they close the window. Render `picker` anywhere in the component.
+ * null when they close the window. `address` also takes a picture from the web.
+ * Render `picker` anywhere in the component.
  */
 export function useMediaPicker() {
-  const [kind, setKind] = useState<MediaKind | null>(null);
-  const answer = useRef<((media: MediaDTO | null) => void) | null>(null);
+  const [asked, setAsked] = useState<{
+    kind: MediaKind;
+    address: boolean;
+  } | null>(null);
+  const answer = useRef<((media: ChosenMedia | null) => void) | null>(null);
 
-  const finish = (media: MediaDTO | null) => {
+  const finish = (media: ChosenMedia | null) => {
     answer.current?.(media);
     answer.current = null;
-    setKind(null);
+    setAsked(null);
   };
   const pick = useCallback(
-    (wanted: MediaKind) =>
-      new Promise<MediaDTO | null>((resolve) => {
+    (kind: MediaKind, { address = false } = {}) =>
+      new Promise<ChosenMedia | null>((resolve) => {
         answer.current?.(null);
         answer.current = resolve;
-        setKind(wanted);
+        setAsked({ kind, address });
       }),
     [],
   );
@@ -131,17 +139,17 @@ export function useMediaPicker() {
   return {
     pick,
     // Outside the form it is opened from, so Enter in the search can't submit that form.
-    picker: kind
+    picker: asked
       ? createPortal(
           <Dialog
             open
             size="lg"
-            title={`Choose ${article(KIND_LABELS[kind].toLowerCase())}`}
+            title={`Choose ${article(KIND_LABELS[asked.kind].toLowerCase())}`}
             onOpenChange={(open) => {
               if (!open) finish(null);
             }}
           >
-            <PickerBody kind={kind} onPick={finish} />
+            <PickerBody {...asked} onPick={finish} />
           </Dialog>,
           document.body,
         )

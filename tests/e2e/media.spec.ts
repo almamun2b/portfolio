@@ -88,7 +88,7 @@ test("a file is uploaded, used, protected and deleted", async ({
   await page.getByLabel(/^Slug/).fill(`e2e-media-${stamp}`);
   await page.getByLabel(/^Summary/).fill("Written by a test, then removed.");
   await page.getByRole("textbox", { name: "Post", exact: true }).fill("Text");
-  await page.getByRole("button", { name: "Choose cover image" }).click();
+  await page.getByRole("button", { name: /^Choose cover image/ }).click();
   const picker = page.getByRole("dialog", { name: "Choose an image" });
   await picker.getByRole("searchbox").fill(stamp);
   await expect(picker.getByRole("list", { name: "Library" })).toBeVisible();
@@ -102,9 +102,12 @@ test("a file is uploaded, used, protected and deleted", async ({
   );
   await expectAccessible(page);
   await picker.getByRole("button", { name: "Use this image" }).click();
-  await expect(page.getByLabel(/^Cover image description/)).toHaveValue(
+  await expect(page.getByLabel(/^Description \(alt text\)/)).toHaveValue(
     "A tiny test picture",
   );
+  await expect(
+    page.getByRole("button", { name: "View the cover image full size" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Create post" }).click();
   await expect(page).toHaveURL(/\/admin\/blogs\/(?!new)/, {
     timeout: 20_000,
@@ -132,7 +135,9 @@ test("a file is uploaded, used, protected and deleted", async ({
     .click();
   await expect(page).toHaveURL(/\/admin\/media$/, { timeout: 20_000 });
   await page.goto(`/admin/media?searchTerm=${stamp}`);
-  await expect(page.getByText("No files match")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "No files match" }),
+  ).toBeVisible();
 });
 
 test("files and uploads need an admin", async ({ request }) => {

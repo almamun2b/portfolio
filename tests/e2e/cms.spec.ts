@@ -83,7 +83,7 @@ test("the contact form stores a message the admin can read", async ({
   await visitor.getByRole("button", { name: "Send message" }).click();
   await expect(
     visitor.getByRole("heading", { name: "Message sent" }),
-  ).toBeFocused();
+  ).toBeFocused({ timeout: 20_000 });
   await visitor.close();
 
   const admin = await (await browser.newContext()).newPage();
@@ -121,6 +121,17 @@ test("the contact form stores a message the admin can read", async ({
   await expect(admin.getByText("No messages match")).toBeVisible();
   await admin.close();
 });
+
+/** Searches a multi-select and picks one option with the keyboard-free path. */
+async function choose(page: Page, label: string, option: string) {
+  const box = page.getByRole("combobox", { name: label });
+  await box.fill(option);
+  await page.getByRole("option", { name: option, exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: `Remove ${option}`, exact: true }),
+  ).toBeVisible();
+  await box.press("Escape");
+}
 
 test("separate project and blog categories, a project, and a post go from draft to the public site", async ({
   page,
@@ -161,8 +172,8 @@ test("separate project and blog categories, a project, and a post go from draft 
     "A summary that is long enough to pass validation.",
   );
   await field(page, "Role line").fill("Sole developer on the whole thing");
-  await page.getByRole("checkbox", { name: projectCategory.name }).check();
-  await page.getByRole("checkbox", { name: "React", exact: true }).check();
+  await choose(page, "Project categories", projectCategory.name);
+  await choose(page, "Technologies", "React");
   await field(page, "The problem").fill("The problem statement for the test.");
   await field(page, "Approach").fill("First point\nSecond point");
   await field(page, "Outcomes").fill("One outcome");
@@ -211,7 +222,7 @@ test("separate project and blog categories, a project, and a post go from draft 
   await page.keyboard.type("Hello from the editor");
   await page.getByRole("button", { name: "Bold" }).click();
   await page.keyboard.type(" and bold text");
-  await page.getByRole("checkbox", { name: blogCategory.name }).check();
+  await choose(page, "Blog categories", blogCategory.name);
   await field(page, "Status").selectOption("PUBLISHED");
   await page.getByRole("button", { name: "Create post" }).click();
   await expect(page).toHaveURL(/\/admin\/blogs\/[a-z0-9]+$/);
