@@ -1,9 +1,7 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
-import Link from "next/link";
-import type { Route } from "next";
 import { usePathname } from "next/navigation";
+import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { NAV_ITEMS } from "./nav-config";
 
 function labelFor(href: string, previous: string | undefined): string {
@@ -14,20 +12,16 @@ function labelFor(href: string, previous: string | undefined): string {
   if (previous === "messages") return "Message";
   if (previous === "projects" || previous === "blogs") return "Edit";
   if (href.endsWith("/account")) return "Account";
+  if (previous === "ui-kit") {
+    const slug = href.split("/").at(-1) ?? "";
+    return slug.charAt(0).toUpperCase() + slug.slice(1);
+  }
   return "Page";
 }
 
 /** Shown while the pathname isn't known yet; keeps the row's height. */
 export function BreadcrumbsFallback() {
-  return (
-    <nav aria-label="Breadcrumb" className="min-w-0">
-      <ol className="flex items-center gap-1.5 text-sm text-muted-foreground">
-        <li className="flex min-w-0 items-center">
-          <span className="truncate font-medium text-foreground">Admin</span>
-        </li>
-      </ol>
-    </nav>
-  );
+  return <Breadcrumb items={[{ label: "Admin", href: "/admin" }]} />;
 }
 
 /** Trail derived from the URL and the nav registry. Phones show only the current page. */
@@ -47,42 +41,5 @@ export function Breadcrumbs() {
       ? [trail[0], ...crumbs].filter((c) => c !== undefined)
       : trail;
 
-  return (
-    <nav aria-label="Breadcrumb" className="min-w-0">
-      <ol className="flex items-center gap-1.5 text-sm text-muted-foreground">
-        {shown.map((crumb, index) => {
-          const last = index === shown.length - 1;
-          return (
-            <li
-              key={crumb.href}
-              className={
-                last
-                  ? "flex min-w-0 items-center"
-                  : "hidden items-center gap-1.5 sm:flex"
-              }
-            >
-              {last ? (
-                <span
-                  aria-current="page"
-                  className="truncate font-medium text-foreground"
-                >
-                  {crumb.label}
-                </span>
-              ) : (
-                <>
-                  <Link
-                    href={crumb.href as Route}
-                    className="rounded-md hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-                  >
-                    {crumb.label}
-                  </Link>
-                  <ChevronRight aria-hidden="true" className="size-3.5" />
-                </>
-              )}
-            </li>
-          );
-        })}
-      </ol>
-    </nav>
-  );
+  return <Breadcrumb items={shown} />;
 }

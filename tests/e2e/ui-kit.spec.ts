@@ -1,0 +1,199 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { env } from "../../src/env-node";
+
+// The UI kit shows every component, so it is where they are tested: each page
+// is checked with axe, and the custom controls are worked by keyboard.
+const EMAIL = env.E2E_ADMIN_EMAIL;
+const PASSWORD = env.E2E_ADMIN_PASSWORD;
+
+// In order on one worker; a failure signs in again and carries on.
+test.describe.configure({ mode: "default", timeout: 90_000 });
+test.skip(!EMAIL || !PASSWORD, "needs a seeded admin");
+
+const SECTIONS = [
+  "",
+  "/buttons",
+  "/loading",
+  "/forms",
+  "/uploads",
+  "/dates",
+  "/overlays",
+  "/data",
+  "/content",
+  "/editor",
+];
+
+let page: Page;
+const problems: string[] = [];
+
+test.beforeAll(async ({ browser }, info) => {
+  // One page for the whole file: signing in is rate limited.
+  const context = await browser.newContext({
+    baseURL: info.project.use.baseURL,
+    viewport: info.project.use.viewport,
+  });
+  page = await context.newPage();
+  page.on("pageerror", (error) => problems.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") problems.push(message.text());
+  });
+  await page.goto("/admin/sign-in");
+  const field = (label: RegExp) =>
+    page.getByLabel(label).filter({ visible: true });
+  await field(/^Email/).fill(EMAIL ?? "");
+  await field(/^Password/).fill(PASSWORD ?? "");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+});
+test.afterAll(() => page.context().close());
+
+const open = async (section: string) => {
+  await page.goto(`/admin/ui-kit${section}`);
+  await expect(
+    page.getByRole("heading", { level: 1 }).filter({ visible: true }),
+  ).toBeVisible();
+};
+const button = (name: string | RegExp) =>
+  page.getByRole("button", { name }).filter({ visible: true });
+
+for (const section of SECTIONS) {
+  test(`kit page ${section || "/"} is accessible and fits`, async () => {
+    problems.length = 0;
+    await open(section);
+    if (section === "/editor")
+      await expect(
+        page.getByRole("textbox", { name: "Example article" }),
+      ).toBeVisible();
+    const axe = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(
+      axe.violations.map(
+        (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`,
+      ),
+    ).toEqual([]);
+    const overflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    );
+    expect(overflow, "no sideways scrolling").toBeLessThanOrEqual(0);
+    expect(problems).toEqual([]);
+  });
+}
+
+test("table rows can be selected one by one, as a range, and all at once", async () => {
+  await open("/data");
+  const all = page.getByRole("checkbox", { name: /Select all rows/ });
+  const row = (n: string) =>
+    page.getByRole("checkbox", { name: `Select Example item ${n}` });
+  await row("02").check();
+  await expect(all).toBeChecked({ indeterminate: true });
+  await row("05").click({ modifiers: ["Shift"] });
+  await expect(page.getByText("4 rows selected")).toBeVisible();
+  await all.click();
+  await expect(page.getByText("10 rows selected")).toBeVisible();
+  await expect(all).toBeChecked();
+  await all.click();
+  await expect(
+    page.getByRole("toolbar", { name: /selected rows/ }),
+  ).toHaveCount(0);
+});
+
+test("a list can be sorted by keyboard, and a move can be cancelled", async () => {
+  await open("/content");
+  const list = page.getByRole("list", { name: "Project steps" });
+  const first = () => list.getByRole("listitem").first();
+  await page
+    .getByRole("button", { name: "Reorder Discover", exact: true })
+    .focus();
+  await page.keyboard.press("Space");
+  await page.keyboard.press("ArrowDown");
+  await expect(first()).toContainText("Design");
+  await page.keyboard.press("Escape");
+  await expect(first()).toContainText("Discover");
+  await page.keyboard.press("Space");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Space");
+  await expect(first()).toContainText("Design");
+});
+
+test("a list can be sorted by dragging", async () => {
+  await open("/content");
+  const list = page.getByRole("list", { name: "Project steps" });
+  const handle = page.getByRole("button", {
+    name: "Reorder Discover",
+    exact: true,
+  });
+  await handle.scrollIntoViewIfNeeded();
+  const from = await handle.boundingBox();
+  const to = await page
+    .getByRole("button", { name: "Reorder Build" })
+    .boundingBox();
+  if (!from || !to) throw new Error("The handles are not on screen");
+  await page.mouse.move(from.x + 10, from.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(to.x + 10, to.y + to.height, { steps: 5 });
+  await page.mouse.up();
+  await expect(list.getByRole("listitem").nth(2)).toContainText("Discover");
+});
+
+test("menus work by keyboard and Escape closes one layer at a time", async () => {
+  await open("/overlays");
+  await button("Size md").click();
+  const dialog = page.getByRole("dialog", { name: "Edit details" });
+  await expect(dialog).toBeVisible();
+  const status = dialog.getByRole("combobox", { name: /Status/ });
+  await status.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(status).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Escape");
+  await expect(status).toHaveAttribute("aria-expanded", "false");
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(status).toContainText("Published");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(button("Size md")).toBeFocused();
+});
+
+test("a date is picked by keyboard and a limit is respected", async () => {
+  await open("/dates");
+  const trigger = button(/^Any day/);
+  await trigger.click();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  await expect(button(/^Any day: \d+ \w+ \d{4}/)).toBeFocused();
+
+  await button(/^Up to today/).click();
+  await expect(
+    page.getByRole("dialog", { name: "Up to today" }).getByRole("grid"),
+  ).toBeVisible();
+  await button(/^Today$/).click();
+  await expect(button(/^Up to today: \d/)).toBeVisible();
+});
+
+test("a pretend upload shows progress, fails, and can be retried", async () => {
+  await open("/uploads");
+  const file = {
+    name: "notes.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("hi"),
+  };
+  const inputs = page.locator('label input[type="file"]');
+  await inputs.nth(0).setInputFiles([file, file]);
+  await expect(page.getByText("Uploaded", { exact: true })).toHaveCount(2, {
+    timeout: 10_000,
+  });
+  await inputs.nth(1).setInputFiles(file);
+  await expect(page.getByText(/connection dropped/)).toBeVisible({
+    timeout: 10_000,
+  });
+  await button("Try notes.txt again").click();
+  await expect(page.getByRole("progressbar")).toBeVisible();
+  await inputs.nth(2).setInputFiles(file);
+  await expect(page.getByText(/file type isn't allowed/)).toBeVisible();
+});

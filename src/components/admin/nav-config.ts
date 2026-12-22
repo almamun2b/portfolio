@@ -1,5 +1,6 @@
 import {
   BriefcaseBusiness,
+  Component,
   FolderKanban,
   FolderTree,
   Inbox,
@@ -117,6 +118,13 @@ export const NAV_GROUPS: NavGroup[] = [
         label: "Settings",
         description: "Site-wide configuration.",
         icon: Settings,
+        status: "ready",
+      },
+      {
+        href: "/admin/ui-kit",
+        label: "UI kit",
+        description: "Every component, with its variants and states.",
+        icon: Component,
         status: "ready",
       },
     ],
