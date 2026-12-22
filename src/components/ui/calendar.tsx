@@ -21,12 +21,26 @@ import type { ControlSize } from "./_internal/sizes";
 import { buttonVariants } from "./button-variants";
 import { SelectMenu } from "./select-menu";
 
-/** One day cell's width and height; every other measure follows from it. */
-const CELL: Record<ControlSize, string> = {
-  xs: "[--cell:1.75rem] text-xs",
-  sm: "[--cell:2rem] text-[0.8rem]",
-  md: "[--cell:2.25rem] text-sm",
-  lg: "[--cell:2.75rem] text-base",
+const TEXT: Record<ControlSize, string> = {
+  xs: "text-xs",
+  sm: "text-[0.8rem]",
+  md: "text-sm",
+  lg: "text-base",
+};
+
+const DAY: Record<ControlSize, string> = {
+  xs: "h-7",
+  sm: "h-8",
+  md: "h-9",
+  lg: "h-11",
+};
+
+/** Seven square days, but never narrower than the month and year menus need. */
+const MONTH: Record<ControlSize, string> = {
+  xs: "w-62",
+  sm: "w-62",
+  md: "w-63",
+  lg: "w-77",
 };
 
 const PICKED =
@@ -166,10 +180,10 @@ export function Calendar({
       <DayPicker
         showOutsideDays={showOutsideDays}
         captionLayout="label"
-        className={cn("mx-auto w-fit p-3", CELL[size], className)}
+        className={cn("mx-auto w-fit p-3", TEXT[size], className)}
         classNames={{
           months: "relative flex flex-col gap-5 sm:flex-row",
-          month: "flex w-[max(15.5rem,calc(var(--cell)*7))] flex-col gap-2",
+          month: cn("flex flex-col gap-2", MONTH[size]),
           nav: "contents",
           button_previous: cn(nav, "left-0"),
           button_next: cn(nav, "right-0"),
@@ -180,7 +194,7 @@ export function Calendar({
           week: "mt-1 flex",
           week_number:
             "grid w-8 place-items-center text-xs text-muted-foreground",
-          day: "relative h-(--cell) flex-1 p-0 text-center",
+          day: cn("relative flex-1 p-0 text-center", DAY[size]),
           day_button:
             "inline-flex size-full items-center justify-center rounded-xl transition-colors duration-150 hover:bg-primary/15 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
           today:

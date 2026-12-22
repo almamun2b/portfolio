@@ -56,7 +56,7 @@ export function CheckboxGroupField({
               defaultChecked={selected.has(option.value)}
               aria-invalid={error ? true : undefined}
               data-first={index === 0 ? "" : undefined}
-              className="size-4 shrink-0 cursor-pointer accent-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="size-4 shrink-0 cursor-pointer accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             />
             {option.label}
           </label>

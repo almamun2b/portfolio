@@ -32,7 +32,7 @@ export function Skeleton({ className, ...props }: ComponentProps<"div">) {
     <div
       aria-hidden="true"
       className={cn(
-        "rounded-xl bg-[linear-gradient(90deg,var(--muted)_0%,var(--border-strong)_50%,var(--muted)_100%)] bg-size-[200%_100%] motion-safe:animate-shimmer",
+        "rounded-xl bg-linear-to-r/srgb from-muted via-border-strong to-muted bg-size-[200%_100%] motion-safe:animate-shimmer",
         className,
       )}
       {...props}

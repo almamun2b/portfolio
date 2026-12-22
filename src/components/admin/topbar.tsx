@@ -8,7 +8,7 @@ import { Breadcrumbs, BreadcrumbsFallback } from "./breadcrumbs";
 
 export function Topbar({ onOpenMenu }: { onOpenMenu: () => void }) {
   return (
-    <header className="bg-header sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border px-4 backdrop-blur-xl sm:px-6">
+    <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border px-4 backdrop-blur-xl sm:px-6">
       <IconButton
         label="Open navigation"
         variant="outline"

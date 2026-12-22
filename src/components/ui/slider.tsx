@@ -168,7 +168,7 @@ export function Slider({
           onKeyDown={onKeyDown(index)}
           className={cn(
             "absolute -translate-x-1/2 rounded-full border-2 border-primary bg-foreground shadow-card transition-shadow light:bg-card-solid",
-            "hover:shadow-[0_0_0_6px_color-mix(in_srgb,var(--primary)_18%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+            "hover:shadow-none hover:ring-6 hover:ring-primary/18 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
             look.thumb,
           )}
           style={{ left: `${String(percent(v))}%` }}

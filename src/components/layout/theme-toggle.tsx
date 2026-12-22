@@ -70,7 +70,7 @@ export function ThemeToggle({ className }: { className?: string }) {
         // Hover and keyboard focus preview the switch: the track lights up
         // and the theme it would switch to fades in on the empty side.
         "transition-[border-color,box-shadow] duration-300",
-        "hover:border-primary hover:shadow-[0_0_0_4px_color-mix(in_srgb,var(--primary)_18%,transparent)]",
+        "hover:border-primary hover:ring-4 hover:ring-primary/18",
         "focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ring",
         className,
       )}
@@ -89,7 +89,7 @@ export function ThemeToggle({ className }: { className?: string }) {
           "relative grid size-6 place-items-center rounded-full bg-toggle-thumb text-toggle-thumb-foreground shadow-md",
           "translate-x-0 light:translate-x-[1.55rem]",
           "transition-[scale,box-shadow] duration-300 ease-spring",
-          "group-hover:scale-110 group-hover:shadow-[0_0_14px_var(--glow-primary)] group-focus-visible:scale-110 group-active:scale-90",
+          "group-hover:scale-110 group-hover:shadow-[0_0_14px] group-hover:shadow-glow-primary group-focus-visible:scale-110 group-active:scale-90",
         )}
       >
         <Moon className="size-3.5 transition-[rotate] duration-500 ease-spring group-hover:-rotate-[20deg] light:hidden" />

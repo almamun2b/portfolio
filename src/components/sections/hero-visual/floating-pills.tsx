@@ -46,7 +46,7 @@ export function FloatingPills({ pills }: { pills: Pill[] }) {
           >
             <span
               className={cn(
-                "inline-flex items-center gap-2 rounded-full border bg-[color-mix(in_srgb,var(--card-solid)_78%,transparent)] px-3 py-1.5 font-display text-[0.72rem] font-semibold whitespace-nowrap text-foreground shadow-card backdrop-blur-md sm:px-4 sm:py-2 sm:text-[0.8rem]",
+                "inline-flex items-center gap-2 rounded-full border bg-card-solid/78 px-3 py-1.5 font-display text-[0.72rem] font-semibold whitespace-nowrap text-foreground shadow-card backdrop-blur-md sm:px-4 sm:py-2 sm:text-[0.8rem]",
                 TONES[pill.tone],
               )}
             >

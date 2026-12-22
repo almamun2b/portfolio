@@ -118,7 +118,7 @@ export function CheckboxField({
           {...aria}
           name={name}
           defaultChecked={defaultChecked}
-          className="size-5 shrink-0 cursor-pointer rounded-md border-input accent-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="size-5 shrink-0 cursor-pointer rounded-md border-input accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         />
         {label}
       </label>

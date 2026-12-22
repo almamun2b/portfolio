@@ -27,7 +27,7 @@ function Box({
     <input
       type={type}
       className={cn(
-        "shrink-0 cursor-pointer accent-[var(--primary)]",
+        "shrink-0 cursor-pointer accent-primary",
         BOX_SIZE[size],
         focus,
         disabled,
@@ -65,7 +65,7 @@ export function NativeRange({ className, size: _size, ...props }: Native) {
     <input
       type="range"
       className={cn(
-        "h-6 w-full cursor-pointer accent-[var(--primary)]",
+        "h-6 w-full cursor-pointer accent-primary",
         focus,
         disabled,
         className,

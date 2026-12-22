@@ -31,7 +31,7 @@ export function ProfileFile({
   ];
 
   return (
-    <figure className="overflow-hidden rounded-3xl border border-border-strong bg-[color-mix(in_srgb,var(--card-solid)_88%,transparent)] shadow-card backdrop-blur-xl">
+    <figure className="overflow-hidden rounded-3xl border border-border-strong bg-card-solid/88 shadow-card backdrop-blur-xl">
       <div className="flex items-center gap-2 border-b border-border px-4 py-3">
         <span aria-hidden="true" className="flex gap-1.5">
           <span className="size-3 rounded-full bg-traffic-red/80" />

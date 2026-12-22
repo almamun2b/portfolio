@@ -3,13 +3,7 @@
 import { cva } from "class-variance-authority";
 import { cn } from "cn";
 import { X } from "lucide-react";
-import {
-  useEffect,
-  useId,
-  useRef,
-  type CSSProperties,
-  type ReactNode,
-} from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 
 // Built on the native modal <dialog>: the browser handles the focus trap,
 // Esc, inertness of the page behind, and returning focus to the opener.
@@ -28,17 +22,25 @@ const dialogVariants = cva(
     variants: {
       side: {
         center:
-          "max-h-[calc(100dvh-2rem)] w-[min(100%-2rem,var(--dialog-width))] scale-95 open:scale-100 starting:open:scale-95",
+          "max-h-[calc(100dvh-2rem)] scale-95 open:scale-100 starting:open:scale-95",
         right:
-          "mr-0 h-dvh max-h-none w-[min(100%,var(--dialog-width))] translate-x-full open:translate-x-0 starting:open:translate-x-full",
-        left: "ml-0 h-dvh max-h-none w-[min(100%,var(--dialog-width))] -translate-x-full open:translate-x-0 starting:open:-translate-x-full",
+          "mr-0 h-dvh max-h-none translate-x-full open:translate-x-0 starting:open:translate-x-full",
+        left: "ml-0 h-dvh max-h-none -translate-x-full open:translate-x-0 starting:open:-translate-x-full",
       },
     },
     defaultVariants: { side: "center" },
   },
 );
 
-const WIDTHS = { sm: "26rem", md: "34rem", lg: "48rem", xl: "80rem" } as const;
+const WIDTHS = {
+  sm: "w-[min(100%-2rem,26rem)]",
+  md: "w-[min(100%-2rem,34rem)]",
+  lg: "w-[min(100%-2rem,48rem)]",
+  xl: "w-[min(100%-2rem,80rem)]",
+} as const;
+
+/** Side panels are narrower than a centered dialog unless a size is asked for. */
+const PANEL_WIDTH = "w-[min(100%-2rem,24rem)]";
 
 export interface DialogProps {
   open: boolean;
@@ -98,17 +100,11 @@ export function Dialog({
           ref.current?.close();
         pressedBackdrop.current = false;
       }}
-      className={cn(dialogVariants({ side }), className)}
-      style={
-        {
-          // Side panels keep their 24rem default unless a size is asked for.
-          "--dialog-width": size
-            ? WIDTHS[size]
-            : side === "center"
-              ? WIDTHS.md
-              : "24rem",
-        } as CSSProperties
-      }
+      className={cn(
+        dialogVariants({ side }),
+        side === "center" || size ? WIDTHS[size ?? "md"] : PANEL_WIDTH,
+        className,
+      )}
     >
       <div
         className={cn(

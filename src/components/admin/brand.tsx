@@ -13,7 +13,7 @@ export function AdminBrand({ className }: { className?: string }) {
     >
       <span
         aria-hidden="true"
-        className="grid size-10 shrink-0 place-items-center rounded-[0.85rem] bg-gradient-button font-display text-lg font-bold text-white shadow-[0_6px_20px_var(--glow-primary)] transition-transform duration-500 ease-spring group-hover:scale-105 group-hover:-rotate-6"
+        className="grid size-10 shrink-0 place-items-center rounded-[0.85rem] bg-gradient-button font-display text-lg font-bold text-white shadow-[0_6px_20px] shadow-glow-primary transition-transform duration-500 ease-spring group-hover:scale-105 group-hover:-rotate-6"
       >
         M
       </span>

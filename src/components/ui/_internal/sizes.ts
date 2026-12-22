@@ -9,8 +9,8 @@ export const controlBase = [
   "placeholder:text-muted-foreground/80",
   "transition-[border-color,box-shadow] duration-200",
   "hover:border-primary/70",
-  "focus-visible:border-primary focus-visible:shadow-[0_0_0_4px_color-mix(in_srgb,var(--primary)_22%,transparent)] focus-visible:outline-none",
-  "aria-invalid:border-error aria-invalid:focus-visible:shadow-[0_0_0_4px_color-mix(in_srgb,var(--error)_22%,transparent)]",
+  "focus-visible:border-primary focus-visible:shadow-focus focus-visible:outline-none",
+  "aria-invalid:border-error aria-invalid:focus-visible:shadow-focus-error",
   "disabled:cursor-not-allowed disabled:opacity-50",
   "[&[readonly]]:bg-muted",
 ].join(" ");
@@ -31,8 +31,8 @@ export const controlVariants = cva(controlBase, {
 export const controlGroup = [
   "flex w-full items-center border border-input bg-card text-foreground backdrop-blur-md",
   "transition-[border-color,box-shadow] duration-200 hover:border-primary/70",
-  "has-[input:focus-visible]:border-primary has-[input:focus-visible]:shadow-[0_0_0_4px_color-mix(in_srgb,var(--primary)_22%,transparent)]",
-  "data-invalid:border-error data-invalid:has-[input:focus-visible]:shadow-[0_0_0_4px_color-mix(in_srgb,var(--error)_22%,transparent)]",
+  "has-[input:focus-visible]:border-primary has-[input:focus-visible]:shadow-focus",
+  "data-invalid:border-error data-invalid:has-[input:focus-visible]:shadow-focus-error",
   "data-disabled:cursor-not-allowed data-disabled:opacity-50",
 ].join(" ");
 

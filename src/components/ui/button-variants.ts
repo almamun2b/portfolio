@@ -26,7 +26,7 @@ export const buttonVariants = cva(
         soft: "bg-muted text-primary-strong hover:bg-primary/15",
         danger: [
           "bg-error text-background",
-          "hover:-translate-y-0.5 hover:bg-[color-mix(in_srgb,var(--error)_88%,var(--foreground))] active:translate-y-0",
+          "hover:-translate-y-0.5 hover:bg-error-hover active:translate-y-0",
         ],
         link: "h-auto rounded-sm px-0 text-primary-strong underline-offset-4 hover:underline",
       },

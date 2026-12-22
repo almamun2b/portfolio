@@ -24,7 +24,7 @@ Projects, project/blog categories, blog posts, profile, and social links live in
 
 ### Colour palettes
 
-Every colour system lives in `src/styles/color-systems/*.json` (full dark + light token sets). The active one is copied into the token blocks of `src/app/globals.css` and imported by `src/lib/brand-colors.ts` (for OG images, the manifest, `themeColor`, and the constellation, which can't read CSS variables). Never hardcode a brand colour anywhere else; tint with `color-mix(in srgb, var(--primary) N%, transparent)`. `tests/unit/palettes.test.ts` contrast-checks every palette and fails if `globals.css` and `brand-colors.ts` disagree. Steps to switch: [src/styles/color-systems/README.md](src/styles/color-systems/README.md).
+Every colour system lives in `src/styles/color-systems/*.json` (full dark + light token sets). The active one is copied into the token blocks of `src/app/globals.css` and imported by `src/lib/brand-colors.ts` (for OG images, the manifest, `themeColor`, and the constellation, which can't read CSS variables). Never hardcode a brand colour anywhere else. In class names use Tailwind utilities (`bg-primary/20`, `shadow-focus`), never `var(--…)`; `var()` and `color-mix()` belong in CSS files, and a value without a utility gets a named token in `globals.css`. `tests/unit/palettes.test.ts` contrast-checks every palette and fails if `globals.css` and `brand-colors.ts` disagree. Steps to switch: [src/styles/color-systems/README.md](src/styles/color-systems/README.md).
 
 ## This is not the Next.js or Prisma you remember
 

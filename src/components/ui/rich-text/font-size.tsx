@@ -92,7 +92,7 @@ export function FontSizeControl({
       aria-label="Font size"
       className={cn(
         "flex h-8 w-[68px] shrink-0 items-center rounded-lg border border-input bg-card transition-[border-color,box-shadow] duration-150",
-        "focus-within:border-primary focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--primary)_22%,transparent)] hover:border-primary/70",
+        "focus-within:border-primary focus-within:ring-3 focus-within:ring-primary/22 hover:border-primary/70",
       )}
     >
       <input

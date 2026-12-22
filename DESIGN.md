@@ -228,7 +228,7 @@ All four are two-stop, 135°.
 
 **The Strong-For-Text Rule.** A hue used as text uses its `-strong` token (`text-primary-strong`, `text-secondary-strong`, `text-accent-strong`). The base tokens are for fills, glows, and borders.
 
-**The No Raw Colour Rule.** Components, CSS rules, OG images, and the manifest never hardcode a brand colour. CSS reads the tokens (`color-mix(in srgb, var(--primary) 14%, transparent)` for tints); code that can't read CSS variables (`next/og`, the manifest, `themeColor`, the constellation fallbacks) imports `brand` from `src/lib/brand-colors.ts`.
+**The No Raw Colour Rule.** Components, CSS rules, OG images, and the manifest never hardcode a brand colour. In class names use Tailwind utilities (`bg-primary/20`, `shadow-focus`), never `var(--…)`; only CSS files read the tokens with `var()` (`color-mix(in srgb, var(--primary) 14%, transparent)` for tints). When no utility fits, add a named token to `globals.css` (see [Named utilities](#named-utilities)). Code that can't read CSS variables (`next/og`, the manifest, `themeColor`, the constellation fallbacks) imports `brand` from `src/lib/brand-colors.ts`.
 
 **The Brand Exception Rule.** WhatsApp green (`whatsapp-green`) appears on the floating WhatsApp button and nowhere else. Third-party brand colours stay inside their own marks.
 
@@ -283,7 +283,22 @@ Depth comes from light, not from paper: tonal glass over a glowing ground, prima
 - **Lift** (`--shadow-lift`: night `0 20px 48px rgb(139 92 246 / .2)`; day `0 18px 44px rgb(109 40 217 / .18)`): hover state of cards, primary buttons, and the chatbot launcher.
 - **Button** (`--shadow-button`: night `0 6px 24px rgb(139 92 246 / .35)`; day `0 6px 22px rgb(109 40 217 / .3)`): resting glow under filled buttons and the chatbot launcher.
 - **Header scrolled** (`0 6px 40px` of `--primary` at 14%, via `color-mix`): applied by a scroll-driven animation after 80px.
-- **Focus halo on inputs**: `0 0 0 4px` of `--primary` at 22%.
+- **Focus halo on inputs** (`shadow-focus`): `0 0 0 4px` of `--primary` at 22%; an invalid field uses `shadow-focus-error`, the same halo in `--error`.
+
+### Named utilities
+
+Defined in `globals.css` so class names never need `var()`. Plain rings and halos of another size use Tailwind's own `ring-*` and `inset-ring-*` (`ring-6 ring-primary/14`).
+
+| Utility                                      | Value                                                                     | Used for                                                  |
+| -------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `shadow-focus`                               | `0 0 0 4px` of `--primary` at 22%                                         | Focused field                                             |
+| `shadow-focus-error`                         | `0 0 0 4px` of `--error` at 22%                                           | Focused invalid field                                     |
+| `shadow-glow-primary` (color `glow-primary`) | `--glow-primary`                                                          | Colour of a glow: `shadow-[0_0_14px] shadow-glow-primary` |
+| `bg-error-hover` (color `error-hover`)       | `--error` at 88% mixed with `--foreground`                                | Hovered danger button                                     |
+| `bg-header` (color `header`)                 | `--header`                                                                | Sticky header before scrolling                            |
+| `bg-cover-glow`                              | radial `--primary` 22% top left and `--secondary` 16% bottom right        | Designed project covers                                   |
+| `bg-portrait-disc`                           | radial at 50% 35%, `--primary` at 35% on `--card-solid` to `--card-solid` | Disc behind the hero portrait                             |
+| `opacity-scene`                              | `--scene-opacity`                                                         | Constellation canvas                                      |
 
 ### Named Rules
 

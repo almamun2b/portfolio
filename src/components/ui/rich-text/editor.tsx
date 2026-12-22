@@ -65,7 +65,7 @@ function Surface({
   return (
     <div
       className={cn(
-        "rte rounded-2xl border border-input bg-card transition-[border-color,box-shadow] focus-within:border-primary focus-within:shadow-[0_0_0_4px_color-mix(in_srgb,var(--primary)_22%,transparent)]",
+        "rte rounded-2xl border border-input bg-card transition-[border-color,box-shadow] focus-within:border-primary focus-within:shadow-focus",
         invalid && "border-error",
       )}
     >

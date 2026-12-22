@@ -3,10 +3,17 @@ import type { ComponentProps, ReactNode } from "react";
 import type { ControlSize } from "./_internal/sizes";
 
 const TRACK: Record<ControlSize, string> = {
-  xs: "h-4 w-7 [--thumb:0.75rem]",
-  sm: "h-5 w-9 [--thumb:1rem]",
-  md: "h-6 w-11 [--thumb:1.25rem]",
-  lg: "h-7 w-13 [--thumb:1.5rem]",
+  xs: "h-4 w-7",
+  sm: "h-5 w-9",
+  md: "h-6 w-11",
+  lg: "h-7 w-13",
+};
+
+const THUMB: Record<ControlSize, string> = {
+  xs: "size-3",
+  sm: "size-4",
+  md: "size-5",
+  lg: "size-6",
 };
 
 /**
@@ -40,7 +47,10 @@ export function Switch({
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute left-0.5 size-(--thumb) rounded-full bg-muted-foreground transition-[translate,background-color] duration-300 ease-spring peer-checked:translate-x-full peer-checked:bg-primary-foreground"
+        className={cn(
+          "pointer-events-none absolute left-0.5 rounded-full bg-muted-foreground transition-[translate,background-color] duration-300 ease-spring peer-checked:translate-x-full peer-checked:bg-primary-foreground",
+          THUMB[size],
+        )}
       />
     </span>
   );

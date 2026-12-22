@@ -156,7 +156,7 @@ export function TableSkeleton({
             <div
               key={c}
               className={cn(
-                "h-4 flex-1 rounded-full bg-[linear-gradient(90deg,var(--muted)_0%,var(--border-strong)_50%,var(--muted)_100%)] bg-size-[200%_100%] motion-safe:animate-shimmer",
+                "h-4 flex-1 rounded-full bg-linear-to-r/srgb from-muted via-border-strong to-muted bg-size-[200%_100%] motion-safe:animate-shimmer",
                 c === 0 && "max-w-56 flex-[2]",
               )}
             />

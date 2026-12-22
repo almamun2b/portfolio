@@ -27,7 +27,7 @@ export async function SiteHeader() {
   return (
     <header
       data-site-header
-      className="sticky top-0 z-50 border-b border-border bg-(--header) backdrop-blur-[28px] backdrop-saturate-150"
+      className="sticky top-0 z-50 border-b border-border bg-header backdrop-blur-[28px] backdrop-saturate-150"
     >
       <Container className="flex h-[70px] items-center justify-between gap-4">
         <Logo />

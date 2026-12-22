@@ -82,7 +82,7 @@ export function Course({ lines }: { lines: string[] }) {
       <div
         className={cn(
           panel,
-          "flex flex-col justify-end gap-2 bg-[linear-gradient(160deg,color-mix(in_srgb,var(--primary)_40%,transparent),transparent)] p-4",
+          "flex flex-col justify-end gap-2 bg-linear-160 from-primary/40 to-transparent p-4",
         )}
       >
         <span className="font-display text-sm font-bold text-foreground">

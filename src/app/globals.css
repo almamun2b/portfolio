@@ -223,10 +223,18 @@
   --color-surface-light: var(--surface-light);
   --color-device: var(--device);
   --color-backdrop: var(--backdrop);
+  --color-header: var(--header);
+  --color-glow-primary: var(--glow-primary);
+  --color-error-hover: color-mix(in srgb, var(--error) 88%, var(--foreground));
 
   --shadow-card: var(--shadow-card);
   --shadow-lift: var(--shadow-lift);
   --shadow-button: var(--shadow-button);
+  --shadow-focus: 0 0 0 4px color-mix(in srgb, var(--primary) 22%, transparent);
+  --shadow-focus-error: 0 0 0 4px
+    color-mix(in srgb, var(--error) 22%, transparent);
+
+  --opacity-scene: var(--scene-opacity);
 }
 
 @theme {
@@ -332,6 +340,30 @@
 
 @utility bg-gradient-tile {
   background-image: var(--gradient-tile);
+}
+
+/* Two soft lights behind a designed project cover. */
+@utility bg-cover-glow {
+  background-image:
+    radial-gradient(
+      120% 90% at 10% 0%,
+      color-mix(in srgb, var(--primary) 22%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      90% 80% at 100% 100%,
+      color-mix(in srgb, var(--secondary) 16%, transparent),
+      transparent 60%
+    );
+}
+
+/* Lit from above, behind the hero portrait. */
+@utility bg-portrait-disc {
+  background-image: radial-gradient(
+    circle at 50% 35%,
+    color-mix(in srgb, var(--primary) 35%, var(--card-solid)),
+    var(--card-solid) 70%
+  );
 }
 
 @utility bg-toggle-track {
