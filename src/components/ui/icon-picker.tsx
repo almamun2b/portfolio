@@ -59,7 +59,7 @@ function Results({
   const [shown, setShown] = useState(STEP);
   return (
     <div
-      className="max-h-60 overflow-y-auto p-0.5"
+      className="-mx-2.5 max-h-64 overflow-y-auto px-2.5 py-0.5"
       onScroll={(event) => {
         const { scrollTop, clientHeight, scrollHeight } = event.currentTarget;
         if (scrollHeight - scrollTop - clientHeight < 200)
@@ -69,7 +69,7 @@ function Results({
       <VisualGrid
         label={label}
         compact
-        columns={4}
+        columns={3}
         options={icons.slice(0, shown).map(({ name, label: text, Icon }) => ({
           value: name,
           label: text,

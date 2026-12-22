@@ -403,8 +403,16 @@
     @apply font-sans;
     scroll-padding-top: 6rem;
     -webkit-tap-highlight-color: transparent;
-    scrollbar-color: var(--primary) transparent;
-    scrollbar-width: thin;
+  }
+
+  /* Every scrollbar on the site is thin. `scrollbar-width` isn't inherited, and
+     in Chrome and Safari setting `scrollbar-color` would switch off the
+     ::-webkit-scrollbar rules below, so only other browsers get these two. */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-color: var(--primary) transparent;
+      scrollbar-width: thin;
+    }
   }
 
   /* A modal <dialog> locks page scroll without JS bookkeeping. */
@@ -465,6 +473,11 @@
   }
   ::-webkit-scrollbar-track {
     background: transparent;
+  }
+  /* In a menu the bar runs along the edge; keep it out of the round corners. */
+  [popover]::-webkit-scrollbar-track,
+  [popover] ::-webkit-scrollbar-track {
+    margin-block: 0.5rem;
   }
   ::-webkit-scrollbar-thumb {
     background: var(--gradient-brand);

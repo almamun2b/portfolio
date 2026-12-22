@@ -60,7 +60,7 @@ export function VisualGrid({
           className={cn(
             "relative flex min-w-0 cursor-pointer flex-col items-center border border-border-strong bg-card text-center transition-colors hover:border-primary/70 has-checked:border-primary has-checked:bg-primary/10 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
             compact
-              ? "gap-0.5 rounded-xl px-1 py-1.5 text-[0.6875rem]"
+              ? "gap-0.5 rounded-xl px-1 py-1.5 text-xs"
               : "gap-1.5 rounded-2xl p-2.5 text-xs",
           )}
         >
@@ -87,7 +87,15 @@ export function VisualGrid({
           >
             {option.preview}
           </span>
-          <span className="w-full truncate">{option.label}</span>
+          <span
+            className={cn(
+              "w-full",
+              // Small tiles wrap a long name instead of cutting it off.
+              compact ? "line-clamp-2 leading-tight text-balance" : "truncate",
+            )}
+          >
+            {option.label}
+          </span>
           <Check
             aria-hidden="true"
             className="absolute top-1.5 right-1.5 hidden size-3.5 text-primary-strong peer-checked:block"

@@ -58,8 +58,8 @@ function Panel({
             setOpen(false);
           }}
           compact
-          columns={4}
-          className="max-h-60 overflow-y-auto p-0.5"
+          columns={3}
+          className="-mx-2.5 max-h-64 overflow-y-auto px-2.5 py-0.5"
         />
       ) : (
         <p className="py-6 text-center text-sm text-muted-foreground">
