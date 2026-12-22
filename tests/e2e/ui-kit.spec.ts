@@ -331,6 +331,46 @@ test("a font from the list goes on the selected words only", async () => {
   ).toHaveCount(1);
 });
 
+test("a one-time code is typed, pasted and corrected by box", async () => {
+  await open("/forms");
+  const four = page.getByRole("textbox", { name: "Four digits" });
+  const boxes = (field: typeof four) =>
+    field.locator("xpath=..").locator("[data-box]");
+  await expect(boxes(four)).toHaveCount(4);
+  await four.focus();
+  await page.keyboard.type("1a23");
+  await expect(boxes(four)).toHaveText(["1", "2", "3", ""]);
+  await page.keyboard.type("4");
+  await expect(page.getByText("Complete: 1234")).toBeVisible();
+
+  // The arrows choose a box; typing replaces it and Backspace goes back.
+  await page.keyboard.press("Home");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.type("9");
+  await expect(four).toHaveValue("1934");
+  await page.keyboard.press("End");
+  await page.keyboard.press("Backspace");
+  await page.keyboard.press("Backspace");
+  await expect(four).toHaveValue("19");
+
+  const six = page.getByRole("textbox", { name: "Six digits, in two groups" });
+  const paste = (text: string) =>
+    six.evaluate((node, data) => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData("text", data);
+      node.dispatchEvent(
+        new ClipboardEvent("paste", { clipboardData, bubbles: true }),
+      );
+    }, text);
+  await boxes(six).first().scrollIntoViewIfNeeded();
+  const first = await boxes(six).first().boundingBox();
+  if (!first) throw new Error("There is no first box.");
+  await page.mouse.click(first.x + 10, first.y + 10);
+  await expect(six).toBeFocused();
+  await paste("482 913");
+  await expect(boxes(six)).toHaveText(["4", "8", "2", "9", "1", "3"]);
+});
+
 test("a select can be searched from inside its dropdown", async () => {
   await open("/forms");
   const one = page.getByRole("combobox", { name: "One language" });

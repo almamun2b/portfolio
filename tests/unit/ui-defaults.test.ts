@@ -8,7 +8,8 @@ import { Combobox } from "@/components/ui/combobox";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/field";
 import { InputGroup, NumberInput } from "@/components/ui/input-group";
-import { NativeColor } from "@/components/ui/native";
+import { NativeColor, NativeOtp } from "@/components/ui/native";
+import { OtpInput } from "@/components/ui/otp-input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { Select } from "@/components/ui/select";
@@ -43,6 +44,8 @@ describe("component defaults", () => {
     ["TagInput", TagInput, { label }],
     ["ColorPicker", ColorPicker, { label }],
     ["NativeColor", NativeColor, {}],
+    ["OtpInput", OtpInput, { label }],
+    ["NativeOtp", NativeOtp, {}],
   ])("%s is 44px tall when no size is given", (_name, component, props) => {
     expect(html(component, props)).toMatch(/\b(?:min-)?h-11\b/);
   });
@@ -56,6 +59,13 @@ describe("component defaults", () => {
     ["DatePicker", DatePicker, { label }],
   ])("%s shares the default text size", (_name, component, props) => {
     expect(html(component, props)).toContain("text-[0.95rem]");
+  });
+
+  it("draws one box per character of a code", () => {
+    for (const length of [4, 6])
+      expect(
+        html(OtpInput, { label, length }).match(/data-box=/g),
+      ).toHaveLength(length);
   });
 
   it("gives buttons and badges a look of their own", () => {

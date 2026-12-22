@@ -17,6 +17,7 @@ import {
   toDay,
 } from "@/lib/date-value";
 import { checkFile, formatBytes, matchesAccept } from "@/lib/files";
+import { cleanCode, pasteCode } from "@/lib/one-time-code";
 import { moveItem } from "@/lib/reorder";
 import { addTags } from "@/lib/tags";
 
@@ -261,5 +262,27 @@ describe("lists and tags", () => {
     expect(result.message).toBe(
       "Already added: react. You can add at most 3 tags.",
     );
+  });
+});
+
+describe("a one-time code", () => {
+  const six = { length: 6 };
+
+  it("takes the digits out of whatever was pasted", () => {
+    expect(cleanCode("123 456", six)).toBe("123456");
+    expect(cleanCode("Your code is 123-456.", six)).toBe("123456");
+    expect(cleanCode("12345678", six)).toBe("123456");
+    expect(cleanCode("ab-12", { length: 4, letters: true })).toBe("AB12");
+  });
+
+  it("fills every box with a whole code, wherever it is pasted", () => {
+    expect(pasteCode("", "123456", 0, six)).toBe("123456");
+    expect(pasteCode("999", "123456", 3, six)).toBe("123456");
+  });
+
+  it("fills from the chosen box with a part of one", () => {
+    expect(pasteCode("1234", "99", 1, six)).toBe("1994");
+    expect(pasteCode("12345", "99", 5, six)).toBe("123459");
+    expect(pasteCode("12", "none", 0, six)).toBe("12");
   });
 });

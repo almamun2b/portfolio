@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import type { ComponentProps, ReactNode } from "react";
 import { BOX_SIZE, type ControlSize } from "./_internal/sizes";
+import { Input } from "./field";
 
 // The browser's own controls, tinted with the theme. They need no JavaScript,
 // use the platform's pickers on phones, and submit like any field. The custom
@@ -135,6 +136,28 @@ export function NativeProgress({
         "[&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-transparent [&::-webkit-progress-value]:bg-primary [&:indeterminate::-moz-progress-bar]:bg-transparent",
         className,
       )}
+      {...props}
+    />
+  );
+}
+
+/** One plain field for a one-time code; OtpInput draws a box per character. */
+export function NativeOtp({
+  length = 6,
+  className,
+  ...props
+}: Omit<ComponentProps<typeof Input>, "type" | "maxLength"> & {
+  length?: number;
+}) {
+  return (
+    <Input
+      type="text"
+      inputMode="numeric"
+      autoComplete="one-time-code"
+      maxLength={length}
+      pattern={`\\d{${String(length)}}`}
+      title={`${String(length)} digits`}
+      className={cn("font-mono tracking-[0.4em]", className)}
       {...props}
     />
   );
