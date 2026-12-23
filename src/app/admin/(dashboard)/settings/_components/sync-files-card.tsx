@@ -12,13 +12,15 @@ import { useSyncFiles } from "./use-sync-files";
 const filesOf = (count: number) =>
   `${String(count)} ${count === 1 ? "file" : "files"}`;
 
-/** Copies older files to the store that is saved above. */
+/** Brings older files to the store that is saved above, and to the right folder in it. */
 export function SyncFilesCard({
   current,
   choices,
+  misplaced,
 }: {
   current: MediaDriver;
   choices: StorageChoice[];
+  misplaced: number;
 }) {
   // In the middle of a sentence.
   const target = DRIVER_LABELS[current].replace(/^This/, "this");
@@ -26,7 +28,7 @@ export function SyncFilesCard({
     ({ driver, files }) => driver !== current && files > 0,
   );
   const reachable = elsewhere.filter(({ problem }) => !problem);
-  const count = reachable.reduce((sum, { files }) => sum + files, 0);
+  const count = reachable.reduce((sum, { files }) => sum + files, misplaced);
   const { running, total, done, failed, error, sync } = useSyncFiles(
     current,
     count,
@@ -38,12 +40,12 @@ export function SyncFilesCard({
       <div className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">Sync older files</h2>
         <p className="text-sm text-muted-foreground">
-          {elsewhere.length
-            ? `Copies the files you already have to ${target}, and opens them from there afterwards. Links stay the same. The old copies are not deleted.`
+          {elsewhere.length || misplaced
+            ? `Brings the files you already have to this project's folder in ${target}, and opens them from there afterwards. Links stay the same. Copies in another store are not deleted.`
             : `Nothing to sync: every file is in ${target}.`}
         </p>
       </div>
-      {elsewhere.length ? (
+      {elsewhere.length || misplaced ? (
         <ul className="flex flex-col gap-1 text-sm">
           {elsewhere.map(({ driver, files, problem }) => (
             <li key={driver}>
@@ -51,6 +53,11 @@ export function SyncFilesCard({
               {problem ? ` that can't be copied. ${problem}` : ""}
             </li>
           ))}
+          {misplaced ? (
+            <li>
+              {DRIVER_LABELS[current]}: {filesOf(misplaced)} in another folder
+            </li>
+          ) : null}
         </ul>
       ) : null}
       {running ? (

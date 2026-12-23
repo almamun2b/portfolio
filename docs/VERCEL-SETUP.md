@@ -18,19 +18,20 @@
 
 **Media upload চাইলে**
 
-| Env             | কেন লাগে                                     | মান কোথা থেকে পাবেন                                                                             |
-| --------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `BLOB_STORE_ID` | public ও private সব file কোন store-এ, তা বলে | **Private** Blob store connect করলে Vercel নিজে বসায় ([ধাপ ৩](#ধাপ-৩-media-র-জন্য-blob-store)) |
+| Env             | কেন লাগে                                                     | মান কোথা থেকে পাবেন                                                                             |
+| --------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| `BLOB_STORE_ID` | public ও private সব file কোন store-এ, তা বলে                 | **Private** Blob store connect করলে Vercel নিজে বসায় ([ধাপ ৩](#ধাপ-৩-media-র-জন্য-blob-store)) |
+| `MEDIA_PREFIX`  | store-এর ভিতরে এই project-এর folder; না দিলে file root-এ বসে | নিজে লিখবেন: `portfolio` ([গঠন](#storage-বদলানো-cloudinary-বা-নিজের-server))                    |
 
 **Vercel-এ দেবেন না**
 
-| Env                            | কারণ                                                                                                                                      |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `SEED_ADMIN_*`                 | শুধু প্রথম admin বানানোর সময় আপনার computer-এ লাগে ([ধাপ ৪](#ধাপ-৪-প্রথম-admin-ও-শুরুর-content))                                         |
-| `MEDIA_LOCAL_DIR`              | শুধু local ও VPS-এর জন্য; Vercel-এর disk স্থায়ী না                                                                                       |
-| `MEDIA_DRIVER`, `MEDIA_PREFIX` | না দিলেই ঠিক: Vercel-এ নিজে থেকে Blob ধরে, আর [অন্য storage](#storage-বদলানো-cloudinary-বা-নিজের-server) admin-এর Settings থেকে বাছা যায় |
-| `NODE_ENV`, `VERCEL_ENV`       | Next.js ও Vercel নিজে বসায়                                                                                                               |
-| `CI`, `E2E_*`, `CAPTURE_*`     | শুধু test ও screenshot-এর জন্য                                                                                                            |
+| Env                        | কারণ                                                                                                                                      |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `SEED_ADMIN_*`             | শুধু প্রথম admin বানানোর সময় আপনার computer-এ লাগে ([ধাপ ৪](#ধাপ-৪-প্রথম-admin-ও-শুরুর-content))                                         |
+| `MEDIA_LOCAL_DIR`          | শুধু local ও VPS-এর জন্য; Vercel-এর disk স্থায়ী না                                                                                       |
+| `MEDIA_DRIVER`             | না দিলেই ঠিক: Vercel-এ নিজে থেকে Blob ধরে, আর [অন্য storage](#storage-বদলানো-cloudinary-বা-নিজের-server) admin-এর Settings থেকে বাছা যায় |
+| `NODE_ENV`, `VERCEL_ENV`   | Next.js ও Vercel নিজে বসায়                                                                                                               |
+| `CI`, `E2E_*`, `CAPTURE_*` | শুধু test ও screenshot-এর জন্য                                                                                                            |
 
 ## আপনার site আগে থেকেই live থাকলে
 
@@ -84,6 +85,7 @@ Provider নিজে কিছু env বসায়:
 | `AUTH_SECRET`           | Secret | নিজে বানানো                             | আলাদা আরেকটা                                         |
 | `AUTH_TRUST_HOST`       | Config | `true`                                  | `true`                                               |
 | `SITE_URL`              | Config | `https://portfolio-mamun.vercel.app`    | একই মান                                              |
+| `MEDIA_PREFIX`          | Config | `portfolio`                             | `portfolio`                                          |
 
 `AUTH_SECRET` বানাতে terminal-এ এটা চালান, যা আসবে সেটাই মান (কমপক্ষে ৩২ অক্ষর লাগে):
 
@@ -129,7 +131,7 @@ Vercel-এর নিজের disk স্থায়ী না, তাই uploa
 | `BLOB_READ_WRITE_TOKEN`   | স্থায়ী চাবি; টিক দিলে আসে। একটা দিয়েই public ও private দুটোই চলে                              | শুধু Vercel-এর বাইরে (local, VPS)। এটা password-এর মতো গোপন |
 | `BLOB_WEBHOOK_PUBLIC_KEY` | Vercel-এর পাঠানো খবর আসল কিনা মেলানো                                                            | না, থাকলেও ক্ষতি নেই                                        |
 
-Local-এ token বসালেও upload আপনার computer-এর `media` folder-এই থাকে, যতক্ষণ না local admin-এর **Settings → File storage**-এ Vercel Blob বাছছেন। বাছলেও `pnpm dev`-এর file `development/` নামের আলাদা ভাগে যায়, live-এর `production/`-এ না।
+Local-এ token বসালেও upload আপনার computer-এর `media` folder-এই থাকে, যতক্ষণ না local admin-এর **Settings → File storage**-এ Vercel Blob বাছছেন। একই store বাছলে local ও live-এর file একই folder-এ থাকে, তবে কোন file কোন site-এর তা database-এ লেখা থাকে, তাই preview বা local থেকে live-এর file মোছা যায় না।
 
 Hobby plan-এ Blob-এর একটা মাসিক সীমা আছে। পার হলে টাকা কাটে না, কিন্তু ৩০ দিন Blob বন্ধ থাকে। বর্তমান সীমা: [Vercel Blob pricing](https://vercel.com/docs/vercel-blob/usage-and-pricing)।
 
@@ -221,6 +223,19 @@ Key এখানেই, মানে env-এ থাকে, dashboard-এ না�
 | `disk`        | বাকি সবখানে default | কিছু না; অন্য folder চাইলে `MEDIA_LOCAL_DIR`             |
 | `cloudinary`  | যেকোনো জায়গায়     | `CLOUDINARY_URL`                                         |
 
+**Cloud-এ file যেখানে থাকে** (Vercel Blob ও Cloudinary দুটোতেই একই)
+
+```text
+portfolio/            MEDIA_PREFIX-এ যে নাম দেবেন
+  public/2026/12/…    যে কেউ দেখতে পারে
+  private/2026/12/…   শুধু login করা admin
+  tmp/…               চলতে থাকা upload; যাচাই হলে সরে যায়, পড়ে থাকলে একদিন পরে মুছে যায়
+```
+
+`MEDIA_PREFIX` না দিলে `public`, `private` ও `tmp` সরাসরি storage-এর root-এ বসে।
+
+একই Blob store বা Cloudinary account একাধিক project-এ চালালে প্রতিটায় আলাদা `MEDIA_PREFIX` দিন। নামটা পরে বদলালে নতুন deploy-এর পর **Settings → File storage → Sync** চাপুন, তাহলে আগের file নতুন folder-এ চলে আসে। ছবির link একই থাকে।
+
 **যেভাবে বদলাবেন**
 
 1. নতুন storage-এর env বসিয়ে নতুন করে deploy দিন।
@@ -234,14 +249,13 @@ Site যে storage-এ পৌঁছায় না (যেমন Vercel থে
 pnpm media:copy --from vercel-blob --to cloudinary
 ```
 
-প্রতিটা file copy হয়ে পুরোটা পৌঁছালে তবেই site ওটা নতুন জায়গা থেকে খোলে। কোনোটাই পুরনো copy মোছে না, তাই পরে library থেকে file মুছলেও পুরনো storage-এর copy থেকে যায়। সব ছবি খুলছে দেখে তারপর পুরনো storage বন্ধ করুন।
+প্রতিটা file copy হয়ে পুরোটা পৌঁছালে তবেই site ওটা নতুন জায়গা থেকে খোলে। কোনোটাই অন্য storage-এর পুরনো copy মোছে না, তাই পরে library থেকে file মুছলেও পুরনো storage-এর copy থেকে যায়। সব ছবি খুলছে দেখে তারপর পুরনো storage বন্ধ করুন।
 
 **Cloudinary**
 
 1. [cloudinary.com](https://cloudinary.com) → **Settings → API Keys** থেকে `CLOUDINARY_URL` নিন। দেখতে এমন: `cloudinary://API_KEY:API_SECRET@CLOUD_NAME`।
 2. PDF এমনিতেই খোলে। কোনো account-এ না খুললে **Settings → Security**-তে PDF ও ZIP delivery চালু করুন।
-3. Cloudinary-র console-এ সব file থাকে `portfolio/public/<বছর>/<মাস>` আর `portfolio/private/<বছর>/<মাস>` folder-এ। কোন site থেকে এসেছে (`production`, `preview`) তা file-এর Public ID-তে থাকে।
-4. Plan অনুযায়ী file size-এর সীমা আছে। পার হলে কারণটা upload window-তেই দেখায়।
+3. Plan অনুযায়ী file size-এর সীমা আছে। পার হলে কারণটা upload window-তেই দেখায়।
 
 **নিজের server (VPS), file disk-এ**
 

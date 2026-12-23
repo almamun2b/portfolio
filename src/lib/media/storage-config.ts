@@ -21,7 +21,6 @@ export const UPLOAD_ORIGINS = [
 type StorageEnv = Pick<
   typeof Env,
   | "MEDIA_DRIVER"
-  | "MEDIA_PREFIX"
   | "BLOB_STORE_ID"
   | "BLOB_READ_WRITE_TOKEN"
   | "CLOUDINARY_URL"
@@ -53,10 +52,27 @@ export function storageProblem(
   return "BLOB_READ_WRITE_TOKEN is not set.";
 }
 
+/** Folder of a store that everything goes under, if any; a disk folder needs none. */
+export const storagePrefix = (
+  driver: MediaDriver,
+  env: { MEDIA_PREFIX: string },
+): string => (driver === "disk" ? "" : env.MEDIA_PREFIX);
+
+/** Which of the sites that may share one store this is. */
+export const siteEnvironment = (
+  env: Pick<StorageEnv, "VERCEL_ENV" | "NODE_ENV">,
+): string => env.VERCEL_ENV ?? env.NODE_ENV;
+
 /**
- * First part of every key, so that sites sharing one store never touch each
- * other's files. A folder on disk belongs to one site and needs none.
+ * Whether this site may delete a stored file. A preview often runs on a copy of
+ * the live database, so its rows name live files; it must leave those alone. A
+ * folder on disk is one site's own, and a file that came from one belongs to
+ * any site but a preview.
  */
-export const storagePrefix = (driver: MediaDriver, env: StorageEnv): string =>
-  env.MEDIA_PREFIX ??
-  (driver === "disk" ? "" : (env.VERCEL_ENV ?? env.NODE_ENV));
+export const ownsFile = (
+  file: { driver: MediaDriver; environment: string | null },
+  here: string,
+): boolean =>
+  file.driver === "disk" ||
+  file.environment === here ||
+  (file.environment === null && here !== "preview");

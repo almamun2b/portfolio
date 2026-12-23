@@ -16,6 +16,7 @@ import { db } from "@/server/core/db";
 import { AppError } from "@/server/core/errors/app-error";
 import { logger } from "@/server/core/logger";
 import {
+  here,
   openStorage,
   prefixOf,
   problemOf,
@@ -94,8 +95,10 @@ export async function prepareUpload(
 type Details = Omit<SaveUploadInput, "pathname" | "driver">;
 
 interface NewFile {
+  url: string;
   pathname: string;
   driver: MediaDriver;
+  environment: string | null;
   visibility: MediaVisibility;
   kind: MediaDTO["kind"];
   mimeType: string;
@@ -108,7 +111,6 @@ function record(file: NewFile, details: Details, uploaderId: string) {
     const created = await tx.mediaAsset.create({
       data: {
         ...file,
-        url: mediaUrl(file.pathname),
         name: details.name,
         width: details.width ?? null,
         height: details.height ?? null,
@@ -143,8 +145,9 @@ export async function saveUpload({
     throw AppError.badRequest("That is not an upload of this media library.");
   const storage = await requireStorage(driver);
   const { finalKey: pathname, visibility, rule } = key;
+  const url = mediaUrl(key.path);
   const known = await db.mediaAsset.findUnique({
-    where: { pathname },
+    where: { url },
     select: mediaSelect,
   });
   if (known) return toMediaDTO(known);
@@ -170,7 +173,17 @@ export async function saveUpload({
   await storage.move(sent, pathname);
   try {
     const { kind, mimeType } = rule;
-    const file = { pathname, driver, visibility, kind, mimeType, size };
+    const environment = driver === "disk" ? null : here;
+    const file = {
+      url,
+      pathname,
+      driver,
+      environment,
+      visibility,
+      kind,
+      mimeType,
+      size,
+    };
     return toMediaDTO(await record(file, details, actor.id));
   } catch (error) {
     // A file without a row could never be found again.

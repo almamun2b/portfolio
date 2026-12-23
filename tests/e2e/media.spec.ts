@@ -21,8 +21,12 @@ const PNG = Buffer.from(
   "base64",
 );
 
-// Bigger than one piece of a download: a cloud store is read back to check it.
-const BIG_PNG = Buffer.concat([PNG, Buffer.alloc(300_000)]);
+// Bigger than one piece of a download, as a cloud store is read back to check
+// it. Not a picture: the browser makes those smaller before it sends them.
+const BIG_PDF = Buffer.concat([
+  Buffer.from("%PDF-1.4\n"),
+  Buffer.alloc(300_000),
+]);
 
 /** 20 by 60 pixels. */
 const TALL_PNG = Buffer.from(
@@ -362,10 +366,10 @@ test("an admin chooses where new files go, and old ones keep working", async ({
         await page.getByRole("button", { name: "Upload files" }).click();
         await expect(upload).toBeVisible({ timeout: 1000 });
       }).toPass();
-      const name = `${stamp}-${driver}.png`;
+      const name = `${stamp}-${driver}.pdf`;
       await upload
         .locator("input[type=file]")
-        .setInputFiles({ name, mimeType: "image/png", buffer: BIG_PNG });
+        .setInputFiles({ name, mimeType: "application/pdf", buffer: BIG_PDF });
       await expect(
         upload.getByRole("list", { name: "Uploads" }).getByText("Uploaded"),
       ).toBeVisible();
@@ -382,8 +386,11 @@ test("an admin chooses where new files go, and old ones keep working", async ({
       ).toBeVisible();
     }
     // Whatever is chosen now, each file still opens from its own store.
-    for (const url of urls)
-      expect((await page.request.get(url)).status()).toBe(200);
+    for (const url of urls) {
+      const file = await page.request.get(url);
+      expect(file.status()).toBe(200);
+      expect((await file.body()).equals(BIG_PDF)).toBe(true);
+    }
     await open();
     // The rest of the library can follow, which this test leaves to the admin.
     if (drivers.length > 1)

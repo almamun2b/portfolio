@@ -13,12 +13,13 @@
 import { parseArgs } from "node:util";
 // First: loads .env before anything reads it.
 import "../src/env-node";
+import { keyUnder } from "../src/lib/media/pathname";
 import {
   MEDIA_DRIVERS,
   type MediaDriver,
 } from "../src/lib/media/storage-config";
 import { db } from "../src/server/core/db";
-import { openStorage } from "../src/server/core/storage";
+import { openStorage, prefixOf } from "../src/server/core/storage";
 import { copyFile } from "../src/server/modules/media/media.copy";
 
 const { values } = parseArgs({
@@ -43,14 +44,16 @@ async function main() {
   const count = { copied: 0, present: 0, failed: 0 };
   for (const { id, pathname, mimeType, size } of files) {
     try {
-      const result = await copyFile(from, to, { pathname, mimeType, size });
+      const toKey = keyUnder(prefixOf(toName), pathname);
+      const file = { pathname, mimeType, size };
+      const result = await copyFile(from, to, file, toKey);
       await db.mediaAsset.update({
         where: { id },
-        data: { driver: toName },
+        data: { driver: toName, pathname: toKey },
         select: { id: true },
       });
       count[result] += 1;
-      console.log(`${result.padEnd(7)} ${pathname}`);
+      console.log(`${result.padEnd(7)} ${toKey}`);
     } catch (error) {
       count.failed += 1;
       console.error(

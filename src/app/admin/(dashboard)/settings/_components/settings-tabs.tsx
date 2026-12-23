@@ -19,7 +19,7 @@ export function SettingsTabs({
   profile: ProfileFormInput;
   socials: Record<string, string>;
   assistantEnabled: boolean;
-  storage: ComponentProps<typeof StorageForm>;
+  storage: ComponentProps<typeof SyncFilesCard>;
   techOptions: { value: string; label: string }[];
 }) {
   return (

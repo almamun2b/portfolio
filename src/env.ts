@@ -44,8 +44,9 @@ const schema = z.object({
     blankToUndefined,
     z.string().trim().min(1).default("media"),
   ),
-  // First part of every key. Unset means the Vercel environment (or NODE_ENV)
-  // in a cloud store, and nothing on disk.
+  // This project's folder in a cloud store, which other projects may use too.
+  // Unset means public/ and private/ sit at the top of the store.
+  // On disk MEDIA_LOCAL_DIR is that folder.
   MEDIA_PREFIX: z.preprocess(
     blankToUndefined,
     z
@@ -54,7 +55,7 @@ const schema = z.object({
         /^(?!(?:tmp|public|private)$)[a-z][a-z0-9-]{0,30}$/,
         "Use small letters, numbers and dashes, and not tmp, public or private.",
       )
-      .optional(),
+      .default(""),
   ),
   // vercel-blob: one store, created as Private. Vercel sets the id; the token
   // is for running anywhere else.

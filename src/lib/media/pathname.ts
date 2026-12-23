@@ -5,17 +5,22 @@ import {
   type MediaVisibility,
 } from "./rules";
 
-// Keys in the store: `[<prefix>/]<public|private>/<year>/<month>/<name>-<random>.<ext>`.
-// A file is sent to the same key under `tmp/` first, and moves out of there
-// once the server has checked it. The prefix (`production`, `preview`, …) keeps
-// sites that share a store apart; the folder on disk has none.
+// Keys in the store:
+// `[<folder>/]<public|private>/<year>/<month>/<name>-<random>.<ext>`. The
+// folder is the project's (MEDIA_PREFIX, if set), as a cloud store may serve several.
+// A file is sent to the same key with `tmp/` after the folder first, and moves
+// out of there once the server has checked it.
+//
+// The address of a file is /media/ and its key without the folder. It never
+// changes, so a row's `pathname` (where the file is) may differ from its `url`:
+// Sync can bring the file to another store or folder.
 
 const KEY =
   /^(?:(?!(?:tmp|public|private)\/)([a-z][a-z0-9-]*)\/)?(tmp\/)?((public|private)\/\d{4}\/\d{2}\/[a-z0-9-]{1,90}\.([a-z0-9]{2,5}))$/;
 
 /** Every stored file is opened here, whichever store it is in. */
 export const MEDIA_ROUTE = "/media";
-export const mediaUrl = (key: string) => `${MEDIA_ROUTE}/${key}`;
+export const mediaUrl = (path: string) => `${MEDIA_ROUTE}/${path}`;
 
 /** "My photo (1).JPG" -> "my-photo-1". */
 function slugOf(name: string): string {
@@ -64,6 +69,8 @@ export interface MediaKey {
   temporary: boolean;
   /** The key without `tmp/`. */
   finalKey: string;
+  /** The final key without the folder: the same in every store. */
+  path: string;
   visibility: MediaVisibility;
   rule: MediaRule;
 }
@@ -78,20 +85,18 @@ export function parseKey(key: string): MediaKey | null {
     prefix,
     temporary: Boolean(temporary),
     finalKey: join(prefix, path),
+    path,
     visibility: folder === "private" ? "PRIVATE" : "PUBLIC",
     rule,
   };
 }
 
-/**
- * Whether a site that writes under `ownPrefix` may delete a file. A site
- * without a prefix has its folder to itself. Keys without one in a shared store
- * were copied there from such a folder; only a preview must leave them alone.
- */
-export const ownsKey = (key: MediaKey, ownPrefix: string): boolean =>
-  ownPrefix === "" ||
-  key.prefix === ownPrefix ||
-  (key.prefix === "" && ownPrefix !== "preview");
+/** The same file's key under another folder. */
+export function keyUnder(prefix: string, key: string): string {
+  const media = parseKey(key);
+  if (!media) throw new Error("Not a media key.");
+  return join(prefix, media.path);
+}
 
 /** Whether a web address (or a path of this site) is one of our private files. */
 export function isPrivateMediaUrl(url: string): boolean {

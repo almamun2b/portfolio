@@ -2,6 +2,7 @@ import "server-only";
 import { env } from "@/env";
 import {
   defaultDriver,
+  siteEnvironment,
   storagePrefix,
   storageProblem,
   type MediaDriver,
@@ -12,8 +13,10 @@ export type { MediaStorage, UploadRequest } from "./types";
 
 /** The store from the environment, used until an admin chooses one. */
 export const environmentDriver = defaultDriver(env);
-/** This site's part of a store: it never changes a file outside it. */
+/** This project's folder in a store. */
 export const prefixOf = (driver: MediaDriver) => storagePrefix(driver, env);
+/** This site, among those that may share a store. */
+export const here = siteEnvironment(env);
 /** What still has to be set up, in words; null when files can be stored. */
 export const problemOf = (driver: MediaDriver) => storageProblem(driver, env);
 
