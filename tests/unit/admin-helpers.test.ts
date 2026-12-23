@@ -1,3 +1,4 @@
+import { existsSync, globSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { initials } from "@/components/ui/avatar";
 import { safeAdminPath } from "@/lib/auth/safe-path";
@@ -139,5 +140,19 @@ describe("format helpers", () => {
     expect(formatRelative("2026-06-10T11:00:00Z", now)).toBe("1 hour ago");
     expect(formatRelative("2026-06-09T12:00:00Z", now)).toBe("yesterday");
     expect(formatRelative("2025-01-01T00:00:00Z", now)).toMatch(/UTC$/);
+  });
+});
+
+describe("admin pages", () => {
+  const root = "src/app/admin/(dashboard)";
+  const folders = globSync(`${root}/**/page.tsx`).map((file) =>
+    file.replace(/\/page\.tsx$/, ""),
+  );
+
+  it("each have a placeholder for navigation, and none on a reload", () => {
+    expect(folders.length).toBeGreaterThan(10);
+    const without = folders.filter((f) => !existsSync(`${f}/template.tsx`));
+    expect(without).toEqual([]);
+    expect(globSync(`${root}/**/loading.tsx`)).toEqual([]);
   });
 });

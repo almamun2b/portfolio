@@ -1,7 +1,6 @@
 import { slugParams } from "@/lib/static-params";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { Container } from "@/components/layout/container";
 import { breadcrumbJsonLd, projectJsonLd, serializeJsonLd } from "@/lib/jsonld";
 import { pageMetadata } from "@/lib/metadata";
@@ -39,23 +38,18 @@ export async function generateMetadata({
   });
 }
 
-// The param-dependent body sits behind <Suspense>: for a slug that wasn't
-// known at build time (a project published since), the app shell prerenders
-// without it and the case study fills in on the first visit. Slugs known at
-// build time render fully into the static HTML.
-export default function ProjectPage({ params }: PageProps<"/projects/[slug]">) {
-  return (
-    <Suspense fallback={null}>
-      <ProjectArticle params={params} />
-    </Suspense>
-  );
-}
+// The whole page is static HTML. The body is not behind <Suspense>: React
+// sends a boundary's content hidden and shows it with a script, so on a reload
+// the article would vanish and come back. A slug published after the build is
+// rendered in full on its first visit (`ensureStatic`), then kept. Links to it
+// ask for the whole page ahead of the click (`prefetch`), so opening it is
+// still immediate; `instant = false` says there is no shell to show first.
+export const ensureStatic = "navigation";
+export const instant = false;
 
-async function ProjectArticle({
+export default async function ProjectPage({
   params,
-}: {
-  params: PageProps<"/projects/[slug]">["params"];
-}) {
+}: PageProps<"/projects/[slug]">) {
   const { slug } = await params;
   const project = await getProjectBySlug(slug);
   if (!project) notFound();

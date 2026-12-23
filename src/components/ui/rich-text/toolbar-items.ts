@@ -11,6 +11,7 @@ import {
   Undo2,
 } from "lucide-react";
 
+import { setAlign, SIDES } from "./align";
 import { moveBlock, type BlockCommand } from "./commands";
 import { MARKS } from "./marks";
 import type { EditorFlags } from "./use-editor-flags";
@@ -97,16 +98,14 @@ export function buildTools(
     pinned: true,
     custom: "link",
   };
-  const align = (["left", "center", "right"] as const).map(
-    (side, i): ToolItem => ({
-      id: `align-${side}`,
-      group: "align",
-      label: `Align ${side}`,
-      icon: [AlignLeft, AlignCenter, AlignRight][i] ?? AlignLeft,
-      active: flags[side],
-      run: () => chain().setTextAlign(side).run(),
-    }),
-  );
+  const align = SIDES.map((side, i): ToolItem => ({
+    id: `align-${side}`,
+    group: "align",
+    label: `Align ${side}`,
+    icon: [AlignLeft, AlignCenter, AlignRight][i] ?? AlignLeft,
+    active: flags[side],
+    run: () => setAlign(editor, side),
+  }));
   const undoRedo: ToolItem[] = [
     {
       id: "undo",

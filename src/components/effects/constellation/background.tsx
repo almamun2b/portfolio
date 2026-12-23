@@ -50,7 +50,7 @@ export function ConstellationBackground() {
     <canvas
       ref={ref}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 -z-10 size-full opacity-0 transition-opacity duration-[1.6s] data-ready:opacity-(--scene-opacity)"
+      className="pointer-events-none fixed inset-0 -z-10 size-full opacity-0 transition-opacity duration-[1.6s] data-ready:opacity-scene"
     />
   );
 }

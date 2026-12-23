@@ -1,3 +1,4 @@
+import { fontOf } from "@/lib/rich-text/fonts";
 import { fontSizeOf, type RichDoc } from "@/lib/rich-text/schema";
 
 const TRANSIENT = ["pending", "source", "progress", "failed"];
@@ -6,11 +7,16 @@ const MEDIA = ["mediaImage", "mediaVideo"];
 type Node = NonNullable<RichDoc["content"]>[number];
 type Mark = NonNullable<Node["marks"]>[number];
 
-/** Only a plain px text size survives; spans from other editors (colours, fonts, pt sizes) are dropped. */
+/** Only a plain px size and a font of the editor's own list survive; spans from other editors are dropped. */
 const keepMark = (mark: Mark): Mark[] => {
   if (mark.type !== "textStyle") return [mark];
   const size = fontSizeOf(mark.attrs.fontSize);
-  return size ? [{ type: "textStyle", attrs: { fontSize: `${size}px` } }] : [];
+  const font = fontOf(mark.attrs.fontFamily);
+  const attrs = {
+    ...(size ? { fontSize: `${size}px` } : {}),
+    ...(font ? { fontFamily: font.stack } : {}),
+  };
+  return size || font ? [{ type: "textStyle", attrs }] : [];
 };
 
 /**

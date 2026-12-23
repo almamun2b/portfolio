@@ -23,6 +23,11 @@ model User {
   sessions  Session[]
   auditLogs AuditLog[]
   posts     Post[]
+  media     MediaAsset[] @relation("Uploads")
+
+  // A private test picture on the account page; nothing else shows it.
+  privateImage   MediaAsset? @relation("PrivateImage", fields: [privateImageId], references: [id], onDelete: SetNull)
+  privateImageId String?     @unique
 
   @@index([createdAt])
   @@index([status])

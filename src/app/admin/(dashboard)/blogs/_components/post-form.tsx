@@ -2,13 +2,13 @@
 
 import { Save } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { CheckboxGroupField } from "@/components/forms/checkbox-group-field";
 import { ActionForm } from "@/components/forms/action-form";
 import {
   SelectField,
   TextField,
   TextareaField,
 } from "@/components/forms/form-fields";
+import { MultiSelectField } from "@/components/forms/multi-select-field";
 import { RichTextField } from "@/components/forms/rich-text-field";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { ButtonLink } from "@/components/ui/button-link";
@@ -18,6 +18,7 @@ import {
   createPostAction,
   updatePostAction,
 } from "@/server/modules/posts/posts.actions";
+import { CoverField } from "./cover-field";
 
 /** Create (no `post`) or edit one blog post. */
 export function PostForm({
@@ -66,32 +67,22 @@ export function PostForm({
         <RichTextField
           name="body"
           label="Post"
-          hint="Headings, lists, links, quotes, code, and images by URL."
+          hint="Type / on an empty line for every block. Pasted and dropped pictures go to the media library."
           defaultValue={post?.body ?? ""}
         />
       </Card>
       <Card className="flex flex-col gap-5 p-5 sm:p-6">
         <h2 className="text-lg font-semibold">Details</h2>
-        <CheckboxGroupField
+        <MultiSelectField
           name="categoryIds"
-          legend="Blog categories"
+          label="Blog categories"
           hint="Optional. Manage them under Blog categories."
           options={categories}
+          placeholder="Search categories"
           defaultValues={post?.categories.map((c) => c.id)}
         />
+        <CoverField url={post?.coverUrl ?? ""} alt={post?.coverAlt ?? ""} />
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-          <TextField
-            name="coverUrl"
-            label="Cover image URL (optional)"
-            hint="https:// or a path under /public. Without one, the post gets a designed cover."
-            defaultValue={post?.coverUrl ?? ""}
-          />
-          <TextField
-            name="coverAlt"
-            label="Cover image description"
-            hint="Required when there is a cover image."
-            defaultValue={post?.coverAlt ?? ""}
-          />
           <TextField
             name="seoTitle"
             label="SEO title (optional)"

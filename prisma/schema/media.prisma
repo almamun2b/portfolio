@@ -1,0 +1,46 @@
+enum MediaKind {
+  IMAGE
+  VIDEO
+  AUDIO
+  DOCUMENT
+}
+
+enum MediaVisibility {
+  // Anyone with the link.
+  PUBLIC
+  // Signed-in admins only; never shown on the site.
+  PRIVATE
+}
+
+// One uploaded file. The bytes live in object storage (src/server/core/storage),
+// never in the database; where a file is used is looked up in the content itself.
+model MediaAsset {
+  id             String          @id @default(cuid())
+  kind           MediaKind
+  visibility     MediaVisibility @default(PUBLIC)
+  name           String
+  // Default description for screen readers when the file is placed somewhere.
+  alt            String?
+  url            String          @unique
+  // Key in the store (src/lib/media/pathname.ts); `url` is this site's /media/<key>.
+  pathname       String          @unique
+  // The store it is in: MEDIA_DRIVERS in src/lib/media/storage-config.ts.
+  driver         String
+  mimeType       String
+  size           Int
+  width          Int?
+  height         Int?
+  // Seconds, for video and audio.
+  duration       Int?
+  uploadedBy     User?           @relation("Uploads", fields: [uploadedById], references: [id], onDelete: SetNull)
+  // Kept apart from the audit log so the page can name the uploader.
+  uploadedById   String?
+  // The account whose private test picture this is.
+  privateImageOf User?           @relation("PrivateImage")
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@index([kind, createdAt])
+  @@index([createdAt])
+  @@index([uploadedById])
+}

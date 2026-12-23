@@ -1,10 +1,11 @@
 "use client";
 
+import { cn } from "cn";
+import { TriangleAlert } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 import { Button } from "./button";
 import { Dialog } from "./dialog";
 import { Input, Label } from "./field";
-import { Spinner } from "./spinner";
 
 /**
  * Confirmation for destructive or disruptive actions. `confirmPhrase` makes
@@ -29,7 +30,7 @@ export function ConfirmDialog({
   title: string;
   description: ReactNode;
   confirmLabel: string;
-  tone?: "default" | "danger";
+  tone?: "default" | "warning" | "danger";
   confirmPhrase?: string;
   pending?: boolean;
   error?: string | null;
@@ -50,8 +51,17 @@ export function ConfirmDialog({
       size="sm"
     >
       <div className="flex flex-col gap-5">
-        <div className="text-sm leading-relaxed text-muted-foreground">
-          {description}
+        <div className="flex gap-3 text-sm leading-relaxed text-muted-foreground">
+          {tone === "default" ? null : (
+            <TriangleAlert
+              aria-hidden="true"
+              className={cn(
+                "mt-0.5 size-5 shrink-0",
+                tone === "danger" ? "text-error" : "text-warning",
+              )}
+            />
+          )}
+          <div className="min-w-0">{description}</div>
         </div>
         {confirmPhrase !== undefined ? (
           <div className="flex flex-col gap-2">
@@ -89,15 +99,10 @@ export function ConfirmDialog({
           </Button>
           <Button
             onClick={onConfirm}
-            disabled={blocked || pending}
-            aria-busy={pending}
-            className={
-              tone === "danger"
-                ? "bg-error bg-none text-background shadow-none hover:shadow-none"
-                : undefined
-            }
+            disabled={blocked}
+            loading={pending}
+            variant={tone === "danger" ? "danger" : "primary"}
           >
-            {pending ? <Spinner /> : null}
             {confirmLabel}
           </Button>
         </div>

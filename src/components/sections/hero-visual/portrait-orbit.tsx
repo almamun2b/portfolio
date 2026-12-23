@@ -41,9 +41,9 @@ export function PortraitOrbit({
 
       <div
         aria-hidden="true"
-        className="absolute inset-[21%] rounded-full bg-gradient-brand p-[3px] shadow-[0_0_60px_var(--glow-primary)]"
+        className="absolute inset-[21%] rounded-full bg-gradient-brand p-[3px] shadow-[0_0_60px] shadow-glow-primary"
       >
-        <div className="size-full rounded-full bg-[radial-gradient(circle_at_50%_35%,color-mix(in_srgb,var(--primary)_35%,var(--card-solid)),var(--card-solid)_70%)]" />
+        <div className="size-full rounded-full bg-portrait-disc" />
       </div>
 
       {/* Same width as the disc and bottom-aligned with it; the rounded

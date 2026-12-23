@@ -5,6 +5,7 @@ import { Fragment, useRef } from "react";
 
 import { BlockSelect } from "./block-select";
 import type { BlockCommand } from "./commands";
+import { FontFamilyControl } from "./font-family";
 import { FontSizeControl } from "./font-size";
 import { InsertMenu } from "./insert-menu";
 import { LinkControl } from "./link-control";
@@ -48,7 +49,12 @@ export function Toolbar({
         commands={commands}
         compact={compact}
       />
-      {compact ? null : <FontSizeControl editor={editor} flags={flags} />}
+      {compact ? null : (
+        <>
+          <FontFamilyControl editor={editor} flags={flags} />
+          <FontSizeControl editor={editor} flags={flags} />
+        </>
+      )}
       {shown.map((tool, i) => (
         <Fragment key={tool.id}>
           {i === 0 || shown[i - 1]?.group !== tool.group ? (
@@ -76,7 +82,7 @@ export function Toolbar({
         tools={hidden}
         editor={editor}
         flags={flags}
-        showTextSize={compact}
+        showTextStyle={compact}
       />
     </div>
   );

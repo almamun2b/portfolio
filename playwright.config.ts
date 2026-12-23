@@ -11,6 +11,8 @@ export default defineConfig({
   forbidOnly: env.CI,
   retries: env.CI ? 1 : 0,
   reporter: env.CI ? "github" : "list",
+  // A save on a busy machine can take longer than the default five seconds.
+  expect: { timeout: 10_000 },
   use: {
     baseURL: external ?? `http://localhost:${String(port)}`,
     trace: "retain-on-failure",

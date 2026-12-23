@@ -1,11 +1,23 @@
 import "server-only";
 import sanitizeHtml from "sanitize-html";
 
+import { FONT_STACKS } from "@/lib/rich-text/fonts";
+import {
+  audioWidth,
+  audioWidthAttrs,
+  mediaSizeAttrs,
+} from "@/lib/rich-text/media-size";
 import { EMBED_HOSTS } from "@/lib/rich-text/media-url";
 
 // The blog editor (Tiptap) produces HTML. Nothing it sends is trusted: every
 // write goes through `sanitizePostHtml`, and pages render only the sanitized
 // result. The allow-list matches what the editor toolbar can produce.
+
+// Written by mediaSizeAttrs() alone: the transforms below drop any other style.
+const SIZE_STYLE = {
+  width: [/^\d{2,4}px$/],
+  "aspect-ratio": [/^\d{2,4} \/ \d{2,4}$/],
+};
 
 const OPTIONS: sanitizeHtml.IOptions = {
   allowedTags: [
@@ -50,26 +62,30 @@ const OPTIONS: sanitizeHtml.IOptions = {
   ],
   allowedAttributes: {
     a: ["href", "title", "target", "rel"],
-    img: ["src", "alt", "width", "height", "loading", "decoding"],
+    img: ["src", "alt", "width", "height", "style", "loading", "decoding"],
     // The editor finds its media blocks again by this; any other value is dropped.
     figure: [
       {
         name: "data-kind",
         values: ["mediaImage", "mediaVideo", "videoEmbed", "audioFile"],
       },
+      { name: "data-align", values: ["left", "right"] },
     ],
     // The transforms below rebuild both tags from `src` / `title` alone, then set the rest themselves.
     iframe: [
       "src",
       "title",
+      "width",
+      "height",
+      "style",
       "allowfullscreen",
       "loading",
       "referrerpolicy",
       "allow",
       "sandbox",
     ],
-    video: ["src", "controls", "preload"],
-    audio: ["src", "controls", "preload", "aria-label"],
+    video: ["src", "controls", "preload", "width", "height", "style"],
+    audio: ["src", "controls", "preload", "aria-label", "style"],
     // A code block can scroll sideways, so a keyboard user must be able to focus it.
     pre: ["tabindex"],
     code: ["class"],
@@ -98,7 +114,12 @@ const OPTIONS: sanitizeHtml.IOptions = {
     },
     span: {
       "font-size": [/^\d{1,2}(?:\.\d)?px$/],
+      "font-family": FONT_STACKS,
     },
+    img: SIZE_STYLE,
+    video: SIZE_STYLE,
+    iframe: SIZE_STYLE,
+    audio: { width: SIZE_STYLE.width },
   },
   allowedSchemes: ["https", "http", "mailto"],
   allowedSchemesByTag: {
@@ -118,6 +139,10 @@ const OPTIONS: sanitizeHtml.IOptions = {
       frame.tag === "audio") &&
     !frame.attribs.src,
   transformTags: {
+    img: (tagName, { width, height, style: _style, ...attribs }) => ({
+      tagName,
+      attribs: { ...attribs, ...mediaSizeAttrs(width, height) },
+    }),
     iframe: (tagName, attribs) => ({
       tagName,
       attribs: {
@@ -129,11 +154,17 @@ const OPTIONS: sanitizeHtml.IOptions = {
         allow: "encrypted-media; picture-in-picture; fullscreen",
         sandbox:
           "allow-scripts allow-same-origin allow-presentation allow-popups",
+        ...mediaSizeAttrs(attribs.width, attribs.height),
       },
     }),
     video: (tagName, attribs) => ({
       tagName,
-      attribs: { src: attribs.src ?? "", controls: "", preload: "metadata" },
+      attribs: {
+        src: attribs.src ?? "",
+        controls: "",
+        preload: "metadata",
+        ...mediaSizeAttrs(attribs.width, attribs.height),
+      },
     }),
     pre: (tagName) => ({ tagName, attribs: { tabindex: "0" } }),
     // A checklist box is read-only on the site and needs a name of its own: the label around it holds nothing.
@@ -155,6 +186,7 @@ const OPTIONS: sanitizeHtml.IOptions = {
         "aria-label": attribs["aria-label"]?.trim()
           ? attribs["aria-label"].trim()
           : "Audio",
+        ...audioWidthAttrs(audioWidth(attribs.style)),
       },
     }),
     a: (tagName, attribs) => {

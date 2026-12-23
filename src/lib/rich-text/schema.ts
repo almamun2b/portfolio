@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { fontOf } from "./fonts";
+
 /** The stored shape of an article: a TipTap (ProseMirror) document with an allow-list of nodes and marks. */
 export const NODE_TYPES = [
   "doc",
@@ -59,7 +61,12 @@ const mark = z.union([
     attrs: z.looseObject({
       fontSize: z
         .string()
-        .refine((v) => fontSizeOf(v) !== null, "Use a size from 8px to 96px."),
+        .refine((v) => fontSizeOf(v) !== null, "Use a size from 8px to 96px.")
+        .nullish(),
+      fontFamily: z
+        .string()
+        .refine((v) => fontOf(v) !== null, "Choose a font from the list.")
+        .nullish(),
     }),
   }),
   z.object({

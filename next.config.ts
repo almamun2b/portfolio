@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { env } from "./src/env";
+import { UPLOAD_ORIGINS } from "./src/lib/media/storage-config";
 import { EMBED_HOSTS } from "./src/lib/rich-text/media-url";
 
 const root = import.meta.dirname;
@@ -16,9 +17,10 @@ const csp = [
   // the embed hosts the editor and the sanitizer allow.
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
-  `frame-src ${EMBED_HOSTS.map((host) => `https://${host}`).join(" ")}`,
+  `frame-src 'self' ${EMBED_HOSTS.map((host) => `https://${host}`).join(" ")}`,
   "font-src 'self'",
-  "connect-src 'self'",
+  // The browser sends media files straight to the store chosen in Settings.
+  ["connect-src 'self'", ...UPLOAD_ORIGINS].join(" "),
   "worker-src 'self' blob:",
   "frame-ancestors 'none'",
   "base-uri 'self'",
@@ -87,12 +89,20 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   // Links prefetch a route's shared App Shell (static + cached content).
   partialPrefetching: true,
+  experimental: {
+    // Check for instant navigation only where a segment asks for it (`instant`
+    // in the (site) layout). The admin's boundary is skipped on the server on
+    // purpose (components/admin/loading-boundary.tsx), which the check can't see.
+    instantInsights: { validationLevel: "manual-warning" },
+  },
   cacheLife: {
     // Admin lists and stats: tags drive freshness (updateTag/revalidateTag in
     // the mutation); the timers are only a safety net.
     admin: { stale: 60, revalidate: 3600, expire: 86400 },
   },
-  images: { formats: ["image/avif", "image/webp"] },
+  images: {
+    formats: ["image/avif", "image/webp"],
+  },
   headers() {
     return [
       {
@@ -105,6 +115,11 @@ const nextConfig: NextConfig = {
               { key: "Content-Security-Policy-Report-Only", value: csp },
             ],
       },
+      {
+        // Uploaded files: the library shows PDFs in a frame.
+        source: "/media/:path*",
+        headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }],
+      },
     ];
   },
   redirects() {
@@ -113,6 +128,17 @@ const nextConfig: NextConfig = {
         source,
         destination,
         permanent: true,
+      })),
+      // Addresses people type by habit. Not permanent, so browsers don't
+      // remember them if these pages ever exist.
+      ...[
+        ["/login", "/admin/sign-in"],
+        ["/admin/login", "/admin/sign-in"],
+        ["/admin/ui-kit", "/admin/ui-kit/buttons"],
+      ].map(([source = "", destination = ""]) => ({
+        source,
+        destination,
+        permanent: false,
       })),
     ];
   },

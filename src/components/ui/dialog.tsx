@@ -3,13 +3,7 @@
 import { cva } from "class-variance-authority";
 import { cn } from "cn";
 import { X } from "lucide-react";
-import {
-  useEffect,
-  useId,
-  useRef,
-  type CSSProperties,
-  type ReactNode,
-} from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 
 // Built on the native modal <dialog>: the browser handles the focus trap,
 // Esc, inertness of the page behind, and returning focus to the opener.
@@ -17,7 +11,7 @@ import {
 
 const dialogVariants = cva(
   [
-    "fixed m-auto overflow-visible bg-transparent p-0 text-foreground",
+    "fixed m-auto overflow-visible bg-transparent p-0 text-left whitespace-normal text-foreground",
     "backdrop:bg-backdrop backdrop:backdrop-blur-sm",
     "opacity-0 open:opacity-100 starting:open:opacity-0",
     "transition-[opacity,translate,scale,display,overlay] transition-discrete duration-300 ease-out-expo",
@@ -28,17 +22,25 @@ const dialogVariants = cva(
     variants: {
       side: {
         center:
-          "max-h-[calc(100dvh-2rem)] w-[min(100%-2rem,var(--dialog-width))] scale-95 open:scale-100 starting:open:scale-95",
+          "max-h-[calc(100dvh-2rem)] scale-95 open:scale-100 starting:open:scale-95",
         right:
-          "mr-0 h-dvh max-h-none w-[min(100%,var(--dialog-width))] translate-x-full open:translate-x-0 starting:open:translate-x-full",
-        left: "ml-0 h-dvh max-h-none w-[min(100%,var(--dialog-width))] -translate-x-full open:translate-x-0 starting:open:-translate-x-full",
+          "mr-0 h-dvh max-h-none translate-x-full open:translate-x-0 starting:open:translate-x-full",
+        left: "ml-0 h-dvh max-h-none -translate-x-full open:translate-x-0 starting:open:-translate-x-full",
       },
     },
     defaultVariants: { side: "center" },
   },
 );
 
-const WIDTHS = { sm: "26rem", md: "34rem", lg: "48rem", xl: "80rem" } as const;
+const WIDTHS = {
+  sm: "w-[min(100%-2rem,26rem)]",
+  md: "w-[min(100%-2rem,34rem)]",
+  lg: "w-[min(100%-2rem,48rem)]",
+  xl: "w-[min(100%-2rem,80rem)]",
+} as const;
+
+/** Side panels are narrower than a centered dialog unless a size is asked for. */
+const PANEL_WIDTH = "w-[min(100%-2rem,24rem)]";
 
 export interface DialogProps {
   open: boolean;
@@ -51,6 +53,8 @@ export interface DialogProps {
   size?: keyof typeof WIDTHS;
   className?: string;
   panelClassName?: string;
+  /** The part under the title, which scrolls when it is too tall. */
+  bodyClassName?: string;
   children: ReactNode;
 }
 
@@ -64,6 +68,7 @@ export function Dialog({
   size,
   className,
   panelClassName,
+  bodyClassName,
   children,
 }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -74,7 +79,11 @@ export function Dialog({
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      dialog.showModal();
+      // The browser goes to the first control, which is the close button.
+      dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    }
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
@@ -85,8 +94,9 @@ export function Dialog({
       aria-describedby={description ? descriptionId : undefined}
       // Light dismiss where supported; the click handler covers the rest.
       {...{ closedby: "any" }}
-      onClose={() => {
-        onOpenChange(false);
+      // React also hands a dialog the "close" of a dialog opened inside it.
+      onClose={(event) => {
+        if (event.target === event.currentTarget) onOpenChange(false);
       }}
       // Close only when the press both starts and ends on the backdrop, so a
       // text selection dragged out of the panel doesn't dismiss it.
@@ -98,17 +108,11 @@ export function Dialog({
           ref.current?.close();
         pressedBackdrop.current = false;
       }}
-      className={cn(dialogVariants({ side }), className)}
-      style={
-        {
-          // Side panels keep their 24rem default unless a size is asked for.
-          "--dialog-width": size
-            ? WIDTHS[size]
-            : side === "center"
-              ? WIDTHS.md
-              : "24rem",
-        } as CSSProperties
-      }
+      className={cn(
+        dialogVariants({ side }),
+        side === "center" || size ? WIDTHS[size ?? "md"] : PANEL_WIDTH,
+        className,
+      )}
     >
       <div
         className={cn(
@@ -143,6 +147,7 @@ export function Dialog({
           className={cn(
             "min-h-0 flex-1 overflow-y-auto",
             !hideHeader && "px-5 pb-6 sm:px-6",
+            bodyClassName,
           )}
         >
           {children}

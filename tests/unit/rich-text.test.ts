@@ -1,4 +1,7 @@
+import { deviceFont, fontOf, SITE_FONTS } from "@/lib/rich-text/fonts";
+import { sideFor } from "@/lib/rich-text/media-size";
 import { describe, expect, it } from "vitest";
+import { wrapTables } from "@/lib/rich-text/tables";
 import {
   htmlToText,
   readingMinutes,
@@ -190,5 +193,144 @@ describe("htmlToText and readingMinutes", () => {
     expect(readingMinutes("")).toBe(1);
     expect(readingMinutes("a few words")).toBe(1);
     expect(readingMinutes(Array(660).fill("word").join(" "))).toBe(3);
+  });
+});
+
+describe("wrapTables", () => {
+  it("boxes every table and nothing written as text", () => {
+    const html = sanitizePostHtml(
+      '<p>a &lt;table&gt;</p><img src="https://a.test/x.png" alt="<table>"><table><tbody><tr><td>1</td></tr></tbody></table>',
+    );
+    const out = wrapTables(html);
+    expect(out.match(/class="table-scroll"/g)).toHaveLength(1);
+    expect(out).toContain('tabindex="0"><table><tbody>');
+    expect(out).toContain("</table></div>");
+  });
+});
+
+describe("files from the media library", () => {
+  it.each([
+    "/media/public/2026/12/a-1.png",
+    "/media/production/public/2026/12/a-1.png",
+  ])("keeps an image block from %s", (src) => {
+    const html = sanitizePostHtml(
+      `<figure data-kind="mediaImage"><img src="${src}" alt="A"></figure>`,
+    );
+    expect(html).toContain(`src="${src}"`);
+    expect(html).toContain('data-kind="mediaImage"');
+  });
+
+  it("keeps a library video and rebuilds its attributes", () => {
+    const html = sanitizePostHtml(
+      '<figure data-kind="mediaVideo"><video src="/media/public/2026/12/a-1.mp4" autoplay onplay="x()"></video></figure>',
+    );
+    expect(html).toContain('src="/media/public/2026/12/a-1.mp4"');
+    expect(html).not.toMatch(/autoplay|onplay/);
+  });
+});
+
+describe("the size of a picture or video", () => {
+  const image = (attrs: string) =>
+    sanitizePostHtml(
+      `<figure data-kind="mediaImage"><img src="https://x.dev/a.png" alt="a" ${attrs}></figure>`,
+    );
+
+  it("keeps width and height and adds the style that scales them", () => {
+    const html = image('width="400" height="300"');
+    expect(html).toContain('width="400" height="300"');
+    expect(html).toMatch(
+      /style="width:\s?400px;\s?aspect-ratio:\s?400 \/ 300"/,
+    );
+  });
+
+  it.each([
+    'width="400"',
+    'width="5" height="5"',
+    'width="99999" height="300"',
+    'width="40%" height="300"',
+    'style="position:fixed;width:400px"',
+  ])("drops a size it can't trust: %s", (attrs) => {
+    expect(image(attrs)).not.toMatch(/width=|style=/);
+  });
+
+  it("works for videos and players too", () => {
+    const html = sanitizePostHtml(
+      '<figure data-kind="mediaVideo"><video src="https://x.dev/a.mp4" width="320" height="180"></video></figure>' +
+        '<figure data-kind="videoEmbed"><iframe src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ" width="640" height="360"></iframe></figure>',
+    );
+    expect(html).toContain('width="320" height="180"');
+    expect(html).toContain('width="640" height="360"');
+  });
+
+  it("finds the other side from the proportions", () => {
+    expect(sideFor("width", 400, 16 / 9)).toBe(225);
+    expect(sideFor("height", 225, 16 / 9)).toBe(400);
+  });
+});
+
+describe("the side media stands on", () => {
+  it("keeps left and right and nothing else", () => {
+    const figure = (align: string) =>
+      sanitizePostHtml(
+        `<figure data-kind="mediaImage" data-align="${align}"><img src="https://x.dev/a.png" alt="a"></figure>`,
+      );
+    expect(figure("left")).toContain('data-align="left"');
+    expect(figure("right")).toContain('data-align="right"');
+    expect(figure("center")).not.toMatch(/data-align=/);
+    expect(figure('x" onclick="a()')).not.toMatch(/data-align="x|onclick/);
+  });
+});
+
+describe("the width of an audio player", () => {
+  const audio = (style: string) =>
+    sanitizePostHtml(
+      `<figure data-kind="audioFile"><audio src="https://x.dev/a.mp3" style="${style}"></audio></figure>`,
+    );
+
+  it("is kept", () => {
+    expect(audio("width: 320px")).toMatch(/style="width:\s?320px"/);
+  });
+
+  it.each(["width: 20px", "width: 50%", "position: fixed", "width: 99999px"])(
+    "is dropped when it can't be trusted: %s",
+    (style) => {
+      expect(audio(style)).not.toContain("style=");
+    },
+  );
+});
+
+describe("the font of a piece of text", () => {
+  const span = (font: string) =>
+    sanitizePostHtml(`<p><span style="font-family: ${font}">a</span></p>`);
+
+  it("keeps every font the editor can write", () => {
+    for (const { stack } of [
+      ...SITE_FONTS,
+      ...["Georgia", "Noto Sans Bengali", "Courier New"].map(deviceFont),
+    ].filter((font) => font !== null)) {
+      expect(fontOf(stack)?.stack).toBe(stack);
+      expect(span(stack).replaceAll("&#39;", "'")).toContain(stack);
+    }
+  });
+
+  it.each([
+    "Georgia",
+    "url(https://evil.test/x)",
+    "'A'; position: fixed",
+    "var(--secret), serif",
+  ])("drops anything else: %s", (font) => {
+    expect(fontOf(font)).toBeNull();
+    expect(span(font)).not.toContain("style=");
+  });
+
+  it("refuses a font name that could leave its quotes", () => {
+    expect(deviceFont("A', serif; x: '")).toBeNull();
+    expect(deviceFont("")).toBeNull();
+  });
+
+  it("falls back to a font of the same sort", () => {
+    expect(deviceFont("Georgia")?.stack).toBe("'Georgia', serif");
+    expect(deviceFont("Fira Code")?.stack).toMatch(/monospace$/);
+    expect(deviceFont("Noto Sans")?.stack).toMatch(/sans-serif$/);
   });
 });

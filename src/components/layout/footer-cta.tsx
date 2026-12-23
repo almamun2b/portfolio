@@ -8,7 +8,7 @@ import { Container } from "./container";
 export function FooterCta({ profile }: { profile: Profile }) {
   return (
     <Container className="pt-16 sm:pt-20">
-      <div className="relative isolate overflow-hidden rounded-[2rem] border border-border-strong bg-[linear-gradient(135deg,color-mix(in_srgb,var(--primary)_14%,transparent),color-mix(in_srgb,var(--secondary)_8%,transparent))] px-6 py-12 sm:px-12 sm:py-16">
+      <div className="relative isolate overflow-hidden rounded-[2rem] border border-border-strong bg-linear-135 from-primary/14 to-secondary/8 px-6 py-12 sm:px-12 sm:py-16">
         <div
           aria-hidden="true"
           className="absolute -top-24 -right-24 -z-10 size-72 rounded-full bg-gradient-brand opacity-25 blur-3xl motion-safe:animate-glow-float"

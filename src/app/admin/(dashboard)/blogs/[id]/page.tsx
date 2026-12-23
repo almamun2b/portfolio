@@ -27,7 +27,11 @@ export default async function EditPostPage({
         description={`/blog/${post.slug} · ${String(post.readingMinutes)} min read`}
         actions={
           post.status === "PUBLISHED" ? (
-            <ButtonLink href={`/blog/${post.slug}` as Route} variant="outline">
+            <ButtonLink
+              href={`/blog/${post.slug}` as Route}
+              variant="outline"
+              external
+            >
               <ExternalLink aria-hidden="true" /> View on site
             </ButtonLink>
           ) : undefined

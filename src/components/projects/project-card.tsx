@@ -51,6 +51,7 @@ export function ProjectCard({
         <Heading className="text-xl leading-snug font-semibold">
           <Link
             href={projectHref(project.slug)}
+            prefetch
             className="rounded-sm after:absolute after:inset-0 after:z-10 after:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {project.title}

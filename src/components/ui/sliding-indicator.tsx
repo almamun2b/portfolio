@@ -94,7 +94,7 @@ export function SlidingIndicator({
   className,
 }: {
   state: IndicatorState;
-  className?: string;
+  className?: string | false;
 }) {
   const { box, animate } = state;
   if (!box) return null;

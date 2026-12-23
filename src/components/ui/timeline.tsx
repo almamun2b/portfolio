@@ -43,7 +43,7 @@ export function TimelineItem({
         className={cn(
           "absolute top-1.5 left-0 flex size-6 items-center justify-center rounded-full border sm:left-2",
           current
-            ? "border-primary bg-primary/20 text-primary shadow-[0_0_0_6px_color-mix(in_srgb,var(--primary)_14%,transparent)]"
+            ? "border-primary bg-primary/20 text-primary ring-6 ring-primary/14"
             : "border-border-strong bg-card-solid text-muted-foreground",
         )}
       >

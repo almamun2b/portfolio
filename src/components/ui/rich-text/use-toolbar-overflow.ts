@@ -7,7 +7,8 @@ const BUTTON = 34; // 32px button + 2px gap
 const DIVIDER = 11; // 1px line + 8px margin + 2px gap
 // The 176px block select, its gap, and the divider that always follows it (9px line and margins + 2 gaps).
 const BLOCK_SELECT = 187;
-const BLOCK_SELECT_COMPACT = 123; // w-28 instead of w-44, and no font size field
+const BLOCK_SELECT_COMPACT = 123; // w-28 instead of w-44, and no font or font size
+const FONT = 130; // the 128px font select + its gap
 const FONT_SIZE = 70; // the 68px field + its gap
 /** Below this the block select shrinks, so bold, italic, link and `+` still fit on a phone. */
 const COMPACT_BELOW = 368;
@@ -45,7 +46,9 @@ export function splitTools(tools: ToolItem[], width: number) {
   // The block select and the + button, plus room kept for every pinned tool so the tools before them cannot take it.
   const pinnedCount = inBar.filter((t) => t.pinned).length;
   let used =
-    (isCompact(width) ? BLOCK_SELECT_COMPACT : BLOCK_SELECT + FONT_SIZE) +
+    (isCompact(width)
+      ? BLOCK_SELECT_COMPACT
+      : BLOCK_SELECT + FONT + FONT_SIZE) +
     BUTTON +
     (pinnedCount ? pinnedCount * BUTTON + DIVIDER : 0);
   let last: string | undefined;

@@ -6,7 +6,10 @@ import type {
   HTMLAttributes,
   ReactElement,
   ReactNode,
+  RefObject,
 } from "react";
+import type { Align, Side } from "./_internal/floating";
+import { moveFocus } from "./_internal/move-focus";
 import {
   Popover,
   PopoverContent,
@@ -14,10 +17,13 @@ import {
   usePopoverContext,
 } from "./popover";
 
+const MENU_ITEMS = '[role="menuitem"]:not(:disabled)';
+
 export function DropdownMenu(props: {
   children: ReactNode;
-  side?: "top" | "bottom" | "left" | "right";
-  align?: "start" | "center" | "end";
+  side?: Side;
+  align?: Align;
+  anchorRef?: RefObject<HTMLElement | null>;
 }) {
   return <Popover {...props} />;
 }
@@ -26,7 +32,7 @@ export function DropdownMenuTrigger({
   children,
   className,
 }: {
-  children: ReactElement;
+  children: ReactElement<ButtonHTMLAttributes<HTMLButtonElement>>;
   className?: string;
 }) {
   return (
@@ -40,30 +46,21 @@ export function DropdownMenuContent({
   className,
   children,
   onKeyDown,
+  onToggle,
   ...props
 }: HTMLAttributes<HTMLDivElement>) {
-  function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    const items = [
-      ...event.currentTarget.querySelectorAll<HTMLElement>(
-        '[role="menuitem"]:not(:disabled)',
-      ),
-    ];
-    const index = items.indexOf(document.activeElement as HTMLElement);
-    const move = (to: number) => {
-      event.preventDefault();
-      items.at(to % items.length)?.focus();
-    };
-    if (event.key === "ArrowDown") move(index + 1);
-    else if (event.key === "ArrowUp") move(index <= 0 ? -1 : index - 1);
-    else if (event.key === "Home") move(0);
-    else if (event.key === "End") move(-1);
-    onKeyDown?.(event);
-  }
-
   return (
     <PopoverContent
       role="menu"
-      onKeyDown={handleKeyDown}
+      onKeyDown={(event) => {
+        moveFocus(event, MENU_ITEMS, { typeahead: true });
+        onKeyDown?.(event);
+      }}
+      onToggle={(event) => {
+        if (event.newState === "open")
+          event.currentTarget.querySelector<HTMLElement>(MENU_ITEMS)?.focus();
+        onToggle?.(event);
+      }}
       className={cn("p-1.5", className)}
       {...props}
     >

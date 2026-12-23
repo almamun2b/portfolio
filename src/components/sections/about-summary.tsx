@@ -36,7 +36,7 @@ export function AboutSummary({
             {stats.map((stat) => (
               <div
                 key={stat.label}
-                className="flex flex-col gap-1 bg-[color-mix(in_srgb,var(--card-solid)_92%,transparent)] px-5 py-5"
+                className="flex flex-col gap-1 bg-card-solid/92 px-5 py-5"
               >
                 <dt className="order-2 text-[0.72rem] font-semibold tracking-wider text-muted-foreground uppercase">
                   {stat.label}

@@ -1,7 +1,9 @@
 import {
   BriefcaseBusiness,
+  Component,
   FolderKanban,
   FolderTree,
+  Images,
   Inbox,
   LayoutDashboard,
   Newspaper,
@@ -21,6 +23,8 @@ export interface NavItem {
   label: string;
   description: string;
   icon: LucideIcon;
+  /** Where the menu goes when the module opens on a page below `href`. */
+  start?: string;
   /** "soon" modules render a Coming soon page and a badge. */
   status: "ready" | "soon";
 }
@@ -44,33 +48,7 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    label: "Management",
-    items: [
-      {
-        href: "/admin/users",
-        label: "Users",
-        description: "Add, edit, disable, and remove admin accounts.",
-        icon: Users,
-        status: "ready",
-      },
-      {
-        href: "/admin/messages",
-        label: "Messages",
-        description: "Contact-form submissions from visitors.",
-        icon: Inbox,
-        status: "ready",
-      },
-      {
-        href: "/admin/audit-log",
-        label: "Audit log",
-        description: "Who signed in and what changed.",
-        icon: ScrollText,
-        status: "ready",
-      },
-    ],
-  },
-  {
-    label: "Content",
+    label: "Portfolio",
     items: [
       {
         href: "/admin/projects",
@@ -87,8 +65,20 @@ export const NAV_GROUPS: NavGroup[] = [
         status: "ready",
       },
       {
+        href: "/admin/professions",
+        label: "Professions",
+        description: "Roles, experience, and services.",
+        icon: BriefcaseBusiness,
+        status: "soon",
+      },
+    ],
+  },
+  {
+    label: "Blog",
+    items: [
+      {
         href: "/admin/blogs",
-        label: "Blogs",
+        label: "Posts",
         description: "Articles and notes.",
         icon: Newspaper,
         status: "ready",
@@ -100,12 +90,29 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Tags,
         status: "ready",
       },
+    ],
+  },
+  {
+    label: "Library",
+    items: [
       {
-        href: "/admin/professions",
-        label: "Professions",
-        description: "Roles, experience, and services.",
-        icon: BriefcaseBusiness,
-        status: "soon",
+        href: "/admin/media",
+        label: "Media",
+        description: "Images, videos, audio and documents.",
+        icon: Images,
+        status: "ready",
+      },
+    ],
+  },
+  {
+    label: "Audience",
+    items: [
+      {
+        href: "/admin/messages",
+        label: "Inbox",
+        description: "What visitors sent through the contact form.",
+        icon: Inbox,
+        status: "ready",
       },
     ],
   },
@@ -113,10 +120,32 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "System",
     items: [
       {
+        href: "/admin/users",
+        label: "Users",
+        description: "Add, edit, disable, and remove admin accounts.",
+        icon: Users,
+        status: "ready",
+      },
+      {
+        href: "/admin/audit-log",
+        label: "Audit log",
+        description: "Who signed in and what changed.",
+        icon: ScrollText,
+        status: "ready",
+      },
+      {
         href: "/admin/settings",
         label: "Settings",
         description: "Site-wide configuration.",
         icon: Settings,
+        status: "ready",
+      },
+      {
+        href: "/admin/ui-kit",
+        start: "/admin/ui-kit/buttons",
+        label: "UI kit",
+        description: "Every component, with its variants and states.",
+        icon: Component,
         status: "ready",
       },
     ],

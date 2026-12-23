@@ -23,16 +23,14 @@ export interface MenuUser {
  * The signed-in user block at the bottom of the sidebar. In the collapsed rail
  * (the `collapsed:` variant) it leaves just the avatar; the button keeps its
  * "Account menu" name. The menu opens above the block (it sits at the bottom
- * of the viewport), right-aligned with it; in the narrow rail the dropdown's
- * edge clamp makes it grow rightwards instead.
+ * of the viewport) and starts at its left edge, in the narrow rail too.
  */
 export function UserMenu({ user }: { user: MenuUser }) {
   return (
-    <div className="border-t border-border p-3">
+    <div className="border-t border-border px-3 py-1.5">
       <Dropdown
         label="Account menu"
-        align="end"
-        triggerClassName="flex h-14 w-full items-center gap-3 rounded-2xl p-2 text-left hover:bg-muted"
+        triggerClassName="flex h-11 w-full items-center gap-3 rounded-2xl px-2 text-left hover:bg-muted"
         trigger={
           <>
             <Avatar name={user.name} email={user.email} size="sm" />

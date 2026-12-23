@@ -168,8 +168,10 @@ describe("post, category, and contact schemas", () => {
       contactMessageSchema.safeParse({ ...base, email: "nope" }).success,
     ).toBe(false);
     expect(
-      contactMessageSchema.safeParse({ ...base, website: "http://spam.test" })
-        .success,
+      contactMessageSchema.safeParse({
+        ...base,
+        leave_empty: "http://spam.test",
+      }).success,
     ).toBe(false);
   });
 });

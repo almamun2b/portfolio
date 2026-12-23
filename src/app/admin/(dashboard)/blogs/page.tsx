@@ -13,7 +13,7 @@ import { listPosts } from "@/server/modules/posts/posts.service";
 import { listAllBlogCategories } from "@/server/modules/blog-categories/blog-categories.service";
 import { PostsTable } from "./_components/posts-table";
 
-export const metadata: Metadata = { title: "Blogs" };
+export const metadata: Metadata = { title: "Posts" };
 
 export default async function BlogsPage({
   searchParams,
@@ -44,7 +44,7 @@ export default async function BlogsPage({
   return (
     <ListRegion>
       <PageHeader
-        title="Blogs"
+        title="Posts"
         description="Articles and notes for /blog. Drafts stay private until you publish them."
         actions={
           <ButtonLink href="/admin/blogs/new">

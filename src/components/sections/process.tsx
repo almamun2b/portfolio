@@ -34,7 +34,7 @@ export function Process({ steps }: { steps: ProcessStep[] }) {
             index={i}
             className="relative flex flex-col items-center gap-4 text-center"
           >
-            <span className="relative grid size-[4.5rem] place-items-center rounded-full border border-border-glow bg-card-solid font-display text-2xl font-bold text-foreground shadow-[0_0_0_8px_var(--background),0_0_32px_var(--glow-primary)]">
+            <span className="relative grid size-[4.5rem] place-items-center rounded-full border border-border-glow bg-card-solid font-display text-2xl font-bold text-foreground shadow-[0_0_32px] ring-8 shadow-glow-primary ring-background">
               <span className="text-gradient">
                 {String(i + 1).padStart(2, "0")}
               </span>

@@ -39,6 +39,7 @@ export function ProjectRowActions({ project }: { project: ProjectAdminDTO }) {
         {project.status === "PUBLISHED" ? (
           <DropdownLink
             href={projectHref(project.slug)}
+            target="_blank"
             icon={<ExternalLink aria-hidden="true" />}
           >
             View on site

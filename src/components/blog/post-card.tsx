@@ -44,6 +44,7 @@ export function PostCard({
         <Heading className="text-xl leading-snug font-semibold">
           <Link
             href={`/blog/${post.slug}` as Route}
+            prefetch
             className="rounded-sm after:absolute after:inset-0 after:z-10 after:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {post.title}

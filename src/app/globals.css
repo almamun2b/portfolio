@@ -51,6 +51,7 @@
   --ring: #c4b5fd;
 
   --success: #34d399;
+  --warning: #fbbf24;
   --error: #fb7185;
 
   --header: rgb(9 7 15 / 0.82);
@@ -139,6 +140,7 @@
   --ring: #6d28d9;
 
   --success: #047857;
+  --warning: #b45309;
   --error: #be123c;
 
   --header: rgb(248 246 253 / 0.8);
@@ -212,6 +214,7 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-success: var(--success);
+  --color-warning: var(--warning);
   --color-error: var(--error);
   --color-toggle-thumb-foreground: var(--toggle-thumb-foreground);
   --color-traffic-red: var(--traffic-red);
@@ -220,10 +223,18 @@
   --color-surface-light: var(--surface-light);
   --color-device: var(--device);
   --color-backdrop: var(--backdrop);
+  --color-header: var(--header);
+  --color-glow-primary: var(--glow-primary);
+  --color-error-hover: color-mix(in srgb, var(--error) 88%, var(--foreground));
 
   --shadow-card: var(--shadow-card);
   --shadow-lift: var(--shadow-lift);
   --shadow-button: var(--shadow-button);
+  --shadow-focus: 0 0 0 4px color-mix(in srgb, var(--primary) 22%, transparent);
+  --shadow-focus-error: 0 0 0 4px
+    color-mix(in srgb, var(--error) 22%, transparent);
+
+  --opacity-scene: var(--scene-opacity);
 }
 
 @theme {
@@ -331,6 +342,30 @@
   background-image: var(--gradient-tile);
 }
 
+/* Two soft lights behind a designed project cover. */
+@utility bg-cover-glow {
+  background-image:
+    radial-gradient(
+      120% 90% at 10% 0%,
+      color-mix(in srgb, var(--primary) 22%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      90% 80% at 100% 100%,
+      color-mix(in srgb, var(--secondary) 16%, transparent),
+      transparent 60%
+    );
+}
+
+/* Lit from above, behind the hero portrait. */
+@utility bg-portrait-disc {
+  background-image: radial-gradient(
+    circle at 50% 35%,
+    color-mix(in srgb, var(--primary) 35%, var(--card-solid)),
+    var(--card-solid) 70%
+  );
+}
+
 @utility bg-toggle-track {
   background: var(--toggle-track);
 }
@@ -368,8 +403,16 @@
     @apply font-sans;
     scroll-padding-top: 6rem;
     -webkit-tap-highlight-color: transparent;
-    scrollbar-color: var(--primary) transparent;
-    scrollbar-width: thin;
+  }
+
+  /* Every scrollbar on the site is thin. `scrollbar-width` isn't inherited, and
+     in Chrome and Safari setting `scrollbar-color` would switch off the
+     ::-webkit-scrollbar rules below, so only other browsers get these two. */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-color: var(--primary) transparent;
+      scrollbar-width: thin;
+    }
   }
 
   /* A modal <dialog> locks page scroll without JS bookkeeping. */
@@ -430,6 +473,11 @@
   }
   ::-webkit-scrollbar-track {
     background: transparent;
+  }
+  /* In a menu the bar runs along the edge; keep it out of the round corners. */
+  [popover]::-webkit-scrollbar-track,
+  [popover] ::-webkit-scrollbar-track {
+    margin-block: 0.5rem;
   }
   ::-webkit-scrollbar-thumb {
     background: var(--gradient-brand);
@@ -607,6 +655,11 @@
   height: auto;
   max-width: 100%;
 }
+/* The first block sits at the top: a heading's space is for what is above it. */
+.rich-text > :first-child,
+.rich-text .prose > :first-child {
+  margin-top: 0;
+}
 /* Pictures, videos and players the author added, with their captions. */
 .rich-text figure {
   margin: 1.75rem 0;
@@ -614,11 +667,16 @@
 .rich-text figure img {
   display: block;
   margin-inline: auto;
+  /* With a width and height that aren't the picture's own shape, it is cropped, never squashed. */
+  object-fit: cover;
 }
 .rich-text figure video,
 .rich-text figure iframe {
   display: block;
   width: 100%;
+  max-width: 100%;
+  margin-inline: auto;
+  object-fit: cover;
   border: 1px solid var(--border);
   border-radius: 1rem;
   background: var(--card-solid);
@@ -629,6 +687,20 @@
 .rich-text figure audio {
   display: block;
   width: 100%;
+  max-width: 100%;
+  margin-inline: auto;
+}
+.rich-text figure[data-align="left"] :is(img, video, iframe, audio) {
+  margin-left: 0;
+}
+.rich-text figure[data-align="right"] :is(img, video, iframe, audio) {
+  margin-right: 0;
+}
+.rich-text figure[data-align="left"] figcaption {
+  text-align: left;
+}
+.rich-text figure[data-align="right"] figcaption {
+  text-align: right;
 }
 .rich-text figure iframe {
   aspect-ratio: 16 / 9;
@@ -690,25 +762,76 @@
   margin-top: 0.35rem;
   accent-color: var(--primary);
 }
-.rich-text table {
+/* Tables look the same in the editor and in the published post. Separate borders allow the rounded frame. */
+:is(.rich-text, .rte .prose) table {
   width: 100%;
-  border-collapse: collapse;
+  margin: 1.5rem 0;
+  border: 1px solid var(--border-glow);
+  border-radius: 1rem;
+  border-collapse: separate;
+  border-spacing: 0;
   font-size: 0.95rem;
+  line-height: 1.6;
 }
-.rich-text th,
-.rich-text td {
-  border: 1px solid var(--border);
-  padding: 0.6rem 0.85rem;
+:is(.rich-text, .rte .prose) :is(th, td) {
+  border: 0 solid var(--border-strong);
+  border-width: 0 1px 1px 0;
+  padding: 0.7rem 1rem;
   text-align: left;
   vertical-align: top;
+  /* Whole words, even in a narrow column; the box around the table scrolls instead. */
+  overflow-wrap: break-word;
 }
-.rich-text th {
-  background: var(--muted);
-  font-size: 0.78rem;
+.rich-text .table-scroll {
+  margin: 1.5rem 0;
+  overflow-x: auto;
+  border-radius: 1rem;
+}
+.rich-text .table-scroll:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.rich-text .table-scroll table {
+  margin: 0;
+}
+/* On the first line a table starts where text would. */
+.rich-text > .table-scroll:first-child,
+.rich-text .prose > .tableWrapper:first-child > table {
+  margin-top: 0;
+}
+:is(.rich-text, .rte .prose) tr > :last-child {
+  border-right-width: 0;
+}
+:is(.rich-text, .rte .prose) table > :last-child > tr:last-child > * {
+  border-bottom-width: 0;
+}
+:is(.rich-text, .rte .prose) th {
+  border-color: var(--border-glow);
+  background: color-mix(in srgb, var(--primary) 18%, transparent);
+  color: var(--foreground);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted-foreground);
+}
+:is(.rich-text, .rte .prose) tr:nth-child(odd) > td {
+  background: var(--muted);
+}
+:is(.rich-text, .rte .prose)
+  table
+  > :nth-child(1 of thead, tbody)
+  > tr:first-child {
+  > :first-child {
+    border-top-left-radius: calc(1rem - 1px);
+  }
+  > :last-child {
+    border-top-right-radius: calc(1rem - 1px);
+  }
+}
+:is(.rich-text, .rte .prose) table > :last-child > tr:last-child {
+  > :first-child {
+    border-bottom-left-radius: calc(1rem - 1px);
+  }
+  > :last-child {
+    border-bottom-right-radius: calc(1rem - 1px);
+  }
 }
 .rich-text .hljs-comment,
 .rich-text .hljs-quote {

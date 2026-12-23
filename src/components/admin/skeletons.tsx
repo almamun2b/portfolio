@@ -51,12 +51,12 @@ export function ListPageSkeleton() {
  */
 export function UserMenuSkeleton() {
   return (
-    <div role="status" className="border-t border-border p-3">
+    <div role="status" className="border-t border-border px-3 py-1.5">
       <span className="sr-only">Loading account</span>
-      <div className="flex h-14 items-center gap-3 p-2">
+      <div className="flex h-11 items-center gap-3 px-2">
         <Skeleton className="size-8 shrink-0 rounded-full" />
-        <div className="flex min-w-0 flex-1 flex-col gap-2 collapsed:hidden">
-          <Skeleton className="h-4 w-24" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5 collapsed:hidden">
+          <Skeleton className="h-3.5 w-24" />
           <Skeleton className="h-3 w-32 max-w-full" />
         </div>
       </div>

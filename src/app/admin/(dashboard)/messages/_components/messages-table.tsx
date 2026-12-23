@@ -6,10 +6,12 @@ import { Card } from "@/components/ui/card";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
+import { TableSelection } from "@/components/ui/table-selection";
 import type { MessageDTO, Paginated } from "@/lib/dto";
 import { formatDateTime } from "@/lib/format";
 import type { MessageListParams } from "@/lib/schemas/messages";
 import type { SearchParamsInput } from "@/lib/url-state";
+import { BulkActions } from "./bulk-actions";
 import { MessageStatusBadge } from "./message-status-badge";
 
 const PATH = "/admin/messages";
@@ -110,12 +112,14 @@ export function MessagesTable({
           }
         />
       ) : (
-        <>
+        <TableSelection ids={data.data.map((m) => m.id)}>
+          <BulkActions archived={params.status === "ARCHIVED"} />
           <DataTable
-            caption="Messages"
+            caption="Inbox"
             columns={columns}
             rows={data.data}
             getRowId={(m) => m.id}
+            getRowLabel={(m) => `message from ${m.name}`}
             pathname={PATH}
             searchParams={searchParams}
             sortBy={params.sortBy}
@@ -126,7 +130,7 @@ export function MessagesTable({
             searchParams={searchParams}
             meta={data.meta}
           />
-        </>
+        </TableSelection>
       )}
     </Card>
   );

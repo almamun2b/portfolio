@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
-import Script from "next/script";
 import { SIDEBAR_INIT_SCRIPT } from "@/components/admin/sidebar-init";
-import { motionInitScript } from "@/components/layout/motion-toggle";
+import { MOTION_INIT_SCRIPT } from "@/components/layout/motion-init";
+import { FILTER_INIT_SCRIPT } from "@/components/ui/category-filter-init";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { brand } from "@/lib/brand-colors";
 import { personJsonLd, serializeJsonLd, websiteJsonLd } from "@/lib/jsonld";
@@ -34,6 +34,12 @@ const jetbrainsMono = JetBrains_Mono({
   variable: "--font-jetbrains-mono",
   preload: false,
 });
+
+const INIT_SCRIPT = [
+  MOTION_INIT_SCRIPT,
+  SIDEBAR_INIT_SCRIPT,
+  FILTER_INIT_SCRIPT,
+].join(";");
 
 export async function generateMetadata(): Promise<Metadata> {
   const { years } = await getCareerStats();
@@ -93,12 +99,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`dark ${fonts}`} suppressHydrationWarning>
       <body>
-        <Script id="motion-init" strategy="beforeInteractive">
-          {motionInitScript}
-        </Script>
-        <Script id="sidebar-init" strategy="beforeInteractive">
-          {SIDEBAR_INIT_SCRIPT}
-        </Script>
+        {/* A plain inline script: it runs while the page is being read, before
+            anything is drawn. next/script would wait for Next's own files. */}
+        <script dangerouslySetInnerHTML={{ __html: INIT_SCRIPT }} />
         <ThemeProvider>{children}</ThemeProvider>
         <script
           type="application/ld+json"

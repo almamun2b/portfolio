@@ -9,6 +9,7 @@ import {
   SlidingIndicator,
   useSlidingIndicator,
 } from "@/components/ui/sliding-indicator";
+import { FILTER_STYLE_ID } from "./category-filter-init";
 
 export type CategoryFilterValue = string;
 type Counts = Record<CategoryFilterValue, number>;
@@ -61,6 +62,8 @@ export function CategoryFilter({
       (item as HTMLElement).hidden =
         active !== "all" && !slugs.includes(active);
     }
+    // From here on the items are hidden one by one, above.
+    document.getElementById(FILTER_STYLE_ID)?.remove();
   }, [active, base.listId]);
 
   return (

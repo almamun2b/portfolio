@@ -34,7 +34,7 @@ export function MainNav({
                   "inline-flex h-9 items-center rounded-full px-4 text-sm font-medium transition-[color,background-color,box-shadow] duration-200",
                   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                   active
-                    ? "bg-primary/12 text-foreground shadow-[inset_0_0_0_1.5px_var(--primary),0_0_14px_color-mix(in_srgb,var(--primary)_25%,transparent)]"
+                    ? "bg-primary/12 text-foreground shadow-[0_0_14px] inset-ring-[1.5px] shadow-primary/25 inset-ring-primary"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >

@@ -1,6 +1,7 @@
 // Plain, serializable shapes the DAL returns. Dates are ISO strings so they
 // survive unstable_cache (JSON) and the Server -> Client Component boundary.
 // Never add passwordHash, token hashes, or other secrets here.
+import type { MediaDriver } from "./media/storage-config";
 
 export interface UserDTO {
   id: string;
@@ -139,6 +140,41 @@ export interface MessageDTO {
   body: string;
   status: "NEW" | "READ" | "ARCHIVED";
   createdAt: string;
+}
+
+export interface MediaDTO {
+  id: string;
+  kind: "IMAGE" | "VIDEO" | "AUDIO" | "DOCUMENT";
+  /** PRIVATE files open only for signed-in admins and can't be placed on the site. */
+  visibility: "PUBLIC" | "PRIVATE";
+  name: string;
+  alt: string | null;
+  url: string;
+  /** Next's image optimizer may resize it: it is public and on this site. */
+  optimizable: boolean;
+  /** The store it is in. */
+  driver: MediaDriver;
+  mimeType: string;
+  size: number;
+  width: number | null;
+  height: number | null;
+  /** Seconds. */
+  duration: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** A post or project that shows a media file. */
+export interface MediaUsageDTO {
+  type: "post" | "project";
+  id: string;
+  title: string;
+  status: PublishStatusDTO;
+}
+
+export interface MediaDetailDTO extends MediaDTO {
+  uploadedBy: string | null;
+  usage: MediaUsageDTO[];
 }
 
 export interface PaginationMeta {

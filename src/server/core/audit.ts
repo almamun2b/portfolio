@@ -24,10 +24,19 @@ export async function writeAudit(
   event: AuditEvent,
   client: AuditClient = db,
 ): Promise<void> {
+  await writeAudits([event], client);
+}
+
+/** One row per event in a single insert, for changes to many records at once. */
+export async function writeAudits(
+  events: AuditEvent[],
+  client: AuditClient = db,
+): Promise<void> {
+  if (!events.length) return;
   try {
     const [ip, userAgent] = await Promise.all([getClientIp(), getUserAgent()]);
-    await client.auditLog.create({
-      data: {
+    await client.auditLog.createMany({
+      data: events.map((event) => ({
         actorId: event.actorId ?? null,
         action: event.action,
         targetType: event.targetType ?? null,
@@ -36,9 +45,9 @@ export async function writeAudit(
         userAgent,
         metadata: (event.metadata ?? undefined) as
           Prisma.InputJsonValue | undefined,
-      },
+      })),
     });
   } catch (error) {
-    logger.error("audit.write_failed", error, { action: event.action });
+    logger.error("audit.write_failed", error, { action: events[0]?.action });
   }
 }

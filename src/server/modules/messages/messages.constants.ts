@@ -23,4 +23,10 @@ export const messageTags = {
   submit: () => [CACHE_TAGS.MESSAGES, CACHE_TAGS.DASHBOARD],
   setStatus: changed,
   remove: changed,
+  bulk: ({ ids }: { ids: string[] }) => [
+    CACHE_TAGS.MESSAGES,
+    ...ids.map((id) => CACHE_TAGS.message(id)),
+    CACHE_TAGS.DASHBOARD,
+    CACHE_TAGS.AUDIT,
+  ],
 } satisfies MutationTags;

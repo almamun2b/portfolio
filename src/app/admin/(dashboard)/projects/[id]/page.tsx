@@ -30,7 +30,11 @@ export default async function EditProjectPage({
         description={`/projects/${project.slug}`}
         actions={
           project.status === "PUBLISHED" ? (
-            <ButtonLink href={projectHref(project.slug)} variant="outline">
+            <ButtonLink
+              href={projectHref(project.slug)}
+              variant="outline"
+              external
+            >
               <ExternalLink aria-hidden="true" /> View on site
             </ButtonLink>
           ) : undefined

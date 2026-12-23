@@ -39,6 +39,7 @@ export function PostRowActions({ post }: { post: PostDTO }) {
         {post.status === "PUBLISHED" ? (
           <DropdownLink
             href={`/blog/${post.slug}` as Route}
+            target="_blank"
             icon={<ExternalLink aria-hidden="true" />}
           >
             View on site

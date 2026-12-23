@@ -1,10 +1,11 @@
 import type { MessageDTO, Paginated } from "@/lib/dto";
 import type {
   ContactMessageInput,
+  MESSAGE_BULK_CHANGES,
   MessageListParams,
 } from "@/lib/schemas/messages";
 import { contactMessageSchema } from "@/lib/schemas/messages";
-import { writeAudit } from "@/server/core/audit";
+import { writeAudit, writeAudits } from "@/server/core/audit";
 import { CACHE_TAGS } from "@/server/core/cache";
 import { db } from "@/server/core/db";
 import { AppError } from "@/server/core/errors/app-error";
@@ -25,15 +26,11 @@ const SUBMIT_WINDOW_MS = 60 * 60 * 1000;
 
 // ---- public write ----------------------------------------------------------
 
-/**
- * Stores a contact-form submission. The honeypot (`website`) is silently
- * accepted-and-dropped so bots learn nothing; real people never fill it.
- */
+/** Stores a contact-form submission. The schema refuses a filled honeypot. */
 export async function submitContactMessage(
   input: ContactMessageInput,
-): Promise<{ stored: boolean }> {
+): Promise<void> {
   const data = contactMessageSchema.parse(input);
-  if (data.website) return { stored: false };
   const ip = await getClientIp();
   const limit = await consume(`contact:${ip}`, SUBMIT_LIMIT, SUBMIT_WINDOW_MS);
   if (!limit.allowed) {
@@ -52,7 +49,6 @@ export async function submitContactMessage(
     },
     select: { id: true },
   });
-  return { stored: true };
 }
 
 // ---- admin reads -----------------------------------------------------------
@@ -158,5 +154,67 @@ export async function deleteMessage(id: string): Promise<void> {
       tx,
     );
     await tx.message.delete({ where: { id } });
+  });
+}
+
+/** Which messages a bulk change touches, so "read" never un-archives one. */
+const BULK_CHANGES = {
+  read: { from: ["NEW"], to: "READ" },
+  archive: { from: ["NEW", "READ"], to: "ARCHIVED" },
+  restore: { from: ["ARCHIVED"], to: "READ" },
+} as const;
+
+/** Changes the ticked messages together; ones already there (or gone) are skipped. */
+export async function changeMessages(
+  ids: string[],
+  change: (typeof MESSAGE_BULK_CHANGES)[number],
+): Promise<{ count: number }> {
+  const actor = await assertAdmin();
+  const { from, to } = BULK_CHANGES[change];
+  return db.$transaction(async (tx) => {
+    const rows = await tx.message.findMany({
+      where: { id: { in: ids }, status: { in: [...from] } },
+      select: { id: true, status: true },
+    });
+    const { count } = await tx.message.updateMany({
+      where: { id: { in: rows.map((row) => row.id) } },
+      data: { status: to },
+    });
+    await writeAudits(
+      rows.map((row) => ({
+        actorId: actor.id,
+        action: "message.update",
+        targetType: "message",
+        targetId: row.id,
+        metadata: { from: row.status, to },
+      })),
+      tx,
+    );
+    return { count };
+  });
+}
+
+export async function deleteMessages(
+  ids: string[],
+): Promise<{ count: number }> {
+  const actor = await assertAdmin();
+  return db.$transaction(async (tx) => {
+    const rows = await tx.message.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, email: true },
+    });
+    await writeAudits(
+      rows.map((row) => ({
+        actorId: actor.id,
+        action: "message.delete",
+        targetType: "message",
+        targetId: row.id,
+        metadata: { email: row.email },
+      })),
+      tx,
+    );
+    return tx.message.deleteMany({
+      where: { id: { in: rows.map((row) => row.id) } },
+    });
   });
 }

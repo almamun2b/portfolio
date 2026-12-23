@@ -10,7 +10,7 @@ import { requireAdmin } from "@/server/modules/auth/auth.guard";
 import { listMessages } from "@/server/modules/messages/messages.service";
 import { MessagesTable } from "./_components/messages-table";
 
-export const metadata: Metadata = { title: "Messages" };
+export const metadata: Metadata = { title: "Inbox" };
 
 export default async function MessagesPage({
   searchParams,
@@ -39,8 +39,8 @@ export default async function MessagesPage({
   return (
     <ListRegion>
       <PageHeader
-        title="Messages"
-        description="What visitors sent through the contact form. Reply by email; mark a message read or archive it when you're done."
+        title="Inbox"
+        description="What visitors sent through the contact form. Reply by email, then archive what is done."
       />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <SearchInput

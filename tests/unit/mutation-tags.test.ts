@@ -6,6 +6,7 @@ import { accountTags } from "@/server/modules/account/account.constants";
 import { sessionTags } from "@/server/modules/sessions/sessions.constants";
 import { blogCategoryTags } from "@/server/modules/blog-categories/blog-categories.constants";
 import { projectCategoryTags } from "@/server/modules/project-categories/project-categories.constants";
+import { mediaTags } from "@/server/modules/media/media.constants";
 import { messageTags } from "@/server/modules/messages/messages.constants";
 import { postTags } from "@/server/modules/posts/posts.constants";
 import { projectTags } from "@/server/modules/projects/projects.constants";
@@ -57,6 +58,12 @@ describe("mutation tag maps", () => {
         CACHE_TAGS.user("me"),
         CACHE_TAGS.sessions("me"),
       ]),
+    );
+  });
+
+  it("a new private test image refreshes your user and the media library", () => {
+    expect(accountTags.setPrivateImage({}, { userId: "me" })).toEqual(
+      expect.arrayContaining([CACHE_TAGS.user("me"), CACHE_TAGS.MEDIA]),
     );
   });
 
@@ -129,6 +136,7 @@ describe("content mutation tags reach the public site", () => {
     expect(settingsTags.updateProfile()).toContain(CACHE_TAGS.SETTINGS);
     expect(settingsTags.updateSocials()).toContain(CACHE_TAGS.SETTINGS);
     expect(settingsTags.updateAssistant()).toContain(CACHE_TAGS.SETTINGS);
+    expect(settingsTags.updateStorage()).toContain(CACHE_TAGS.SETTINGS);
   });
 
   it("a visitor's message updates the inbox count but writes no audit row", () => {
@@ -137,5 +145,33 @@ describe("content mutation tags reach the public site", () => {
       expect.arrayContaining([CACHE_TAGS.MESSAGES, CACHE_TAGS.DASHBOARD]),
     );
     expect(tags).not.toContain(CACHE_TAGS.AUDIT);
+  });
+
+  it("changing many messages refreshes the inbox and each of them", () => {
+    expect(messageTags.bulk({ ids: ["a", "b"] })).toEqual([
+      CACHE_TAGS.MESSAGES,
+      CACHE_TAGS.message("a"),
+      CACHE_TAGS.message("b"),
+      CACHE_TAGS.DASHBOARD,
+      CACHE_TAGS.AUDIT,
+    ]);
+  });
+
+  it("changing a media file refreshes the library, that file and the audit trail", () => {
+    for (const tags of [
+      mediaTags.update({ id: "m1" }),
+      mediaTags.remove({ id: "m1" }),
+    ])
+      expect(tags).toEqual([
+        CACHE_TAGS.MEDIA,
+        CACHE_TAGS.media("m1"),
+        CACHE_TAGS.AUDIT,
+      ]);
+    expect(mediaTags.create()).toContain(CACHE_TAGS.MEDIA);
+    expect(mediaTags.sync(null, { moved: ["m1"] })).toEqual([
+      CACHE_TAGS.MEDIA,
+      CACHE_TAGS.AUDIT,
+      CACHE_TAGS.media("m1"),
+    ]);
   });
 });

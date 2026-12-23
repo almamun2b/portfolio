@@ -26,6 +26,8 @@ const field = (page: Page, label: RegExp | string) =>
   page.getByLabel(label).filter({ visible: true });
 
 async function expectNoSeriousA11yIssues(page: Page) {
+  // The title streams in with the page, a moment after the address changes.
+  await expect(page).toHaveTitle(/\S/);
   const axe = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
     .analyze();
@@ -42,6 +44,18 @@ async function signIn(page: Page) {
   await field(page, /^Password/).fill(PASSWORD ?? "");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/admin$/);
+}
+
+/** One closes and the next moves under the pointer, where it would wait; so all of them go. */
+async function dismissToasts(page: Page) {
+  const close = page
+    .getByRole("region", { name: "Notifications" })
+    .getByRole("button", { name: "Dismiss notification" });
+  await expect(async () => {
+    if (await close.count()) await close.first().click({ timeout: 1000 });
+    await expect(close).toHaveCount(0, { timeout: 500 });
+  }).toPass();
+  await page.mouse.move(0, 0);
 }
 
 async function deleteRow(
@@ -81,7 +95,9 @@ test("the contact form stores a message the admin can read", async ({
     .getByRole("textbox", { name: /^Message/ })
     .fill("Hello, I would like to talk about a project.");
   await visitor.getByRole("button", { name: "Send message" }).click();
-  await expect(visitor.getByText("Message sent.")).toBeVisible();
+  await expect(
+    visitor.getByRole("heading", { name: "Message sent" }),
+  ).toBeFocused({ timeout: 20_000 });
   await visitor.close();
 
   const admin = await (await browser.newContext()).newPage();
@@ -97,14 +113,39 @@ test("the contact form stores a message the admin can read", async ({
   await expect(admin.getByRole("heading", { level: 1 })).toContainText(
     `Visitor ${stamp}`,
   );
-  await admin.getByRole("button", { name: "Delete" }).click();
+
+  // Back in the list: archive it, then delete it, with the row's checkbox.
+  const tick = `Select message from Visitor ${stamp}`;
+  await admin.goto(`/admin/messages?searchTerm=Visitor ${stamp}`);
+  await admin.getByRole("checkbox", { name: tick }).check();
+  await expectNoSeriousA11yIssues(admin);
+  await admin.getByRole("button", { name: "Archive" }).click();
+  await expect(admin.getByText("1 message archived.")).toBeVisible();
+  await admin.goto(
+    `/admin/messages?status=ARCHIVED&searchTerm=Visitor ${stamp}`,
+  );
   await admin
-    .getByRole("dialog", { name: "Delete this message?" })
-    .getByRole("button", { name: "Delete message" })
+    .getByRole("checkbox", { name: "Select all rows on this page" })
+    .check();
+  await admin.getByRole("button", { name: "Delete", exact: true }).click();
+  await admin
+    .getByRole("dialog", { name: "Delete 1 message?" })
+    .getByRole("button", { name: "Delete 1 message" })
     .click();
-  await expect(admin).toHaveURL(/\/admin\/messages$/);
+  await expect(admin.getByText("No messages match")).toBeVisible();
   await admin.close();
 });
+
+/** Searches a multi-select and picks one option with the keyboard-free path. */
+async function choose(page: Page, label: string, option: string) {
+  const box = page.getByRole("combobox", { name: label });
+  await box.fill(option);
+  await page.getByRole("option", { name: option, exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: `Remove ${option}`, exact: true }),
+  ).toBeVisible();
+  await box.press("Escape");
+}
 
 test("separate project and blog categories, a project, and a post go from draft to the public site", async ({
   page,
@@ -145,8 +186,8 @@ test("separate project and blog categories, a project, and a post go from draft 
     "A summary that is long enough to pass validation.",
   );
   await field(page, "Role line").fill("Sole developer on the whole thing");
-  await page.getByRole("checkbox", { name: projectCategory.name }).check();
-  await page.getByRole("checkbox", { name: "React", exact: true }).check();
+  await choose(page, "Project categories", projectCategory.name);
+  await choose(page, "Technologies", "React");
   await field(page, "The problem").fill("The problem statement for the test.");
   await field(page, "Approach").fill("First point\nSecond point");
   await field(page, "Outcomes").fill("One outcome");
@@ -156,10 +197,10 @@ test("separate project and blog categories, a project, and a post go from draft 
   await expect(
     page.getByRole("heading", { level: 1, name: project.title }),
   ).toBeVisible();
-  // Not found for visitors: the page streams the 404 UI and marks it noindex.
-  const draft = await (
-    await page.request.get(`/projects/${project.slug}`)
-  ).text();
+  // Not found for visitors.
+  const hidden = await page.request.get(`/projects/${project.slug}`);
+  expect(hidden.status()).toBe(404);
+  const draft = await hidden.text();
   expect(draft).toContain('name="robots" content="noindex"');
   expect(draft).not.toContain(project.title);
 
@@ -167,6 +208,13 @@ test("separate project and blog categories, a project, and a post go from draft 
   await field(page, "Status").selectOption("PUBLISHED");
   await page.getByRole("button", { name: "Save project" }).click();
   await expect(page.getByText("Project saved.")).toBeVisible();
+  await dismissToasts(page);
+  // Coming back to the form must not announce the old save again.
+  await page.getByRole("link", { name: "Back to projects" }).click();
+  await expect(page).toHaveURL(/\/admin\/projects$/);
+  await page.goBack();
+  await expect(field(page, "Title")).toBeVisible();
+  await expect(page.getByText("Project saved.")).toHaveCount(0);
   const list = await (await page.request.get("/projects")).text();
   expect(list).toContain(project.title);
   expect(list).toContain(projectCategory.name);
@@ -195,7 +243,7 @@ test("separate project and blog categories, a project, and a post go from draft 
   await page.keyboard.type("Hello from the editor");
   await page.getByRole("button", { name: "Bold" }).click();
   await page.keyboard.type(" and bold text");
-  await page.getByRole("checkbox", { name: blogCategory.name }).check();
+  await choose(page, "Blog categories", blogCategory.name);
   await field(page, "Status").selectOption("PUBLISHED");
   await page.getByRole("button", { name: "Create post" }).click();
   await expect(page).toHaveURL(/\/admin\/blogs\/[a-z0-9]+$/);
@@ -205,6 +253,8 @@ test("separate project and blog categories, a project, and a post go from draft 
   const article = await (await page.request.get(`/blog/${post.slug}`)).text();
   expect(article).toContain("Hello from the editor");
   expect(article).toContain("<strong>");
+  // In the page itself, not in a hidden part that a script shows later.
+  expect(article).not.toContain('<div hidden id="S:');
   const nav = await (await page.request.get("/")).text();
   expect(nav).toContain('href="/blog"');
   const blog = await (await page.request.get("/blog")).text();

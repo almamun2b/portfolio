@@ -3,12 +3,7 @@
 import { cn } from "cn";
 import { Pause, Play } from "lucide-react";
 import { useSyncExternalStore } from "react";
-
-/** localStorage key; the inline script in the root layout reads it before paint. */
-export const MOTION_KEY = "motion";
-
-/** Runs before first paint (root layout), so a paused page never animates. */
-export const motionInitScript = `try{if(localStorage.getItem("${MOTION_KEY}")==="paused")document.documentElement.dataset.motion="paused"}catch(e){}`;
+import { MOTION_KEY } from "./motion-init";
 
 const isPaused = () => document.documentElement.dataset.motion === "paused";
 

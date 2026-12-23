@@ -38,6 +38,7 @@ export function ScreenshotThumbs({
                 src={shot.src}
                 alt=""
                 fill
+                unoptimized={shot.unoptimized}
                 sizes="88px"
                 className={cn(
                   "object-cover",

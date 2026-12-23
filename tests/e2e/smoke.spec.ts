@@ -77,6 +77,16 @@ test("old URLs redirect permanently", async ({ request }) => {
   }
 });
 
+test("sign-in addresses people type by habit lead to the sign-in page", async ({
+  request,
+}) => {
+  for (const from of ["/login", "/admin/login"]) {
+    const response = await request.get(from, { maxRedirects: 0 });
+    expect(response.status(), from).toBe(307);
+    expect(response.headers().location, from).toBe("/admin/sign-in");
+  }
+});
+
 test("icons and manifest are served", async ({ request }) => {
   for (const path of [
     "/favicon.ico",

@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import Image from "next/image";
+import { isOwnImage } from "@/lib/media/own-image";
 
 /** Small stable hash, so a title always gets the same cover. */
 function hash(text: string): number {
@@ -43,7 +44,6 @@ export function PostCover({
   const h = hash(title);
   const glowA = `${String(h % 70)}% ${String((h >> 8) % 60)}%`;
   const glowB = `${String(40 + ((h >> 16) % 60))}% ${String(40 + ((h >> 4) % 60))}%`;
-  const remote = src?.startsWith("https://") ?? false;
 
   return (
     <div
@@ -59,7 +59,7 @@ export function PostCover({
           fill
           sizes={sizes}
           preload={priority}
-          unoptimized={remote}
+          unoptimized={!isOwnImage(src)}
           className="object-cover transition-transform duration-700 ease-out-expo group-hover:scale-[1.04]"
         />
       ) : (
