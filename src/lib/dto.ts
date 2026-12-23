@@ -1,6 +1,7 @@
 // Plain, serializable shapes the DAL returns. Dates are ISO strings so they
 // survive unstable_cache (JSON) and the Server -> Client Component boundary.
 // Never add passwordHash, token hashes, or other secrets here.
+import type { MediaDriver } from "./media/storage-config";
 
 export interface UserDTO {
   id: string;
@@ -149,8 +150,10 @@ export interface MediaDTO {
   name: string;
   alt: string | null;
   url: string;
-  /** Next's image optimizer may resize it: it is on this site or in our own store. */
+  /** Next's image optimizer may resize it: it is public and on this site. */
   optimizable: boolean;
+  /** The store it is in. */
+  driver: MediaDriver;
   mimeType: string;
   size: number;
   width: number | null;

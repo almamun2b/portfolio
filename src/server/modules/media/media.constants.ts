@@ -16,6 +16,11 @@ export const mediaTags = {
   /** Asking where a file may go changes nothing yet. */
   prepare: () => [],
   create: () => [CACHE_TAGS.MEDIA, CACHE_TAGS.AUDIT],
+  sync: (_input: unknown, { moved }: { moved: string[] }) => [
+    CACHE_TAGS.MEDIA,
+    CACHE_TAGS.AUDIT,
+    ...moved.map((id) => CACHE_TAGS.media(id)),
+  ],
   update: changed,
   remove: changed,
 } satisfies MutationTags;

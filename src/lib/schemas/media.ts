@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { MEDIA_KINDS, MEDIA_VISIBILITIES } from "@/lib/media/rules";
+import { MEDIA_DRIVERS } from "@/lib/media/storage-config";
 import { idSchema, listBase, sortByParam, sortOrder } from "./common";
 import { optionalText } from "./form-helpers";
 
@@ -21,6 +22,14 @@ const nameField = z
   .max(200, "Keep the name under 200 characters.");
 const pixels = z.number().int().positive().max(100_000).nullish();
 
+/** One step of copying older files to the store chosen in Settings. */
+export const syncMediaSchema = z.object({
+  /** The one the admin was shown, so a choice made elsewhere can't redirect it. */
+  mediaDriver: z.enum(MEDIA_DRIVERS),
+  after: idSchema.nullish(),
+});
+export type SyncMediaInput = z.output<typeof syncMediaSchema>;
+
 /** Asked before a file is sent: where may it go? */
 export const prepareUploadSchema = z.object({
   name: nameField,
@@ -32,6 +41,7 @@ export type PrepareUploadInput = z.output<typeof prepareUploadSchema>;
 /** Sent after the file arrived in the store. */
 export const saveUploadSchema = z.object({
   pathname: z.string().max(200),
+  driver: z.enum(MEDIA_DRIVERS),
   name: nameField,
   width: pixels,
   height: pixels,

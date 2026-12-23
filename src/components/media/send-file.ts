@@ -9,6 +9,7 @@ import {
   prepareUploadAction,
   saveUploadAction,
 } from "@/server/modules/media/media.actions";
+import type { UploadTarget } from "@/server/modules/media/media.upload";
 import { prepareFile } from "./prepare-file";
 
 interface SendOptions {
@@ -21,9 +22,6 @@ interface SendOptions {
   onProgress?: (percent: number) => void;
 }
 
-/** Above this the file goes up in parts, which survive a short break in the connection. */
-const PARTS_FROM = 20_000_000;
-
 function valueOf<T>(result: ActionResult<T>): T {
   if (result.ok) return result.data;
   throw new Error(
@@ -31,9 +29,24 @@ function valueOf<T>(result: ActionResult<T>): T {
   );
 }
 
-/** PUT with progress, which `fetch` can't report. */
-function putLocal(
-  url: string,
+/** Why a store refused the file. Each answers `{ error: { message } }`, and this site `{ message }`. */
+function reasonOf(answer: string): string {
+  try {
+    const { error, message } = JSON.parse(answer) as {
+      error?: { message?: string };
+      message?: string;
+    };
+    const reason = error?.message ?? message;
+    if (reason) return `The upload was refused: ${reason}`;
+  } catch {
+    // Not JSON, so there is nothing to show.
+  }
+  return "The upload failed. Try again.";
+}
+
+/** Sends the file to the store with progress, which `fetch` can't report. */
+function transfer(
+  { url, method, fields }: UploadTarget,
   file: File,
   { signal, onProgress }: Pick<SendOptions, "signal" | "onProgress">,
 ): Promise<void> {
@@ -48,15 +61,22 @@ function putLocal(
     };
     request.onload = () => {
       if (request.status < 300) resolve();
-      else fail();
+      else reject(new Error(reasonOf(request.responseText)));
     };
     request.onerror = fail;
     request.onabort = fail;
     signal?.addEventListener("abort", () => {
       request.abort();
     });
-    request.open("PUT", url);
-    request.send(file);
+    let body: File | FormData = file;
+    if (fields) {
+      body = new FormData();
+      for (const [name, value] of Object.entries(fields))
+        body.append(name, value);
+      body.append("file", file);
+    }
+    request.open(method, url);
+    request.send(body);
   });
 }
 
@@ -82,27 +102,14 @@ export async function sendFile(
     }),
   );
   signal?.throwIfAborted();
-  if (target.driver === "local")
-    await putLocal(target.url, file, {
-      ...(signal ? { signal } : {}),
-      ...(onProgress ? { onProgress } : {}),
-    });
-  else {
-    const { put } = await import("@vercel/blob/client");
-    await put(target.pathname, file, {
-      access: target.access,
-      token: target.token,
-      contentType: target.mimeType,
-      multipart: file.size > PARTS_FROM,
-      ...(signal ? { abortSignal: signal } : {}),
-      onUploadProgress: ({ percentage }) => {
-        onProgress?.(percentage);
-      },
-    });
-  }
+  await transfer(target, file, {
+    ...(signal ? { signal } : {}),
+    ...(onProgress ? { onProgress } : {}),
+  });
   return valueOf(
     await saveUploadAction(null, {
       pathname: target.pathname,
+      driver: target.driver,
       name: file.name,
       ...details,
     }),

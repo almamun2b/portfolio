@@ -11,6 +11,7 @@ import type { MediaDetailDTO } from "@/lib/dto";
 import { formatBytes } from "@/lib/files";
 import { formatDateTime, formatDuration } from "@/lib/format";
 import { KIND_LABELS } from "@/lib/media/rules";
+import { DRIVER_LABELS } from "@/lib/media/storage-config";
 import { requireAdmin } from "@/server/modules/auth/auth.guard";
 import { getMediaById } from "@/server/modules/media/media.service";
 import { CopyLink } from "./_components/copy-link";
@@ -43,6 +44,7 @@ function facts(media: MediaDetailDTO) {
           ? "Signed-in admins only"
           : "Anyone with the link",
     },
+    { term: "Stored in", value: DRIVER_LABELS[media.driver] },
     { term: "Uploaded", value: formatDateTime(media.createdAt) },
     { term: "Uploaded by", value: media.uploadedBy ?? "A removed user" },
   ];

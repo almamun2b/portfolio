@@ -10,6 +10,6 @@ export default defineConfig({
   datasource: {
     // Prefer a direct connection for Prisma CLI operations; `prisma generate`
     // still runs without a database URL, while app queries use DATABASE_URL.
-    url: env.DIRECT_URL ?? env.DATABASE_URL,
+    url: env.DATABASE_URL_UNPOOLED ?? env.DATABASE_URL,
   },
 });

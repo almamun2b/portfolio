@@ -61,6 +61,12 @@ describe("mutation tag maps", () => {
     );
   });
 
+  it("a new private test image refreshes your user and the media library", () => {
+    expect(accountTags.setPrivateImage({}, { userId: "me" })).toEqual(
+      expect.arrayContaining([CACHE_TAGS.user("me"), CACHE_TAGS.MEDIA]),
+    );
+  });
+
   it("every mutation declares a tag set where it is wired", () => {
     // A new action or route that forgets `tags` would serve stale lists.
     const wiring = readdirSync(modules, { recursive: true, encoding: "utf8" })
@@ -130,6 +136,7 @@ describe("content mutation tags reach the public site", () => {
     expect(settingsTags.updateProfile()).toContain(CACHE_TAGS.SETTINGS);
     expect(settingsTags.updateSocials()).toContain(CACHE_TAGS.SETTINGS);
     expect(settingsTags.updateAssistant()).toContain(CACHE_TAGS.SETTINGS);
+    expect(settingsTags.updateStorage()).toContain(CACHE_TAGS.SETTINGS);
   });
 
   it("a visitor's message updates the inbox count but writes no audit row", () => {
@@ -161,5 +168,10 @@ describe("content mutation tags reach the public site", () => {
         CACHE_TAGS.AUDIT,
       ]);
     expect(mediaTags.create()).toContain(CACHE_TAGS.MEDIA);
+    expect(mediaTags.sync(null, { moved: ["m1"] })).toEqual([
+      CACHE_TAGS.MEDIA,
+      CACHE_TAGS.AUDIT,
+      CACHE_TAGS.media("m1"),
+    ]);
   });
 });

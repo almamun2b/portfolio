@@ -1,14 +1,12 @@
 import { Alert } from "@/components/ui/alert";
 
 /** Shown while the site has nowhere to keep files. */
-export function StorageHelp() {
+export function StorageHelp({ problem }: { problem: string }) {
   return (
     <Alert tone="warning" title="File storage is not set up yet">
       <p>
-        On Vercel: open Storage, create a public Blob store, connect it to this
-        project with its read-write token, then deploy again. On your own
-        computer: set <code>MEDIA_LOCAL_DIR</code> in <code>.env</code>. Private
-        files need a second store, created as private.
+        {problem} The steps for each kind of storage are in{" "}
+        <code>docs/VERCEL-SETUP.md</code>. Restart or deploy again afterwards.
       </p>
     </Alert>
   );

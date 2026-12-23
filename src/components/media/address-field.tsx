@@ -4,10 +4,10 @@ import { Link2, X } from "lucide-react";
 import { useState } from "react";
 import { Button, IconButton } from "@/components/ui/button";
 import { InputGroup } from "@/components/ui/input-group";
+import { isPrivateMediaUrl } from "@/lib/media/pathname";
 import type { ChosenMedia } from "./chosen";
 
 const ADDRESS = /^(?:https:\/\/|\/(?!\/))\S+$/;
-const PRIVATE = /^\/api\/media\/files\/[a-z]+\/private\//;
 
 /** Loads the picture once, which proves the address works and tells its size. */
 const load = (url: string) =>
@@ -53,7 +53,7 @@ export function AddressField({
       );
       return;
     }
-    if (PRIVATE.test(url)) {
+    if (isPrivateMediaUrl(url)) {
       setError("This file is private, so visitors could not see it.");
       return;
     }

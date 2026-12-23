@@ -4,12 +4,14 @@ import {
   mediaIdSchema,
   prepareUploadSchema,
   saveUploadSchema,
+  syncMediaSchema,
   updateMediaSchema,
 } from "@/lib/schemas/media";
 import { adminAction } from "@/server/core/action";
 import { mediaTags } from "./media.constants";
-import { deleteMedia, prepareUpload, updateMedia } from "./media.service";
-import { saveUpload } from "./media.upload";
+import { deleteMedia, updateMedia } from "./media.service";
+import { syncMedia } from "./media.sync";
+import { prepareUpload, saveUpload } from "./media.upload";
 
 export const prepareUploadAction = adminAction(
   "media.prepareUpload",
@@ -23,6 +25,13 @@ export const saveUploadAction = adminAction(
   saveUploadSchema,
   (data) => saveUpload(data),
   { tags: mediaTags.create },
+);
+
+export const syncMediaAction = adminAction(
+  "media.sync",
+  syncMediaSchema,
+  (data) => syncMedia(data),
+  { tags: mediaTags.sync },
 );
 
 export const updateMediaAction = adminAction(

@@ -5,9 +5,12 @@ import {
   updateSocialsSchema,
   type ProfileFormInput,
 } from "@/lib/schemas/settings";
+import type { MediaDriver } from "@/lib/media/storage-config";
 import { writeAudit } from "@/server/core/audit";
 import { CACHE_TAGS } from "@/server/core/cache";
 import { db } from "@/server/core/db";
+import { AppError } from "@/server/core/errors/app-error";
+import { problemOf } from "@/server/core/storage";
 import { assertAdmin, requireAdmin } from "@/server/modules/auth/auth.guard";
 import { cacheLife, cacheTag } from "next/cache";
 import type { z } from "zod";
@@ -110,4 +113,31 @@ export async function updateAssistantEnabled(input: boolean): Promise<boolean> {
     );
   });
   return assistantEnabled;
+}
+
+/** Where uploads go from now on. Files that are stored already stay where they are. */
+export async function updateStorageDriver(
+  driver: MediaDriver,
+): Promise<MediaDriver> {
+  const actor = await assertAdmin();
+  const problem = problemOf(driver);
+  if (problem) throw AppError.validation(problem, { mediaDriver: [problem] });
+  await db.$transaction(async (tx) => {
+    await tx.siteSetting.upsert({
+      where: { key: "storage" },
+      create: { key: "storage", value: driver },
+      update: { value: driver },
+    });
+    await writeAudit(
+      {
+        actorId: actor.id,
+        action: "settings.update",
+        targetType: "settings",
+        targetId: "storage",
+        metadata: { driver },
+      },
+      tx,
+    );
+  });
+  return driver;
 }

@@ -1,6 +1,8 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import type { MediaDTO } from "@/lib/dto";
+import { z } from "zod";
+import { MEDIA_DRIVERS } from "@/lib/media/storage-config";
 import { isOwnImage } from "@/lib/media/own-image";
 
 export const mediaSelect = {
@@ -10,6 +12,7 @@ export const mediaSelect = {
   name: true,
   alt: true,
   url: true,
+  driver: true,
   mimeType: true,
   size: true,
   width: true,
@@ -18,6 +21,9 @@ export const mediaSelect = {
   createdAt: true,
   updatedAt: true,
 } satisfies Prisma.MediaAssetSelect;
+
+/** The column is text, so a store can be added without a migration. */
+export const driverOf = (value: string) => z.enum(MEDIA_DRIVERS).parse(value);
 
 type MediaRow = Prisma.MediaAssetGetPayload<{ select: typeof mediaSelect }>;
 
@@ -31,6 +37,7 @@ export function toMediaDTO(row: MediaRow): MediaDTO {
     url: row.url,
     // The optimizer has no session, so it can't read a private file.
     optimizable: row.visibility === "PUBLIC" && isOwnImage(row.url),
+    driver: driverOf(row.driver),
     mimeType: row.mimeType,
     size: row.size,
     width: row.width,

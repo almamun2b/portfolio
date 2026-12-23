@@ -210,8 +210,8 @@ describe("wrapTables", () => {
 
 describe("files from the media library", () => {
   it.each([
-    "/api/media/files/local/2026/12/a-1.png",
-    "https://abc.public.blob.vercel-storage.com/production/2026/12/a-1.png",
+    "/media/public/2026/12/a-1.png",
+    "/media/production/public/2026/12/a-1.png",
   ])("keeps an image block from %s", (src) => {
     const html = sanitizePostHtml(
       `<figure data-kind="mediaImage"><img src="${src}" alt="A"></figure>`,
@@ -222,9 +222,9 @@ describe("files from the media library", () => {
 
   it("keeps a library video and rebuilds its attributes", () => {
     const html = sanitizePostHtml(
-      '<figure data-kind="mediaVideo"><video src="/api/media/files/local/2026/12/a-1.mp4" autoplay onplay="x()"></video></figure>',
+      '<figure data-kind="mediaVideo"><video src="/media/public/2026/12/a-1.mp4" autoplay onplay="x()"></video></figure>',
     );
-    expect(html).toContain('src="/api/media/files/local/2026/12/a-1.mp4"');
+    expect(html).toContain('src="/media/public/2026/12/a-1.mp4"');
     expect(html).not.toMatch(/autoplay|onplay/);
   });
 });

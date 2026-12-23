@@ -3,7 +3,7 @@ import { cn } from "cn";
 import type { ComponentProps } from "react";
 
 const avatarVariants = cva(
-  "inline-grid shrink-0 place-items-center rounded-full border border-border-strong bg-gradient-tile font-display font-semibold text-primary-strong select-none",
+  "inline-grid shrink-0 grid-cols-1 grid-rows-1 place-items-center rounded-full border border-border-strong bg-gradient-tile font-display font-semibold text-primary-strong select-none",
   {
     variants: {
       size: {

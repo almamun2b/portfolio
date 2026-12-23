@@ -1,14 +1,24 @@
 import { z } from "zod";
+import { MEDIA_DRIVERS } from "@/lib/media/storage-config";
 import { emailSchema } from "./common";
 import { checkbox, csvField, linesField, optionalText } from "./form-helpers";
 import { monthSchema, socialSchema, techIdSchema } from "./content";
 
-export const SETTING_KEYS = ["profile", "socials", "assistant"] as const;
+export const SETTING_KEYS = [
+  "profile",
+  "socials",
+  "assistant",
+  "storage",
+] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
 export const assistantEnabledSchema = z.boolean().default(false);
 export const updateAssistantSchema = z.object({
   assistantEnabled: checkbox,
+});
+
+export const updateStorageSchema = z.object({
+  mediaDriver: z.enum(MEDIA_DRIVERS, "Choose where new files go."),
 });
 
 const text = (max: number) => z.string().trim().min(1, "Required.").max(max);

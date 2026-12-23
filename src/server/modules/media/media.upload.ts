@@ -1,215 +1,199 @@
 import "server-only";
-import {
-  generateClientTokenFromReadWriteToken,
-  handleUpload,
-  type HandleUploadBody,
-} from "@vercel/blob/client";
-import { env } from "@/env";
+import { after } from "next/server";
+import { randomBytes } from "node:crypto";
 import type { MediaDTO } from "@/lib/dto";
-import { ownPathnameRule } from "@/lib/media/pathname";
-import type { MediaRule, MediaVisibility } from "@/lib/media/rules";
+import { MEDIA_DRIVERS, type MediaDriver } from "@/lib/media/storage-config";
+import { buildTempKey, mediaUrl, parseKey } from "@/lib/media/pathname";
+import {
+  checkMediaFile,
+  mediaRule,
+  type MediaVisibility,
+} from "@/lib/media/rules";
 import { matchesSignature, SIGNATURE_BYTES } from "@/lib/media/signature";
-import type { SaveUploadInput } from "@/lib/schemas/media";
+import type { PrepareUploadInput, SaveUploadInput } from "@/lib/schemas/media";
 import { writeAudit } from "@/server/core/audit";
 import { db } from "@/server/core/db";
 import { AppError } from "@/server/core/errors/app-error";
+import { logger } from "@/server/core/logger";
 import {
-  getStorage,
-  mediaEnvironment,
-  storeToken,
+  openStorage,
+  prefixOf,
+  problemOf,
+  type MediaStorage,
+  type UploadRequest,
 } from "@/server/core/storage";
-import { mediaFileUrl } from "@/server/core/storage/types";
 import { assertAdmin } from "@/server/modules/auth/auth.guard";
-import { isUniqueViolation } from "@/server/modules/users/users.model";
 import { mediaSelect, toMediaDTO } from "./media.model";
+import { requireStorage, uploadDriver } from "./media.storage";
 
 // An upload takes three steps, because a Vercel function can't receive more
 // than 4.5 MB: (1) prepareUpload says where the file may go, (2) the browser
-// sends it straight to the store, (3) saveUpload checks what arrived and
-// records it. Nothing the browser says about the file is trusted in step 3.
+// sends it straight to the store's tmp/ folder, (3) saveUpload checks what
+// arrived, moves it to its own place and records it. Nothing the browser says
+// about the file is trusted in step 3, and nothing in tmp/ can be opened.
 
-/** Long enough for 100 MB on a slow connection. */
-const TOKEN_LIFETIME_MS = 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+let lastSweep = 0;
 
-export type UploadTarget = {
-  pathname: string;
-  mimeType: string;
-} & (
-  | { driver: "blob"; token: string; access: "public" | "private" }
-  | { driver: "local"; url: string }
-);
-
-/** Where the browser may send one file of this type; null without storage. */
-export async function uploadTarget(
-  pathname: string,
-  rule: MediaRule,
-  visibility: MediaVisibility,
-  uploaderId: string,
-): Promise<UploadTarget | null> {
-  const storage = getStorage(visibility);
-  if (!storage) return null;
-  const base = { pathname, mimeType: rule.mimeType };
-  if (storage.driver === "local")
-    return {
-      ...base,
-      driver: "local",
-      url: mediaFileUrl(pathname),
-    };
-  return {
-    ...base,
-    driver: "blob",
-    access: visibility === "PRIVATE" ? "private" : "public",
-    // Good for this one name, type and size, and never for replacing a file.
-    token: await generateClientTokenFromReadWriteToken({
-      token: storeToken(visibility),
-      pathname,
-      allowedContentTypes: [rule.mimeType],
-      maximumSizeInBytes: rule.maxSize,
-      validUntil: Date.now() + TOKEN_LIFETIME_MS,
-      addRandomSuffix: false,
-      allowOverwrite: false,
-      // Vercel can call back only on the live address: previews are protected.
-      ...(env.VERCEL_ENV === "production"
-        ? {
-            onUploadCompleted: {
-              callbackUrl: `${env.SITE_URL}/api/media/upload`,
-              tokenPayload: uploaderId,
-            },
-          }
-        : {}),
-    }),
-  };
-}
-
-/** Step 3, called by the browser once the store has the file. */
-export async function saveUpload(input: SaveUploadInput): Promise<MediaDTO> {
-  const actor = await assertAdmin();
-  return registerUpload(input, actor.id);
-}
-
-/**
- * Step 3 again, called by Vercel Blob itself, so a file is not lost when the
- * tab is closed too early. The SDK checks the call's signature. Null when the
- * call was about something else.
- */
-export async function completeUpload(
-  body: HandleUploadBody,
-  request: Request,
-): Promise<MediaDTO | null> {
-  let saved: MediaDTO | null = null;
-  // The signature is made with the token of the store the file went to.
-  const visibility =
-    body.type === "blob.upload-completed"
-      ? ownPathnameRule(body.payload.blob.pathname, mediaEnvironment)
-          ?.visibility
-      : undefined;
-  await handleUpload({
-    body,
-    request,
-    token: storeToken(visibility ?? "PUBLIC"),
-    onBeforeGenerateToken: () =>
-      Promise.reject(AppError.badRequest("Tokens are not given out here.")),
-    onUploadCompleted: async ({ blob, tokenPayload }) => {
-      if (!tokenPayload) return;
-      const name = blob.pathname.split("/").at(-1) ?? blob.pathname;
-      saved = await registerUpload(
-        { pathname: blob.pathname, name },
-        tokenPayload,
-      );
-    },
+/** Clears out uploads nobody finished, at most once an hour and after the answer is sent. */
+function sweepLater() {
+  if (Date.now() - lastSweep < HOUR_MS) return;
+  lastSweep = Date.now();
+  after(async () => {
+    // Every store that is set up: the choice may have changed since.
+    for (const driver of MEDIA_DRIVERS.filter((name) => !problemOf(name))) {
+      try {
+        const storage = await openStorage(driver);
+        await storage.sweepTemporary?.(
+          prefixOf(driver),
+          new Date(Date.now() - 24 * HOUR_MS),
+        );
+      } catch (error) {
+        logger.warn("media.sweep_failed", {
+          driver,
+          message: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
   });
-  return saved;
 }
 
-type Details = Pick<SaveUploadInput, "name" | "width" | "height" | "duration">;
+export type UploadTarget = UploadRequest & {
+  pathname: string;
+  /** Sent back in step 3: the choice in Settings may change in between. */
+  driver: MediaDriver;
+};
 
-const find = (pathname: string) =>
-  db.mediaAsset.findUnique({ where: { pathname }, select: mediaSelect });
+/** Step 1: checks the file's name and size, and says where to send it. */
+export async function prepareUpload(
+  input: PrepareUploadInput,
+): Promise<UploadTarget> {
+  await assertAdmin();
+  const rule = mediaRule(input.name);
+  const problem = checkMediaFile({ ...input, type: rule?.mimeType ?? "" });
+  if (!rule || problem)
+    throw AppError.badRequest(problem ?? "This file type isn't allowed.");
+  const driver = await uploadDriver();
+  const storage = await requireStorage(driver);
+  sweepLater();
+  const pathname = buildTempKey({
+    prefix: prefixOf(driver),
+    visibility: input.visibility,
+    name: input.name,
+    extension: rule.extension,
+    random: randomBytes(6).toString("hex"),
+    now: new Date(),
+  });
+  const request = await storage.uploadRequest(pathname, {
+    mimeType: rule.mimeType,
+    size: input.size,
+  });
+  return { ...request, pathname, driver };
+}
 
-/** The callback may have saved the file first, without what only the browser knows. */
-async function complete(pathname: string, details: Details) {
-  const row = await find(pathname);
-  if (!row) return null;
-  if (row.width || row.duration || !(details.width || details.duration))
-    return toMediaDTO(row);
-  const { name, width, height, duration } = details;
-  return toMediaDTO(
-    await db.mediaAsset.update({
-      where: { pathname },
+/** Reads no more than it must: the rest of the file is never downloaded. */
+async function firstBytes(
+  storage: MediaStorage,
+  key: string,
+  length: number,
+): Promise<Uint8Array> {
+  const body = await storage.read(key);
+  if (!body) return new Uint8Array();
+  const reader = body.getReader();
+  const start = new Uint8Array(length);
+  let filled = 0;
+  while (filled < length) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    const part = value.subarray(0, length - filled);
+    start.set(part, filled);
+    filled += part.length;
+  }
+  await reader.cancel();
+  return start.subarray(0, filled);
+}
+
+type Details = Omit<SaveUploadInput, "pathname" | "driver">;
+
+interface NewFile {
+  pathname: string;
+  driver: MediaDriver;
+  visibility: MediaVisibility;
+  kind: MediaDTO["kind"];
+  mimeType: string;
+  size: number;
+}
+
+/** The row for a stored file, with its audit entry. */
+function record(file: NewFile, details: Details, uploaderId: string) {
+  return db.$transaction(async (tx) => {
+    const created = await tx.mediaAsset.create({
       data: {
-        name,
-        width: width ?? null,
-        height: height ?? null,
-        duration: duration ?? null,
+        ...file,
+        url: mediaUrl(file.pathname),
+        name: details.name,
+        width: details.width ?? null,
+        height: details.height ?? null,
+        duration: details.duration ?? null,
+        uploadedById: uploaderId,
       },
       select: mediaSelect,
-    }),
-  );
+    });
+    await writeAudit(
+      {
+        actorId: uploaderId,
+        action: "media.create",
+        targetType: "media",
+        targetId: created.id,
+        metadata: { name: created.name, size: created.size },
+      },
+      tx,
+    );
+    return created;
+  });
 }
 
-/** Checks a stored file and writes its row. Safe to call twice for one file. */
-async function registerUpload(
-  { pathname, ...details }: SaveUploadInput,
-  uploaderId: string,
-): Promise<MediaDTO> {
-  const rule = ownPathnameRule(pathname, mediaEnvironment);
-  const storage = rule && getStorage(rule.visibility);
-  if (!rule || !storage)
-    throw AppError.badRequest("That is not a file of this media library.");
-  const known = await complete(pathname, details);
-  if (known) return known;
+/** Step 3, called by the browser once the store has the file. Asking twice gives the same file. */
+export async function saveUpload({
+  pathname: sent,
+  driver,
+  ...details
+}: SaveUploadInput): Promise<MediaDTO> {
+  const actor = await assertAdmin();
+  const key = parseKey(sent);
+  if (!key?.temporary || key.prefix !== prefixOf(driver))
+    throw AppError.badRequest("That is not an upload of this media library.");
+  const storage = await requireStorage(driver);
+  const { finalKey: pathname, visibility, rule } = key;
+  const known = await db.mediaAsset.findUnique({
+    where: { pathname },
+    select: mediaSelect,
+  });
+  if (known) return toMediaDTO(known);
 
-  const file = await storage.stat(pathname);
-  if (!file) throw AppError.badRequest("The file did not arrive. Try again.");
+  const size = await storage.stat(sent);
+  if (size === null)
+    throw AppError.badRequest("The file did not arrive. Try again.");
   const genuine =
-    file.size <= rule.maxSize &&
+    size <= rule.maxSize &&
     matchesSignature(
-      await storage.readStart(pathname, SIGNATURE_BYTES),
+      await firstBytes(storage, sent, SIGNATURE_BYTES),
       rule.extension,
     );
   if (!genuine) {
-    await storage.remove(pathname);
+    await storage.remove(sent);
     throw AppError.badRequest(
       `The file's content is not a real .${rule.extension} file.`,
     );
   }
+  await storage.move(sent, pathname);
   try {
-    const row = await db.$transaction(async (tx) => {
-      const created = await tx.mediaAsset.create({
-        data: {
-          kind: rule.kind,
-          visibility: rule.visibility,
-          name: details.name,
-          url: file.url,
-          pathname,
-          mimeType: rule.mimeType,
-          size: file.size,
-          width: details.width ?? null,
-          height: details.height ?? null,
-          duration: details.duration ?? null,
-          uploadedById: uploaderId,
-        },
-        select: mediaSelect,
-      });
-      await writeAudit(
-        {
-          actorId: uploaderId,
-          action: "media.create",
-          targetType: "media",
-          targetId: created.id,
-          metadata: { name: created.name, size: created.size },
-        },
-        tx,
-      );
-      return created;
-    });
-    return toMediaDTO(row);
+    const { kind, mimeType } = rule;
+    const file = { pathname, driver, visibility, kind, mimeType, size };
+    return toMediaDTO(await record(file, details, actor.id));
   } catch (error) {
-    // The browser and the callback arrived together; the other one won.
-    const other = isUniqueViolation(error)
-      ? await complete(pathname, details)
-      : null;
-    if (other) return other;
+    // A file without a row could never be found again.
+    await storage.remove(pathname);
     throw error;
   }
 }

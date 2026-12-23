@@ -1,6 +1,7 @@
 import "server-only";
 import { defaultProfile, defaultSocials } from "../content/profile-defaults";
 import type { Prisma } from "@/generated/prisma/client";
+import { MEDIA_DRIVERS, type MediaDriver } from "@/lib/media/storage-config";
 import {
   profileSchema,
   type Profile,
@@ -14,7 +15,7 @@ import {
   type updateSocialsSchema,
 } from "@/lib/schemas/settings";
 import { db } from "@/server/core/db";
-import type { z } from "zod";
+import { z } from "zod";
 
 // Settings are JSON documents in SiteSetting. A missing row falls back to the
 // seed defaults in src/content/profile.ts, so a fresh database still renders;
@@ -35,6 +36,12 @@ export async function readSocials(): Promise<Social[]> {
 export async function readAssistantEnabled(): Promise<boolean> {
   const row = await db.siteSetting.findUnique({ where: { key: "assistant" } });
   return assistantEnabledSchema.parse(row?.value);
+}
+
+/** The store chosen for new uploads; null while the environment decides. */
+export async function readStorageDriver(): Promise<MediaDriver | null> {
+  const row = await db.siteSetting.findUnique({ where: { key: "storage" } });
+  return row ? z.enum(MEDIA_DRIVERS).parse(row.value) : null;
 }
 
 type ProfileForm = z.output<typeof profileFormSchema>;

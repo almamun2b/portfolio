@@ -4,6 +4,7 @@ import {
   updateAssistantSchema,
   updateProfileSchema,
   updateSocialsSchema,
+  updateStorageSchema,
 } from "@/lib/schemas/settings";
 import { adminAction } from "@/server/core/action";
 import { settingsTags } from "./settings.constants";
@@ -11,6 +12,7 @@ import {
   updateAssistantEnabled,
   updateProfile,
   updateSocials,
+  updateStorageDriver,
 } from "./settings.service";
 
 export const updateAssistantAction = adminAction(
@@ -38,4 +40,13 @@ export const updateSocialsAction = adminAction(
     await updateSocials(data);
   },
   { tags: settingsTags.updateSocials },
+);
+
+export const updateStorageAction = adminAction(
+  "settings.updateStorage",
+  updateStorageSchema,
+  async ({ mediaDriver }) => {
+    await updateStorageDriver(mediaDriver);
+  },
+  { tags: settingsTags.updateStorage },
 );

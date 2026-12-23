@@ -28,12 +28,7 @@ interface Choices {
 }
 
 /** Drop zone and progress list that put files into the media library. */
-export function MediaUploader({
-  privateReady,
-}: {
-  /** There is a place for private files. */
-  privateReady: boolean;
-}) {
+export function MediaUploader() {
   const [visibility, setVisibility] = useState<MediaVisibility>("PUBLIC");
   const [keepOriginal, setKeepOriginal] = useState(false);
   const [images, setImages] = useState<MediaDTO[]>([]);
@@ -70,10 +65,7 @@ export function MediaUploader({
             value: "PRIVATE",
             label: "Private",
             icon: <Lock aria-hidden="true" />,
-            disabled: !privateReady,
-            description: privateReady
-              ? "Only a signed-in admin. Can't be shown on the site."
-              : "Needs a private Blob store, which is not set up yet.",
+            description: "Only a signed-in admin. Can't be shown on the site.",
           },
         ]}
       />

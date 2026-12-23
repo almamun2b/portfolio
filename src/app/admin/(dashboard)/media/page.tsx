@@ -8,12 +8,12 @@ import { formatBytes } from "@/lib/files";
 import { KIND_LABELS, MEDIA_KINDS } from "@/lib/media/rules";
 import { mediaListParamsSchema } from "@/lib/schemas/media";
 import { first, firstOf, withParams } from "@/lib/url-state";
-import { getStorage } from "@/server/core/storage";
 import { requireAdmin } from "@/server/modules/auth/auth.guard";
 import {
   getMediaTotals,
   listMedia,
 } from "@/server/modules/media/media.service";
+import { uploadProblem } from "@/server/modules/media/media.storage";
 import { MediaGrid } from "./_components/media-grid";
 import { MediaSort } from "./_components/media-sort";
 import { StorageHelp } from "./_components/storage-help";
@@ -37,9 +37,10 @@ export default async function MediaPage({
       "sortOrder",
     ]),
   );
-  const [data, totals] = await Promise.all([
+  const [data, totals, problem] = await Promise.all([
     listMedia(params),
     getMediaTotals(),
+    uploadProblem(),
   ]);
   if (data.meta.total > 0 && params.page > data.meta.totalPage) {
     redirect(
@@ -48,7 +49,6 @@ export default async function MediaPage({
       }) as Route,
     );
   }
-  const ready = getStorage() !== null;
 
   return (
     <ListRegion>
@@ -59,13 +59,9 @@ export default async function MediaPage({
             ? "Images, videos, audio and documents for posts and projects."
             : `${String(totals.count)} ${totals.count === 1 ? "file" : "files"}, ${formatBytes(totals.size)} used.`
         }
-        actions={
-          ready ? (
-            <UploadDialog privateReady={getStorage("PRIVATE") !== null} />
-          ) : undefined
-        }
+        actions={problem === null ? <UploadDialog /> : undefined}
       />
-      {ready ? null : <StorageHelp />}
+      {problem === null ? null : <StorageHelp problem={problem} />}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <SearchInput
           action="/admin/media"

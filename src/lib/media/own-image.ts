@@ -1,14 +1,7 @@
-import { env } from "@/env";
-import { blobHost } from "./store-host";
-
-const host = blobHost(env.BLOB_READ_WRITE_TOKEN);
-
 /**
- * Whether Next's image optimizer accepts an address: a file of this site, or
- * one in our own media store (`images.remotePatterns` in next.config.ts). Any
- * other image must be `unoptimized`, or <Image> throws. Server only.
+ * Whether Next's image optimizer may resize an address: only files of this
+ * site, uploads included. Any other image must be `unoptimized`, or <Image>
+ * throws.
  */
-export function isOwnImage(src: string): boolean {
-  if (src.startsWith("/")) return true;
-  return host !== null && URL.canParse(src) && new URL(src).hostname === host;
-}
+export const isOwnImage = (src: string): boolean =>
+  src.startsWith("/") && !src.startsWith("//");

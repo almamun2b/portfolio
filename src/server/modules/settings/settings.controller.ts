@@ -3,6 +3,7 @@ import {
   updateAssistantSchema,
   updateProfileSchema,
   updateSocialsSchema,
+  updateStorageSchema,
 } from "@/lib/schemas/settings";
 import { apiRoute } from "@/server/core/http/route";
 import { settingsTags } from "./settings.constants";
@@ -11,6 +12,7 @@ import {
   updateAssistantEnabled,
   updateProfile,
   updateSocials,
+  updateStorageDriver,
 } from "./settings.service";
 
 export const getSettingsRoute = apiRoute(
@@ -49,4 +51,15 @@ export const updateSocialsRoute = apiRoute(
     tags: () => settingsTags.updateSocials(),
   },
   ({ body }) => updateSocials(body),
+);
+
+export const updateStorageRoute = apiRoute(
+  {
+    name: "settings.updateStorage",
+    auth: "admin",
+    body: updateStorageSchema,
+    message: "File storage updated.",
+    tags: () => settingsTags.updateStorage(),
+  },
+  ({ body }) => updateStorageDriver(body.mediaDriver),
 );

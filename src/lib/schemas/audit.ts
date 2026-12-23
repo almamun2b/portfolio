@@ -13,6 +13,7 @@ export const auditListParamsSchema = z.object({
       "project",
       "post",
       "category",
+      "media",
       "message",
       "settings",
     ])

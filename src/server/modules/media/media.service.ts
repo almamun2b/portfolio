@@ -1,42 +1,27 @@
 import type { Paginated, MediaDetailDTO, MediaDTO } from "@/lib/dto";
-import { buildPathname, ownPathnameRule } from "@/lib/media/pathname";
-import {
-  checkMediaFile,
-  mediaRule,
-  type MediaVisibility,
-} from "@/lib/media/rules";
-import type {
-  MediaListParams,
-  PrepareUploadInput,
-  UpdateMediaInput,
-} from "@/lib/schemas/media";
+import { ownsKey, parseKey } from "@/lib/media/pathname";
+import type { MediaDriver } from "@/lib/media/storage-config";
+import type { MediaListParams, UpdateMediaInput } from "@/lib/schemas/media";
 import { writeAudit } from "@/server/core/audit";
 import { CACHE_TAGS } from "@/server/core/cache";
 import { db } from "@/server/core/db";
 import { AppError } from "@/server/core/errors/app-error";
-import { getStorage, mediaEnvironment } from "@/server/core/storage";
+import { prefixOf } from "@/server/core/storage";
 import { assertAdmin, requireAdmin } from "@/server/modules/auth/auth.guard";
-import { randomBytes } from "node:crypto";
 import { cacheLife, cacheTag } from "next/cache";
 import { QueryBuilder } from "query-builder-prisma";
 import "server-only";
 import { MEDIA_SEARCHABLE_FIELDS } from "./media.constants";
 import {
+  driverOf,
   mediaSelect,
   toMediaDTO,
   usedInPosts,
   usedInProjects,
 } from "./media.model";
-import { uploadTarget, type UploadTarget } from "./media.upload";
+import { requireStorage } from "./media.storage";
 
 const gone = () => AppError.notFound("That file no longer exists.");
-
-const noStorage = (visibility: MediaVisibility) =>
-  AppError.conflict(
-    visibility === "PRIVATE"
-      ? "Private files need a private Blob store, which is not set up yet."
-      : "File storage is not set up yet. See the media page.",
-  );
 
 // ---- reads (authorize first, then cached + tagged) -------------------------
 
@@ -133,33 +118,18 @@ async function findUsage(url: string): Promise<MediaDetailDTO["usage"]> {
   ];
 }
 
-// ---- writes ----------------------------------------------------------------
-
-/** Step 1 of an upload: checks the file's name and size, and says where to send it. */
-export async function prepareUpload(
-  input: PrepareUploadInput,
-): Promise<UploadTarget> {
-  const actor = await assertAdmin();
-  const rule = mediaRule(input.name);
-  const problem = checkMediaFile({ ...input, type: rule?.mimeType ?? "" });
-  if (!rule || problem)
-    throw AppError.badRequest(problem ?? "This file type isn't allowed.");
-  const target = await uploadTarget(
-    buildPathname({
-      environment: mediaEnvironment,
-      visibility: input.visibility,
-      name: input.name,
-      extension: rule.extension,
-      random: randomBytes(6).toString("hex"),
-      now: new Date(),
-    }),
-    rule,
-    input.visibility,
-    actor.id,
-  );
-  if (!target) throw noStorage(input.visibility);
-  return target;
+/** Which store has the file; null when the library doesn't know it. Not for the public API. */
+export async function findDriver(
+  pathname: string,
+): Promise<MediaDriver | null> {
+  const row = await db.mediaAsset.findUnique({
+    where: { pathname },
+    select: { driver: true },
+  });
+  return row && driverOf(row.driver);
 }
+
+// ---- writes ----------------------------------------------------------------
 
 export async function updateMedia(input: UpdateMediaInput): Promise<MediaDTO> {
   const actor = await assertAdmin();
@@ -195,7 +165,7 @@ export async function deleteMedia(id: string): Promise<void> {
   const actor = await assertAdmin();
   const target = await db.mediaAsset.findUnique({
     where: { id },
-    select: { name: true, url: true, pathname: true, visibility: true },
+    select: { name: true, url: true, pathname: true, driver: true },
   });
   if (!target) throw gone();
   const usage = await findUsage(target.url);
@@ -204,12 +174,13 @@ export async function deleteMedia(id: string): Promise<void> {
       `Still used in ${usage.map((item) => `“${item.title}”`).join(", ")}. Remove it there first.`,
     );
   // A preview deployment that shares the store must not delete live files.
-  if (!ownPathnameRule(target.pathname, mediaEnvironment))
+  const driver = driverOf(target.driver);
+  const key = parseKey(target.pathname);
+  if (!key || !ownsKey(key, prefixOf(driver)))
     throw AppError.conflict(
-      "This file belongs to another environment and can't be deleted from here.",
+      "This file belongs to another site or environment and can't be deleted from here.",
     );
-  const storage = getStorage(target.visibility);
-  if (!storage) throw noStorage(target.visibility);
+  const storage = await requireStorage(driver);
   // The file goes first: if the row then fails to go, deleting again works,
   // while a file without a row could never be found.
   await storage.remove(target.pathname);

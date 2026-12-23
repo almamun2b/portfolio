@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { PASSWORD_MIN } from "./lib/auth/password-params";
+import { MEDIA_DRIVERS } from "./lib/media/storage-config";
 
 const blankToUndefined = (value: unknown) => (value === "" ? undefined : value);
 
@@ -12,7 +13,7 @@ const flag = z.preprocess(blankToUndefined, z.stringbool().default(false));
 
 const schema = z.object({
   DATABASE_URL: z.string().trim().min(1).optional(),
-  DIRECT_URL: z.string().trim().min(1).optional(),
+  DATABASE_URL_UNPOOLED: z.string().trim().min(1).optional(),
   AUTH_SECRET: z.preprocess(
     blankToUndefined,
     z.string().trim().min(32).optional(),
@@ -32,12 +33,44 @@ const schema = z.object({
     .enum(["development", "test", "production"])
     .default("development"),
 
-  // Media library. A token means Vercel Blob; without one, files go to the
-  // folder MEDIA_LOCAL_DIR (development and CI only, see core/storage).
+  // Media library: where uploads are kept (src/lib/media/storage-config.ts).
+  // Unset means the Blob store on Vercel and the folder everywhere else.
+  MEDIA_DRIVER: z.preprocess(
+    blankToUndefined,
+    z.enum(MEDIA_DRIVERS).optional(),
+  ),
+  // disk: a relative folder starts at the project folder.
+  MEDIA_LOCAL_DIR: z.preprocess(
+    blankToUndefined,
+    z.string().trim().min(1).default("media"),
+  ),
+  // First part of every key. Unset means the Vercel environment (or NODE_ENV)
+  // in a cloud store, and nothing on disk.
+  MEDIA_PREFIX: z.preprocess(
+    blankToUndefined,
+    z
+      .string()
+      .regex(
+        /^(?!(?:tmp|public|private)$)[a-z][a-z0-9-]{0,30}$/,
+        "Use small letters, numbers and dashes, and not tmp, public or private.",
+      )
+      .optional(),
+  ),
+  // vercel-blob: one store, created as Private. Vercel sets the id; the token
+  // is for running anywhere else.
+  BLOB_STORE_ID: optionalText,
   BLOB_READ_WRITE_TOKEN: optionalText,
-  // A second store, created as private, for files only admins may open.
-  BLOB_PRIVATE_READ_WRITE_TOKEN: optionalText,
-  MEDIA_LOCAL_DIR: optionalText,
+  CLOUDINARY_URL: z.preprocess(
+    blankToUndefined,
+    z
+      .string()
+      .trim()
+      .regex(
+        /^cloudinary:\/\/[^:@/\s<>]+:[^:@/\s<>]+@[\w-]+$/,
+        "Copy it from Cloudinary: cloudinary://API_KEY:API_SECRET@CLOUD_NAME",
+      )
+      .optional(),
+  ),
   // Set by Vercel itself; empty everywhere else.
   VERCEL_ENV: z.preprocess(
     blankToUndefined,
@@ -73,14 +106,17 @@ const schema = z.object({
 
 const parsed = schema.safeParse({
   DATABASE_URL: process.env.DATABASE_URL,
-  DIRECT_URL: process.env.DIRECT_URL,
+  DATABASE_URL_UNPOOLED: process.env.DATABASE_URL_UNPOOLED,
   AUTH_SECRET: process.env.AUTH_SECRET,
   AUTH_TRUST_HOST: process.env.AUTH_TRUST_HOST,
   SITE_URL: process.env.SITE_URL,
   NODE_ENV: process.env.NODE_ENV,
-  BLOB_READ_WRITE_TOKEN: process.env.BLOB_READ_WRITE_TOKEN,
-  BLOB_PRIVATE_READ_WRITE_TOKEN: process.env.BLOB_PRIVATE_READ_WRITE_TOKEN,
+  MEDIA_DRIVER: process.env.MEDIA_DRIVER,
   MEDIA_LOCAL_DIR: process.env.MEDIA_LOCAL_DIR,
+  MEDIA_PREFIX: process.env.MEDIA_PREFIX,
+  BLOB_STORE_ID: process.env.BLOB_STORE_ID,
+  BLOB_READ_WRITE_TOKEN: process.env.BLOB_READ_WRITE_TOKEN,
+  CLOUDINARY_URL: process.env.CLOUDINARY_URL,
   VERCEL_ENV: process.env.VERCEL_ENV,
   SEED_ADMIN_EMAIL: process.env.SEED_ADMIN_EMAIL,
   SEED_ADMIN_NAME: process.env.SEED_ADMIN_NAME,

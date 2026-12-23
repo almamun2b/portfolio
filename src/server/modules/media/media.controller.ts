@@ -1,34 +1,31 @@
 import "server-only";
-import type { HandleUploadBody } from "@vercel/blob/client";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
-import { ownPathnameRule } from "@/lib/media/pathname";
+import { parseKey } from "@/lib/media/pathname";
 import {
   mediaBodySchema,
   mediaIdSchema,
   mediaListParamsSchema,
 } from "@/lib/schemas/media";
-import { expireTags } from "@/server/core/cache";
 import { AppError } from "@/server/core/errors/app-error";
-import { normalizeError } from "@/server/core/errors/normalize";
-import { fail } from "@/server/core/http/response";
 import { apiRoute } from "@/server/core/http/route";
-import { newRequestId } from "@/server/core/logger";
+import { logger } from "@/server/core/logger";
 import {
-  getStorage,
-  localMediaDir,
-  mediaEnvironment,
+  openDisk,
+  openStorage,
+  prefixOf,
+  problemOf,
+  type MediaStorage,
 } from "@/server/core/storage";
-import { localFileResponse, writeLocalFile } from "@/server/core/storage/local";
 import { getAdmin } from "@/server/modules/auth/auth.guard";
 import { mediaTags } from "./media.constants";
 import {
+  findDriver,
   deleteMedia,
   getMediaById,
   listMedia,
   updateMedia,
 } from "./media.service";
-import { completeUpload } from "./media.upload";
 
 export const listMediaRoute = apiRoute(
   { name: "media.list", auth: "admin", query: mediaListParamsSchema },
@@ -70,86 +67,130 @@ export const deleteMediaRoute = apiRoute(
   },
 );
 
-/**
- * Vercel Blob reports a finished upload here. It carries no session: the
- * SDK verifies the signature instead. Vercel only looks at the status.
- */
-export async function uploadCompletedRoute(
-  req: NextRequest,
-): Promise<Response> {
-  try {
-    const body = (await req.json()) as HandleUploadBody;
-    if (await completeUpload(body, req)) expireTags(mediaTags.create());
-    return new Response(null, { status: 204 });
-  } catch (error) {
-    return fail(
-      req,
-      normalizeError(error, {
-        requestId: newRequestId(),
-        name: "media.uploadCompleted",
-      }),
-    );
-  }
-}
-
-// ---- files this site serves itself -----------------------------------------
+// ---- the files themselves ---------------------------------------------------
 
 const fileParams = z.object({ path: z.array(z.string()) });
 
-function ownFile(path: string[]) {
-  const pathname = path.join("/");
-  const rule = ownPathnameRule(pathname, mediaEnvironment);
-  return rule && { pathname, rule };
-}
-
-/** Development and CI: takes the file's bytes. The library lists it only after saveUploadAction. */
-export const storeLocalFileRoute = apiRoute(
-  { name: "media.storeLocal", auth: "admin", params: fileParams, status: 201 },
+/** For the store on disk: takes the file's bytes. The library lists it only after saveUploadAction. */
+export const receiveUploadRoute = apiRoute(
+  { name: "media.receive", auth: "admin", params: fileParams, status: 201 },
   async ({ params, req }) => {
-    const file = ownFile(params.path);
-    if (!localMediaDir || !file || !req.body)
+    const pathname = params.path.join("/");
+    const key = parseKey(pathname);
+    if (
+      problemOf("disk") !== null ||
+      !key?.temporary ||
+      key.prefix !== prefixOf("disk") ||
+      !req.body
+    )
       throw AppError.notFound("Not found.");
-    await writeLocalFile(
-      localMediaDir,
-      file.pathname,
-      req.body,
-      file.rule.maxSize,
-    );
+    const disk = await openDisk();
+    await disk.receive(pathname, req.body, key.rule.maxSize);
     return null;
   },
 );
 
-const missingFile = () => new Response("Not found", { status: 404 });
+const missingFile = () =>
+  new Response("Not found", {
+    status: 404,
+    headers: { "Cache-Control": "private, no-store" },
+  });
+
+/** `bytes=0-99`, `bytes=100-` or `bytes=-50`, cut to the file; null for a header we don't follow. */
+function parseRange(header: string | null, size: number) {
+  const [, first = "", last = ""] =
+    /^bytes=(\d*)-(\d*)$/.exec(header ?? "") ?? [];
+  if (!first && !last) return null;
+  if (!first) return { from: Math.max(0, size - Number(last)), to: size - 1 };
+  return {
+    from: Number(first),
+    to: last ? Math.min(Number(last), size - 1) : size - 1,
+  };
+}
+
+/** A whole file, or the part a player asked for so it can skip through. */
+async function fileResponse(
+  storage: MediaStorage,
+  key: string,
+  range: string | null,
+  headers: Record<string, string>,
+): Promise<Response> {
+  // Only a store on disk reads parts; the others send players past us.
+  const size = storage.readRange ? await storage.stat(key) : null;
+  const part = size === null ? null : parseRange(range, size);
+  if (storage.readRange && size !== null && part) {
+    if (part.from > part.to)
+      return new Response(null, {
+        status: 416,
+        headers: { "Content-Range": `bytes */${String(size)}` },
+      });
+    return new Response(storage.readRange(key, part.from, part.to), {
+      status: 206,
+      headers: {
+        ...headers,
+        "Accept-Ranges": "bytes",
+        "Content-Length": String(part.to - part.from + 1),
+        "Content-Range": `bytes ${String(part.from)}-${String(part.to)}/${String(size)}`,
+      },
+    });
+  }
+  const body = await storage.read(key);
+  if (!body) return missingFile();
+  return new Response(body, {
+    headers: {
+      ...headers,
+      ...(size === null
+        ? {}
+        : { "Accept-Ranges": "bytes", "Content-Length": String(size) }),
+    },
+  });
+}
 
 /**
- * One file. A private one answers 404 to anybody but a signed-in admin, so its
- * address gives nothing away. On Vercel the admin is sent on to a link that
- * works for a few minutes: large files and video seeking go past this function.
+ * One uploaded file, from the store its row names. A private one answers 404 to
+ * anybody but a signed-in admin, so its address gives nothing away; so does
+ * everything in tmp/. Video and sound go to a link that works for a few
+ * minutes, which leaves big files and skipping to the store.
  */
 export async function readFileRoute(
   req: NextRequest,
   { params }: { params: Promise<{ path: string[] }> },
 ): Promise<Response> {
-  const file = ownFile((await params).path);
-  if (!file) return missingFile();
-  const hidden = file.rule.visibility === "PRIVATE";
-  if (hidden && !(await getAdmin())) return missingFile();
-  const signed = hidden
-    ? await getStorage("PRIVATE")?.signedUrl?.(file.pathname)
-    : undefined;
-  if (signed)
-    return new Response(null, {
-      status: 307,
-      headers: { Location: signed, "Cache-Control": "private, no-store" },
+  const pathname = (await params).path.join("/");
+  const key = parseKey(pathname);
+  if (!key || key.temporary) return missingFile();
+  const isPrivate = key.visibility === "PRIVATE";
+  if (isPrivate && !(await getAdmin())) return missingFile();
+  try {
+    const driver = await findDriver(pathname);
+    if (!driver) return missingFile();
+    const storage = await openStorage(driver);
+    const { kind, mimeType } = key.rule;
+    if (storage.temporaryUrl && (kind === "VIDEO" || kind === "AUDIO"))
+      return new Response(null, {
+        status: 307,
+        headers: {
+          Location: await storage.temporaryUrl(pathname),
+          "Cache-Control": "private, no-store",
+        },
+      });
+    return await fileResponse(storage, pathname, req.headers.get("range"), {
+      "Content-Type": mimeType,
+      "X-Content-Type-Options": "nosniff",
+      // A day: long enough for a CDN to help, short enough for a deleted
+      // file to disappear.
+      "Cache-Control": isPrivate
+        ? "private, no-store"
+        : "public, max-age=86400, s-maxage=86400",
     });
-  const response = localMediaDir
-    ? await localFileResponse(
-        localMediaDir,
-        file.pathname,
-        file.rule.mimeType,
-        req.headers.get("range"),
-        hidden ? "private, no-store" : "public, max-age=3600",
-      )
-    : null;
-  return response ?? missingFile();
+  } catch (error) {
+    logger.error("media.read_failed", {
+      key: pathname,
+      message: error instanceof Error ? error.message : String(error),
+    });
+    return new Response("The file can't be read right now", {
+      status: 502,
+      headers: { "Cache-Control": "private, no-store" },
+    });
+  }
 }

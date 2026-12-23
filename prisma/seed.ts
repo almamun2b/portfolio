@@ -15,9 +15,9 @@ import { seedContent } from "./seed-content";
 // must not import src/server/*: `server-only` throws outside React Server
 // Components. It may import isomorphic src/lib/* files and src/env-node.ts,
 // which loads .env and validates every variable (src/env.ts).
-const databaseUrl = env.DIRECT_URL ?? env.DATABASE_URL;
+const databaseUrl = env.DATABASE_URL_UNPOOLED ?? env.DATABASE_URL;
 if (!databaseUrl) {
-  throw new Error("DIRECT_URL or DATABASE_URL is required");
+  throw new Error("DATABASE_URL_UNPOOLED or DATABASE_URL is required");
 }
 
 const prisma = new PrismaClient({

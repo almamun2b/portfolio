@@ -6,7 +6,7 @@ import { MediaUploader } from "@/components/media/media-uploader";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 
-export function UploadDialog({ privateReady }: { privateReady: boolean }) {
+export function UploadDialog() {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -23,7 +23,7 @@ export function UploadDialog({ privateReady }: { privateReady: boolean }) {
         title="Upload files"
         description="Closing this window stops uploads that are still running."
       >
-        {open ? <MediaUploader privateReady={privateReady} /> : null}
+        {open ? <MediaUploader /> : null}
       </Dialog>
     </>
   );

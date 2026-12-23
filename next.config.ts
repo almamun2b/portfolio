@@ -1,11 +1,9 @@
 import type { NextConfig } from "next";
 import { env } from "./src/env";
-import { blobHost } from "./src/lib/media/store-host";
+import { UPLOAD_ORIGINS } from "./src/lib/media/storage-config";
 import { EMBED_HOSTS } from "./src/lib/rich-text/media-url";
 
 const root = import.meta.dirname;
-const mediaHost = blobHost(env.BLOB_READ_WRITE_TOKEN);
-const privateHost = blobHost(env.BLOB_PRIVATE_READ_WRITE_TOKEN, "private");
 
 // Static security headers (ARCHITECTURE.md §11). Every page is static, so the
 // CSP is a static policy ('unsafe-inline' for Next's inline bootstrap
@@ -19,14 +17,10 @@ const csp = [
   // the embed hosts the editor and the sanitizer allow.
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
-  // Our own stores too: the media library shows PDFs in the page.
-  `frame-src 'self' ${[...EMBED_HOSTS, mediaHost, privateHost]
-    .filter((host) => host !== null)
-    .map((host) => `https://${host}`)
-    .join(" ")}`,
+  `frame-src 'self' ${EMBED_HOSTS.map((host) => `https://${host}`).join(" ")}`,
   "font-src 'self'",
-  // The browser sends media files straight to Vercel Blob.
-  "connect-src 'self' https://vercel.com",
+  // The browser sends media files straight to the store chosen in Settings.
+  ["connect-src 'self'", ...UPLOAD_ORIGINS].join(" "),
   "worker-src 'self' blob:",
   "frame-ancestors 'none'",
   "base-uri 'self'",
@@ -108,10 +102,6 @@ const nextConfig: NextConfig = {
   },
   images: {
     formats: ["image/avif", "image/webp"],
-    // Only our own media store may be resized by the image optimizer.
-    remotePatterns: mediaHost
-      ? [{ protocol: "https", hostname: mediaHost }]
-      : [],
   },
   headers() {
     return [
@@ -126,8 +116,8 @@ const nextConfig: NextConfig = {
             ],
       },
       {
-        // Files this site serves itself: the library shows PDFs in a frame.
-        source: "/api/media/files/:path*",
+        // Uploaded files: the library shows PDFs in a frame.
+        source: "/media/:path*",
         headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }],
       },
     ];
