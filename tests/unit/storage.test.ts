@@ -5,6 +5,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import {
   assetOf,
   cloudinaryStorage,
+  folderOf,
   parseCloudinaryUrl,
 } from "@/server/core/storage/cloudinary";
 import { diskStorage } from "@/server/core/storage/disk";
@@ -122,6 +123,16 @@ describe("Cloudinary", () => {
     });
   });
 
+  it("shows every site's files under one project folder", () => {
+    expect(
+      [
+        "public/2026/12/a-1.png",
+        "preview/public/2026/12/a-1.png",
+        "production/tmp/public/2026/12/a-1.png",
+      ].map(folderOf),
+    ).toEqual(Array(3).fill("portfolio/public/2026/12"));
+  });
+
   it("signs an upload without giving the secret away", async () => {
     const request = await cloudinaryStorage(
       "cloudinary://123:top-secret@my-cloud",
@@ -136,7 +147,7 @@ describe("Cloudinary", () => {
         type: "authenticated",
         public_id: "production/tmp/private/2026/12/a-1",
         // Its final folder: moving out of tmp/ doesn't change it.
-        asset_folder: "production/private/2026/12",
+        asset_folder: "portfolio/private/2026/12",
         allowed_formats: "png",
         overwrite: "false",
         signature: expect.stringMatching(/^[0-9a-f]{40,}$/) as string,

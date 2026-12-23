@@ -240,7 +240,8 @@ pnpm media:copy --from vercel-blob --to cloudinary
 
 1. [cloudinary.com](https://cloudinary.com) → **Settings → API Keys** থেকে `CLOUDINARY_URL` নিন। দেখতে এমন: `cloudinary://API_KEY:API_SECRET@CLOUD_NAME`।
 2. PDF এমনিতেই খোলে। কোনো account-এ না খুললে **Settings → Security**-তে PDF ও ZIP delivery চালু করুন।
-3. Plan অনুযায়ী file size-এর সীমা আছে। পার হলে কারণটা upload window-তেই দেখায়।
+3. Cloudinary-র console-এ সব file থাকে `portfolio/public/<বছর>/<মাস>` আর `portfolio/private/<বছর>/<মাস>` folder-এ। কোন site থেকে এসেছে (`production`, `preview`) তা file-এর Public ID-তে থাকে।
+4. Plan অনুযায়ী file size-এর সীমা আছে। পার হলে কারণটা upload window-তেই দেখায়।
 
 **নিজের server (VPS), file disk-এ**
 

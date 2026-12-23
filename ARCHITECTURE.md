@@ -139,6 +139,7 @@ Same services, same validation, same cache tags as the UI. Responses use the Exp
 - **Visibility** is part of the key, chosen at upload and never changed. The picker leaves private files out, so one isn't placed on a public page by accident.
 - **Deleting** is refused while a post or project shows the file.
 - **Not accepted:** SVG and HTML, because they can carry scripts.
+- **Cloudinary folders:** the console shows `portfolio/<public|private>/<year>/<month>` (`asset_folder`, for accounts with dynamic folders); the public id stays the key, environment prefix included.
 - **Changing the store:** `pnpm media:copy --from <driver> --to <driver>`, or the Sync button in Settings (`syncMedia`: about 8 s or 20 files per call, the browser calls until all had their turn; no worker). Both copy each file and then point its row at the new store; nothing is deleted and addresses stay the same. The CSP allows the upload address of every store.
 - **Tests:** `tests/storage/contract.ts` holds what every driver must do. `pnpm test` runs it on disk, `pnpm test:storage` on the real cloud stores in `.env`.
 
