@@ -10,6 +10,8 @@ import { LINK_LIFETIME_MS, type MediaStorage } from "./types";
 // it, so /media/… is the only way in, as with the other stores.
 const type = "authenticated";
 
+const ROOT_FOLDER = "portfolio";
+
 const RESOURCE_TYPES = ["image", "video", "raw"] as const;
 
 /**
@@ -31,6 +33,21 @@ export function assetOf(key: string): {
     public_id: key.slice(0, -(rule.extension.length + 1)),
     format: rule.extension,
   };
+}
+
+/**
+ * The folder the console shows it in: `portfolio/<public|private>/<year>/<month>`,
+ * for every site that shares the account (the name keeps the environment, which
+ * is what keeps their files apart). Accounts with "dynamic folders" don't make
+ * folders out of the name, so it is said separately; others ignore it. An
+ * upload goes straight to its final folder, as renaming doesn't move it.
+ */
+export function folderOf(key: string): string {
+  const media = parseKey(key);
+  if (!media) throw new Error("Not a media key.");
+  const { prefix, finalKey } = media;
+  const path = prefix ? finalKey.slice(prefix.length + 1) : finalKey;
+  return `${ROOT_FOLDER}/${path.slice(0, path.lastIndexOf("/"))}`;
 }
 
 /** `cloudinary://<key>:<secret>@<cloud name>`, as the console shows it. */
@@ -101,6 +118,7 @@ export function cloudinaryStorage(url: string): MediaStorage {
       // no size to sign: the server checks it before the file leaves tmp/.
       const params = {
         ...(format ? { allowed_formats: format } : {}),
+        asset_folder: folderOf(key),
         overwrite: "false",
         public_id,
         timestamp: String(seconds(Date.now())),
@@ -166,6 +184,7 @@ export function cloudinaryStorage(url: string): MediaStorage {
     write: async (key, body) => {
       const { public_id, resource_type } = assetOf(key);
       const options: UploadApiOptions = {
+        asset_folder: folderOf(key),
         public_id,
         resource_type,
         type,
