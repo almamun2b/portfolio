@@ -19,10 +19,10 @@ import {
   openStorage,
   prefixOf,
   problemOf,
-  type MediaStorage,
   type UploadRequest,
 } from "@/server/core/storage";
 import { assertAdmin } from "@/server/modules/auth/auth.guard";
+import { firstBytes } from "./media.bytes";
 import { mediaSelect, toMediaDTO } from "./media.model";
 import { requireStorage, uploadDriver } from "./media.storage";
 
@@ -91,28 +91,6 @@ export async function prepareUpload(
   return { ...request, pathname, driver };
 }
 
-/** Reads no more than it must: the rest of the file is never downloaded. */
-async function firstBytes(
-  storage: MediaStorage,
-  key: string,
-  length: number,
-): Promise<Uint8Array> {
-  const body = await storage.read(key);
-  if (!body) return new Uint8Array();
-  const reader = body.getReader();
-  const start = new Uint8Array(length);
-  let filled = 0;
-  while (filled < length) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    const part = value.subarray(0, length - filled);
-    start.set(part, filled);
-    filled += part.length;
-  }
-  await reader.cancel();
-  return start.subarray(0, filled);
-}
-
 type Details = Omit<SaveUploadInput, "pathname" | "driver">;
 
 interface NewFile {
@@ -177,7 +155,10 @@ export async function saveUpload({
   const genuine =
     size <= rule.maxSize &&
     matchesSignature(
-      await firstBytes(storage, sent, SIGNATURE_BYTES),
+      await firstBytes(
+        (await storage.read(sent)) ?? new Blob().stream(),
+        SIGNATURE_BYTES,
+      ),
       rule.extension,
     );
   if (!genuine) {

@@ -8,8 +8,25 @@ import {
   parseCloudinaryUrl,
 } from "@/server/core/storage/cloudinary";
 import { diskStorage } from "@/server/core/storage/disk";
+import { firstBytes } from "@/server/modules/media/media.bytes";
 import { copyFile } from "@/server/modules/media/media.copy";
 import { PNG, storageContract, streamOf } from "../storage/contract";
+
+describe("checking what a file is", () => {
+  it("doesn't wait for a second reader of the same body", async () => {
+    // As inside Next: one half of a split body, whose other half is never read.
+    let sent = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull: (controller) => {
+        controller.enqueue(new Uint8Array(512).fill(++sent));
+        if (sent === 100) controller.close();
+      },
+    });
+    const [ours] = body.tee();
+    const start = await firstBytes(ours, 1024);
+    expect([start.length, start[0], start[1023]]).toEqual([1024, 1, 2]);
+  }, 2000);
+});
 
 describe("copying a file to another store", () => {
   const folders = [0, 1].map(() => mkdtempSync(path.join(tmpdir(), "copy-")));

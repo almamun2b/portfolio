@@ -21,6 +21,9 @@ const PNG = Buffer.from(
   "base64",
 );
 
+// Bigger than one piece of a download: a cloud store is read back to check it.
+const BIG_PNG = Buffer.concat([PNG, Buffer.alloc(300_000)]);
+
 /** 20 by 60 pixels. */
 const TALL_PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAABQAAAA8CAIAAADpFA0BAAAAKUlEQVR42u3LMQ0AAAgDsOlCG5bxgAdemvRtuuYssizLsizLsizL8se8LbOsek+J0voAAAAASUVORK5CYII=",
@@ -362,7 +365,7 @@ test("an admin chooses where new files go, and old ones keep working", async ({
       const name = `${stamp}-${driver}.png`;
       await upload
         .locator("input[type=file]")
-        .setInputFiles({ name, mimeType: "image/png", buffer: PNG });
+        .setInputFiles({ name, mimeType: "image/png", buffer: BIG_PNG });
       await expect(
         upload.getByRole("list", { name: "Uploads" }).getByText("Uploaded"),
       ).toBeVisible();
