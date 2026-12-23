@@ -33,6 +33,16 @@ export function assetOf(key: string): {
   };
 }
 
+/**
+ * The folder the console shows it in. Accounts with "dynamic folders" don't
+ * make folders out of the name, so it is said separately; others ignore it.
+ * An upload goes straight to its final folder, as renaming doesn't move it.
+ */
+export function folderOf(key: string): string {
+  const path = parseKey(key)?.finalKey ?? key;
+  return path.slice(0, path.lastIndexOf("/"));
+}
+
 /** `cloudinary://<key>:<secret>@<cloud name>`, as the console shows it. */
 export function parseCloudinaryUrl(url: string) {
   const { username, password, hostname } = new URL(url);
@@ -101,6 +111,7 @@ export function cloudinaryStorage(url: string): MediaStorage {
       // no size to sign: the server checks it before the file leaves tmp/.
       const params = {
         ...(format ? { allowed_formats: format } : {}),
+        asset_folder: folderOf(key),
         overwrite: "false",
         public_id,
         timestamp: String(seconds(Date.now())),
@@ -166,6 +177,7 @@ export function cloudinaryStorage(url: string): MediaStorage {
     write: async (key, body) => {
       const { public_id, resource_type } = assetOf(key);
       const options: UploadApiOptions = {
+        asset_folder: folderOf(key),
         public_id,
         resource_type,
         type,

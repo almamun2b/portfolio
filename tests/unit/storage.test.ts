@@ -135,6 +135,8 @@ describe("Cloudinary", () => {
       fields: {
         type: "authenticated",
         public_id: "production/tmp/private/2026/12/a-1",
+        // Its final folder: moving out of tmp/ doesn't change it.
+        asset_folder: "production/private/2026/12",
         allowed_formats: "png",
         overwrite: "false",
         signature: expect.stringMatching(/^[0-9a-f]{40,}$/) as string,
