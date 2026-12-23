@@ -3,8 +3,8 @@ import { formatDuration } from "@/lib/format";
 import {
   buildTempKey,
   isPrivateMediaUrl,
+  keyUnder,
   mediaUrl,
-  ownsKey,
   parseKey,
 } from "@/lib/media/pathname";
 import { checkMediaFile, mediaRule } from "@/lib/media/rules";
@@ -13,6 +13,8 @@ import { updateStorageSchema } from "@/lib/schemas/settings";
 import {
   defaultDriver,
   MEDIA_DRIVERS,
+  ownsFile,
+  siteEnvironment,
   storagePrefix,
   storageProblem,
 } from "@/lib/media/storage-config";
@@ -46,32 +48,30 @@ describe("what the library accepts", () => {
 });
 
 describe("names in the store", () => {
-  const build = (name: string, extra: { prefix?: string } = {}) =>
+  const build = (name: string, prefix = "portfolio") =>
     buildTempKey({
-      prefix: "preview",
+      prefix,
       visibility: "PUBLIC",
       name,
       extension: "png",
       random: "abc123",
       now: new Date("2026-02-03T00:00:00Z"),
-      ...extra,
     });
 
   it("are safe, dated and start in tmp/", () => {
     expect(build("../../My Photo (1).PNG")).toBe(
-      "preview/tmp/public/2026/02/my-photo-1-abc123.png",
+      "portfolio/tmp/public/2026/02/my-photo-1-abc123.png",
     );
-    expect(build("ছবি.png", { prefix: "" })).toBe(
-      "tmp/public/2026/02/file-abc123.png",
-    );
+    expect(build("ছবি.png", "")).toBe("tmp/public/2026/02/file-abc123.png");
     expect(build("x".repeat(300)).length).toBeLessThan(120);
   });
 
   it("say where the checked file goes and who may open it", () => {
     expect(parseKey(build("a.png"))).toMatchObject({
-      prefix: "preview",
+      prefix: "portfolio",
       temporary: true,
-      finalKey: "preview/public/2026/02/a-abc123.png",
+      finalKey: "portfolio/public/2026/02/a-abc123.png",
+      path: "public/2026/02/a-abc123.png",
       visibility: "PUBLIC",
       rule: { kind: "IMAGE" },
     });
@@ -84,19 +84,21 @@ describe("names in the store", () => {
     });
   });
 
-  it("belong to one site", () => {
-    const owns = (key: string, prefix: string) => {
-      const parsed = parseKey(key);
-      return parsed !== null && ownsKey(parsed, prefix);
-    };
-    const live = "production/public/2026/02/a-1.png";
-    expect(owns(live, "production")).toBe(true);
-    expect(owns(live, "preview")).toBe(false);
-    // A folder on disk is one site's own, whatever was copied into it.
-    expect(owns(live, "")).toBe(true);
-    // Copied from a folder into a shared store.
-    expect(owns("public/2026/02/a-1.png", "production")).toBe(true);
-    expect(owns("public/2026/02/a-1.png", "preview")).toBe(false);
+  it("change folder without changing the rest", () => {
+    const path = "private/2026/02/a-1.png";
+    expect(keyUnder("portfolio", `production/${path}`)).toBe(
+      `portfolio/${path}`,
+    );
+    expect(keyUnder("portfolio", path)).toBe(`portfolio/${path}`);
+    expect(keyUnder("", `portfolio/${path}`)).toBe(path);
+    expect(() => keyUnder("portfolio", "../secret")).toThrow();
+  });
+
+  it("may still start with a site's name in older files", () => {
+    expect(parseKey("production/private/2026/02/a-1.png")).toMatchObject({
+      prefix: "production",
+      visibility: "PRIVATE",
+    });
   });
 
   it.each([
@@ -131,7 +133,6 @@ describe("names in the store", () => {
 describe("which store is used", () => {
   const env = (extra: Partial<Parameters<typeof defaultDriver>[0]> = {}) => ({
     MEDIA_DRIVER: undefined,
-    MEDIA_PREFIX: undefined,
     BLOB_STORE_ID: undefined,
     BLOB_READ_WRITE_TOKEN: undefined,
     CLOUDINARY_URL: undefined,
@@ -178,13 +179,33 @@ describe("which store is used", () => {
     expect(choose(undefined)).toBe(false);
   });
 
-  it("keeps environments apart in a shared store", () => {
-    expect(storagePrefix("disk", env())).toBe("");
-    expect(storagePrefix("vercel-blob", env({ VERCEL_ENV: "preview" }))).toBe(
-      "preview",
+  it("keeps the project's files in its own folder of a cloud store", () => {
+    const mine = { MEDIA_PREFIX: "portfolio" };
+    expect(MEDIA_DRIVERS.map((driver) => storagePrefix(driver, mine))).toEqual(
+      MEDIA_DRIVERS.map((driver) => (driver === "disk" ? "" : "portfolio")),
     );
-    expect(storagePrefix("cloudinary", env())).toBe("development");
-    expect(storagePrefix("disk", env({ MEDIA_PREFIX: "mine" }))).toBe("mine");
+    // Not set: public/ and private/ are at the top of the store.
+    expect(storagePrefix("vercel-blob", { MEDIA_PREFIX: "" })).toBe("");
+  });
+
+  it("lets no site delete another one's files", () => {
+    const here = (extra: Parameters<typeof env>[0]) =>
+      siteEnvironment(env(extra));
+    const live = here({ VERCEL_ENV: "production" });
+    const preview = here({ VERCEL_ENV: "preview" });
+    const owns = (environment: string | null, site: string) =>
+      ownsFile({ driver: "vercel-blob", environment }, site);
+    expect(owns("production", live)).toBe(true);
+    expect(owns("production", preview)).toBe(false);
+    expect(owns("production", here({}))).toBe(false);
+    expect(owns("preview", preview)).toBe(true);
+    // Copied from a folder on disk into a shared store.
+    expect(owns(null, live)).toBe(true);
+    expect(owns(null, preview)).toBe(false);
+    // A folder is one site's own, whatever was copied into it.
+    expect(ownsFile({ driver: "disk", environment: "production" }, "x")).toBe(
+      true,
+    );
   });
 });
 

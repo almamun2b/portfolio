@@ -1,4 +1,5 @@
 import "server-only";
+import type { Prisma } from "@/generated/prisma/client";
 import { cacheLife, cacheTag } from "next/cache";
 import {
   DRIVER_LABELS,
@@ -11,6 +12,7 @@ import { AppError } from "@/server/core/errors/app-error";
 import {
   environmentDriver,
   openStorage,
+  prefixOf,
   problemOf,
   type MediaStorage,
 } from "@/server/core/storage";
@@ -50,6 +52,20 @@ export async function requireStorage(
   return openStorage(driver);
 }
 
+/** Files that are in this store but not in this project's folder of it. */
+export function outsideFolder(driver: MediaDriver) {
+  const prefix = prefixOf(driver);
+  const folder = prefix && `${prefix}/`;
+  return {
+    driver,
+    NOT: {
+      OR: ["public/", "private/"].map((visibility) => ({
+        pathname: { startsWith: folder + visibility },
+      })),
+    },
+  } satisfies Prisma.MediaAssetWhereInput;
+}
+
 export interface StorageChoice {
   driver: MediaDriver;
   /** What is missing before it can be chosen. */
@@ -64,14 +80,18 @@ export interface StorageChoice {
 export async function listStorageChoices(): Promise<{
   current: MediaDriver;
   choices: StorageChoice[];
+  /** Files in the current store that Sync would bring to the right folder. */
+  misplaced: number;
 }> {
   await requireAdmin();
-  const stored = await db.mediaAsset.groupBy({
-    by: ["driver"],
-    _count: true,
-  });
+  const current = await uploadDriver();
+  const [stored, misplaced] = await Promise.all([
+    db.mediaAsset.groupBy({ by: ["driver"], _count: true }),
+    db.mediaAsset.count({ where: outsideFolder(current) }),
+  ]);
   return {
-    current: await uploadDriver(),
+    current,
+    misplaced,
     choices: MEDIA_DRIVERS.map((driver) => ({
       driver,
       problem: problemOf(driver),

@@ -1,7 +1,7 @@
 import "server-only";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
-import { parseKey } from "@/lib/media/pathname";
+import { mediaUrl, parseKey } from "@/lib/media/pathname";
 import {
   mediaBodySchema,
   mediaIdSchema,
@@ -20,7 +20,7 @@ import {
 import { getAdmin } from "@/server/modules/auth/auth.guard";
 import { mediaTags } from "./media.constants";
 import {
-  findDriver,
+  findFile,
   deleteMedia,
   getMediaById,
   listMedia,
@@ -156,14 +156,15 @@ export async function readFileRoute(
   req: NextRequest,
   { params }: { params: Promise<{ path: string[] }> },
 ): Promise<Response> {
-  const pathname = (await params).path.join("/");
-  const key = parseKey(pathname);
+  const path = (await params).path.join("/");
+  const key = parseKey(path);
   if (!key || key.temporary) return missingFile();
   const isPrivate = key.visibility === "PRIVATE";
   if (isPrivate && !(await getAdmin())) return missingFile();
   try {
-    const driver = await findDriver(pathname);
-    if (!driver) return missingFile();
+    const file = await findFile(mediaUrl(path));
+    if (!file) return missingFile();
+    const { driver, pathname } = file;
     const storage = await openStorage(driver);
     const { kind, mimeType } = key.rule;
     if (storage.temporaryUrl && (kind === "VIDEO" || kind === "AUDIO"))
@@ -185,7 +186,7 @@ export async function readFileRoute(
     });
   } catch (error) {
     logger.error("media.read_failed", {
-      key: pathname,
+      path,
       message: error instanceof Error ? error.message : String(error),
     });
     return new Response("The file can't be read right now", {

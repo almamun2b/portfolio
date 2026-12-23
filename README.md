@@ -83,13 +83,13 @@ An admin chooses where new uploads go in **Settings → File storage**; until th
 | `vercel-blob`  | on Vercel       | one Blob store created as **Private**; off Vercel also `BLOB_READ_WRITE_TOKEN` |
 | `cloudinary`   |                 | `CLOUDINARY_URL`                                                               |
 
-One store keeps both kinds of file: public files open for everyone, private ones for a signed-in admin only. The **Sync** button there brings over the files you already have, a few per request while the page is open. For a store the site can't reach, or a big library, run:
+One store keeps both kinds of file: public files open for everyone, private ones for a signed-in admin only. In a cloud store they go to `<MEDIA_PREFIX>/public` and `<MEDIA_PREFIX>/private` (at the top of the store when it is unset); projects that share a store each need their own name. The **Sync** button there brings over the files you already have, a few per request while the page is open. For a store the site can't reach, or a big library, run:
 
 ```bash
 pnpm media:copy --from disk --to vercel-blob
 ```
 
-A file's row points to the new store once all of it has arrived. Nothing is deleted, and it can be run again. `pnpm test:storage` checks the real Blob store and Cloudinary account in `.env`.
+A file's row points to the new store once all of it has arrived. Nothing is deleted from the old store, and it can be run again. `pnpm test:storage` checks the real Blob store and Cloudinary account in `.env`.
 
 ## Deployment
 

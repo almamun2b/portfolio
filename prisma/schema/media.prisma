@@ -21,11 +21,15 @@ model MediaAsset {
   name           String
   // Default description for screen readers when the file is placed somewhere.
   alt            String?
+  // This site's /media/<public|private>/…; it never changes.
   url            String          @unique
-  // Key in the store (src/lib/media/pathname.ts); `url` is this site's /media/<key>.
+  // Key in the store (src/lib/media/pathname.ts); Sync may change it.
   pathname       String          @unique
   // The store it is in: MEDIA_DRIVERS in src/lib/media/storage-config.ts.
   driver         String
+  // The site that uploaded it to a store that sites may share (production,
+  // preview, development); null for a file from a folder on disk.
+  environment    String?
   mimeType       String
   size           Int
   width          Int?

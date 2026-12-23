@@ -1,12 +1,11 @@
 import type { Paginated, MediaDetailDTO, MediaDTO } from "@/lib/dto";
-import { ownsKey, parseKey } from "@/lib/media/pathname";
-import type { MediaDriver } from "@/lib/media/storage-config";
+import { ownsFile, type MediaDriver } from "@/lib/media/storage-config";
 import type { MediaListParams, UpdateMediaInput } from "@/lib/schemas/media";
 import { writeAudit } from "@/server/core/audit";
 import { CACHE_TAGS } from "@/server/core/cache";
 import { db } from "@/server/core/db";
 import { AppError } from "@/server/core/errors/app-error";
-import { prefixOf } from "@/server/core/storage";
+import { here } from "@/server/core/storage";
 import { assertAdmin, requireAdmin } from "@/server/modules/auth/auth.guard";
 import { cacheLife, cacheTag } from "next/cache";
 import { QueryBuilder } from "query-builder-prisma";
@@ -118,15 +117,15 @@ async function findUsage(url: string): Promise<MediaDetailDTO["usage"]> {
   ];
 }
 
-/** Which store has the file; null when the library doesn't know it. Not for the public API. */
-export async function findDriver(
-  pathname: string,
-): Promise<MediaDriver | null> {
+/** Where the file at an address is; null when the library doesn't know it. Not for the public API. */
+export async function findFile(
+  url: string,
+): Promise<{ driver: MediaDriver; pathname: string } | null> {
   const row = await db.mediaAsset.findUnique({
-    where: { pathname },
-    select: { driver: true },
+    where: { url },
+    select: { driver: true, pathname: true },
   });
-  return row && driverOf(row.driver);
+  return row && { driver: driverOf(row.driver), pathname: row.pathname };
 }
 
 // ---- writes ----------------------------------------------------------------
@@ -165,7 +164,13 @@ export async function deleteMedia(id: string): Promise<void> {
   const actor = await assertAdmin();
   const target = await db.mediaAsset.findUnique({
     where: { id },
-    select: { name: true, url: true, pathname: true, driver: true },
+    select: {
+      name: true,
+      url: true,
+      pathname: true,
+      driver: true,
+      environment: true,
+    },
   });
   if (!target) throw gone();
   const usage = await findUsage(target.url);
@@ -175,8 +180,7 @@ export async function deleteMedia(id: string): Promise<void> {
     );
   // A preview deployment that shares the store must not delete live files.
   const driver = driverOf(target.driver);
-  const key = parseKey(target.pathname);
-  if (!key || !ownsKey(key, prefixOf(driver)))
+  if (!ownsFile({ driver, environment: target.environment }, here))
     throw AppError.conflict(
       "This file belongs to another site or environment and can't be deleted from here.",
     );

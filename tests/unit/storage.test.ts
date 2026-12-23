@@ -44,20 +44,27 @@ describe("copying a file to another store", () => {
     size,
   });
 
+  const toKey = "portfolio/private/2026/12/one-1.png";
+
   it("keeps the original, and does nothing the second time", async () => {
     const one = file("one-1");
     await from.write(one.pathname, streamOf(PNG), one.mimeType);
-    expect(await copyFile(from, to, one)).toBe("copied");
-    expect(await to.stat(one.pathname)).toBe(PNG.length);
+    expect(await copyFile(from, to, one, toKey)).toBe("copied");
+    expect(await to.stat(toKey)).toBe(PNG.length);
+    expect(await to.stat(one.pathname)).toBeNull();
     expect(await from.stat(one.pathname)).toBe(PNG.length);
-    expect(await copyFile(from, to, one)).toBe("present");
+    expect(await copyFile(from, to, one, toKey)).toBe("present");
   });
 
   it("fails when the file is gone or only part of it arrives", async () => {
-    await expect(copyFile(from, to, file("gone-1"))).rejects.toThrow("missing");
+    await expect(
+      copyFile(from, to, file("gone-1"), "public/2026/12/gone-1.png"),
+    ).rejects.toThrow("missing");
     const cut = file("cut-1", PNG.length + 1);
     await from.write(cut.pathname, streamOf(PNG), cut.mimeType);
-    await expect(copyFile(from, to, cut)).rejects.toThrow("bytes arrived");
+    await expect(copyFile(from, to, cut, cut.pathname)).rejects.toThrow(
+      "bytes arrived",
+    );
   });
 });
 
@@ -123,20 +130,22 @@ describe("Cloudinary", () => {
     });
   });
 
-  it("shows every site's files under one project folder", () => {
+  it("shows a file in the folder of its final key", () => {
     expect(
       [
-        "public/2026/12/a-1.png",
-        "preview/public/2026/12/a-1.png",
-        "production/tmp/public/2026/12/a-1.png",
+        "portfolio/public/2026/12/a-1.png",
+        "portfolio/tmp/public/2026/12/a-1.png",
       ].map(folderOf),
-    ).toEqual(Array(3).fill("portfolio/public/2026/12"));
+    ).toEqual(Array(2).fill("portfolio/public/2026/12"));
+    expect(folderOf("shop/tmp/private/2026/12/a-1.png")).toBe(
+      "shop/private/2026/12",
+    );
   });
 
   it("signs an upload without giving the secret away", async () => {
     const request = await cloudinaryStorage(
       "cloudinary://123:top-secret@my-cloud",
-    ).uploadRequest("production/tmp/private/2026/12/a-1.png", {
+    ).uploadRequest("portfolio/tmp/private/2026/12/a-1.png", {
       mimeType: "image/png",
       size: 10,
     });
@@ -145,7 +154,7 @@ describe("Cloudinary", () => {
       url: "https://api.cloudinary.com/v1_1/my-cloud/image/upload",
       fields: {
         type: "authenticated",
-        public_id: "production/tmp/private/2026/12/a-1",
+        public_id: "portfolio/tmp/private/2026/12/a-1",
         // Its final folder: moving out of tmp/ doesn't change it.
         asset_folder: "portfolio/private/2026/12",
         allowed_formats: "png",
