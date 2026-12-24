@@ -55,12 +55,16 @@ const TYPES: Record<string, string> = {
 const fileName = (language: PostLanguage) =>
   `post.${POST_LANGUAGE[language].tag}.md`;
 
-/** A picture beside the post, inside the page itself: the editor uploads it when it is pasted. */
+/** A picture from the post's images folder, inside the page itself: the editor uploads it when it is pasted. */
 function pictureIn(folder: string) {
   return (name: string): string | null => {
     const type = TYPES[path.extname(name).toLowerCase()];
     const file = path.resolve(folder, name);
-    if (!type || path.dirname(file) !== folder || !existsSync(file))
+    if (
+      !type ||
+      path.dirname(file) !== path.join(folder, "images") ||
+      !existsSync(file)
+    )
       return null;
     return `data:${type};base64,${readFileSync(file).toString("base64")}`;
   };

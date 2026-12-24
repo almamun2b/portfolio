@@ -2,19 +2,25 @@
 
 import {
   createPostSchema,
-  postIdSchema,
+  deletePostSchema,
+  featurePostSchema,
   updatePostSchema,
 } from "@/lib/schemas/posts";
 import { adminAction } from "@/server/core/action";
 import { postTags } from "./posts.constants";
-import { createPost, deletePost, updatePost } from "./posts.service";
+import {
+  createPost,
+  deletePost,
+  setFeaturedPost,
+  updatePost,
+} from "./posts.service";
 
 export const createPostAction = adminAction(
   "post.create",
   createPostSchema,
   async (data) => {
     const post = await createPost(data);
-    return { id: post.id };
+    return { id: post.id, slug: post.slug };
   },
   { tags: postTags.create },
 );
@@ -24,16 +30,25 @@ export const updatePostAction = adminAction(
   updatePostSchema,
   async (data) => {
     const post = await updatePost(data);
-    return { id: post.id };
+    return { id: post.id, slug: post.slug };
   },
   { tags: postTags.update },
 );
 
 export const deletePostAction = adminAction(
   "post.delete",
-  postIdSchema,
+  deletePostSchema,
   async (data) => {
-    await deletePost(data.id);
+    await deletePost(data.id, { everyCopy: data.everyCopy });
   },
   { tags: postTags.remove },
+);
+
+export const featurePostAction = adminAction(
+  "post.feature",
+  featurePostSchema,
+  async (data) => {
+    await setFeaturedPost(data.id, data.featured);
+  },
+  { tags: postTags.feature },
 );

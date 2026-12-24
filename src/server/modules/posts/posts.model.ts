@@ -15,6 +15,7 @@ export const postSelect = {
   coverUrl: true,
   coverAlt: true,
   status: true,
+  featured: true,
   publishedAt: true,
   seoTitle: true,
   seoDescription: true,
@@ -28,6 +29,11 @@ export const postSelect = {
 
 export type PostRow = Prisma.PostGetPayload<{ select: typeof postSelect }>;
 
+/** Everything but the text, which can be large. */
+export function toPostSummary({ body: _body, ...post }: PostDTO) {
+  return post;
+}
+
 export function toPostDTO(row: PostRow): PostDTO {
   return {
     id: row.id,
@@ -40,6 +46,7 @@ export function toPostDTO(row: PostRow): PostDTO {
     coverUrl: row.coverUrl,
     coverAlt: row.coverAlt,
     status: row.status,
+    featured: row.featured,
     publishedAt: row.publishedAt?.toISOString() ?? null,
     seoTitle: row.seoTitle,
     seoDescription: row.seoDescription,

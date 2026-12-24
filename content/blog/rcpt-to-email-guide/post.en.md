@@ -5,41 +5,22 @@ language: EN
 summary: "Where does an email go after you press Send? A plain guide to SMTP, the envelope, RCPT TO, DNS, SPF, DKIM, DMARC, and sending and receiving mail from your own app."
 categories: [Backend, Network]
 tags: [email, smtp, backend, dns, webdev]
-cover: cover.en.png
-coverAlt: "An email envelope addressed RCPT TO: rahim@example.net"
+cover: images/cover.png
+coverAlt: "An envelope addressed RCPT TO: rahim@example.net, with a letter sticking out that says To: team@example.com"
 seoTitle: "What is rcptTo? How email reaches the inbox"
 seoDescription: "rcptTo explained: the SMTP envelope vs the header, MX, SPF, DKIM, DMARC, bounces, and how to send and receive email from your own app."
 status: PUBLISHED
 ---
 
-![An email envelope and the letter inside it](cover.en.png)
+![An email envelope and the letter inside it](images/cover.png)
 
 # What is rcptTo? The full story of an email, from envelope to inbox
 
-I was digging through a mailing feature when one word stopped me: `rcptTo`.
+`rcptTo` is the recipient's address on the envelope of an email. It decides who the message is actually delivered to. The `To` you see when you open an email does not.
 
-I know `to`. I know `cc` and `bcc`. But what is `rcptTo`? At first it looked like a name some library had made up. It turned out to be one of the oldest parts of email. I had been sending mail for years without noticing that every email carries **two separate lists of addresses**.
+Everyone knows `to`, `cc` and `bcc`, because they are right there when you write a message. `rcptTo` stays out of sight until you write code that handles mail, open a server log, or read the webhook of an email service. If you mix the two up, some people get the same email twice, and Bcc recipients get nothing at all.
 
-So instead of only answering the `rcptTo` question, I decided to write down the whole trip, from pressing Send to landing in the inbox on the other side. If you are completely new to this, that's fine. We start from the beginning.
-
-**What's inside**
-
-1. A little history
-2. Who handles an email on its way
-3. Addresses and DNS MX records
-4. What an email looks like inside
-5. SMTP: two servers talking
-6. Envelope and letter: what `RCPT TO` really is
-7. Sending email from your app
-8. Receiving email, and the `rcptTo` trap
-9. Bounces and Return-Path
-10. SPF, DKIM, DMARC
-11. Staying out of the spam folder
-12. Security
-13. Hands-on testing and debugging
-14. Checklist, questions, glossary
-
----
+This guide follows an email from the moment you press Send until it lands in the inbox. Along the way it shows how the envelope differs from the letter, and what it takes to send and receive mail from your own app. You don't need to know anything beforehand.
 
 ## 1. A little history
 
@@ -47,7 +28,7 @@ In 1971 a programmer named Ray Tomlinson sent the first message from a user on o
 
 **SMTP** (Simple Mail Transfer Protocol) arrived in 1982. It is the set of rules for moving mail from one server to another, and its current version is [RFC 5321](https://www.rfc-editor.org/rfc/rfc5321). The format of the message itself (From, To, Subject, and so on) lives in a different document, [RFC 5322](https://www.rfc-editor.org/rfc/rfc5322).
 
-Two documents, because there are two jobs: one is about **delivering** the mail, the other about **how the mail is written**. Keep that split in mind. The answer to `rcptTo` is hiding in it.
+Two documents, because there are two jobs: one is about **delivering** the mail, the other about **how the mail is written**. Keep that split in mind, because `rcptTo` belongs to the first one.
 
 ## 2. Who handles an email on its way
 
@@ -165,7 +146,7 @@ Think of a handwritten letter. The address on the envelope is what the mail carr
 
 Email works exactly the same way.
 
-![How the envelope differs from the header](envelope.en.png)
+![How the envelope differs from the header](images/envelope.png)
 
 |           | Envelope            | Letter (header) |
 | --------- | ------------------- | --------------- |
@@ -226,12 +207,11 @@ console.log(info.envelope);
 
 The Bcc address is in `envelope.to` too. The library builds the envelope from the headers for you.
 
-A few habits to pick up before you send in production:
+In production, don't send mail inside the request. Put it in a queue and let a worker send it, so that a slow service doesn't leave your user waiting.
 
-- **Don't send mail inside the request.** Put it in a queue and let a worker send it. If the service is slow, your user isn't left waiting.
-- **"Accepted" doesn't mean "delivered".** When the API answers `202`, it has only taken the job. Whether the message arrived, bounced, or was reported as spam comes later through the service's **webhooks**.
-- **Retry with care.** Do it for temporary problems, not for permanent errors. And make sure the same email can't go out twice.
-- **Don't write API keys in code.** Keep them in environment variables or a secret store.
+When the API answers `202`, it has only taken the job. Whether the message arrived, bounced, or was reported as spam comes later, through the service's **webhooks**.
+
+Retry on temporary problems but not on permanent errors, and make sure the same email can't go out twice. Keep API keys out of the code, in environment variables or a secret store.
 
 ## 8. Receiving email, and the `rcptTo` trap
 
@@ -295,12 +275,9 @@ The envelope field has a different name in each service:
 
 Check the fields against the service's own documentation before you start.
 
-**What else your webhook needs:**
+In the webhook itself, verify the signature first. Otherwise anyone can send fake "emails" to your URL. Then answer `2xx` quickly and do the heavy work later, in a queue.
 
-- **Verify the signature.** Otherwise anyone can send fake "emails" to your URL.
-- **Answer `2xx` quickly.** Do the heavy work later, in a queue.
-- **Be ready for large requests.** If the limit on your reverse proxy is low (such as `client_max_body_size` in nginx), emails with attachments can hit a `413` and get lost.
-- **Expect the same delivery twice**, and write your code for it.
+Check the size limit too. If your reverse proxy allows only small requests (`client_max_body_size` in nginx, for example), emails with attachments can hit a `413` and get lost. And the same delivery can arrive twice, so write your code to expect it.
 
 ## 9. Bounces and Return-Path
 
@@ -367,15 +344,11 @@ Beyond that, some common sense:
 
 ## 12. Security
 
-If you build an email feature, keep these in mind:
+Don't trust incoming HTML. Sanitize it and show it in a sandboxed `iframe`. Don't load remote images automatically either, because the moment one loads, the sender knows the email was opened. Keep attachments out of public folders, clean up the file names, and let only the owner download them.
 
-- **Don't trust incoming HTML.** Sanitize it and show it in a sandboxed `iframe`.
-- **Don't load remote images automatically.** The moment an image loads, the sender knows the email was opened.
-- **Don't keep attachments** in a public folder. Clean up the file names, and let only the owner download them.
-- **Header injection:** don't put user input straight into a header. Someone could slip in a new line and add their own `Bcc:`.
-- **Don't build an open relay.** If anyone can send through your server without proving who they are, you'll be on blocklists within hours.
-- **Rate limit** any form that sends email.
-- Remember that a name in `From:` proves nothing. That's how phishing works.
+Sending needs care too. If user input goes straight into a header, someone can slip in a new line and add their own `Bcc:`. That is **header injection**. And if anyone can send through your server without proving who they are, you're running an **open relay**, and you'll be on blocklists within hours. Put a rate limit on any form that sends email.
+
+A name in `From:` proves nothing. That's how phishing works.
 
 There's also a common misunderstanding about encryption: TLS only covers **the road from one server to the next**. The servers at both ends can read the mail. If you want it private from start to finish, you need PGP or S/MIME.
 
@@ -476,11 +449,9 @@ Check the service's activity log first, then the suppression list, then the reci
 
 ## In short
 
-If I had to put the whole article in one line: **an email goes to the address on the envelope, and we see the address inside.**
+In one line: **an email goes to the address on the envelope, and we see the address inside.**
 
 Once that sticks, the rest makes sense together: how Bcc works, why your name isn't on mailing list messages, how spammers send mail in other people's names, and why DMARC became necessary.
-
-And the next time you see `rcptTo` in some code, there's no need to stop. It's the address on the envelope.
 
 If you spot a mistake or want to add something, let me know.
 

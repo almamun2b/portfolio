@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { FreshOnVisit } from "@/components/admin/fresh-on-visit";
 import { PageHeader } from "@/components/ui/page-header";
 import { TECH_IDS } from "@/lib/tech-ids";
 import { getTech } from "@/lib/tech";
@@ -17,13 +18,15 @@ export default async function NewProjectPage() {
         title="Add project"
         description="Save it as a draft first, then publish when the case study reads well."
       />
-      <ProjectForm
-        categories={categories.map((c) => ({ value: c.id, label: c.name }))}
-        techOptions={TECH_IDS.map((id) => ({
-          value: id,
-          label: getTech(id).label,
-        }))}
-      />
+      <FreshOnVisit>
+        <ProjectForm
+          categories={categories.map((c) => ({ value: c.id, label: c.name }))}
+          techOptions={TECH_IDS.map((id) => ({
+            value: id,
+            label: getTech(id).label,
+          }))}
+        />
+      </FreshOnVisit>
     </div>
   );
 }

@@ -4,7 +4,9 @@ import type { NavItem } from "@/content/navigation";
 
 export function isActive(pathname: string | null, href: string) {
   if (pathname === null || href.includes("#")) return false;
-  return href === "/" ? pathname === "/" : pathname.startsWith(href);
+  // Bengali posts live at /bn/blog/…, and belong to the same menu item.
+  const path = pathname.replace(/^\/bn(?=\/)/, "");
+  return href === "/" ? path === "/" : path.startsWith(href);
 }
 
 /**

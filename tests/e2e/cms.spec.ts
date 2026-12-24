@@ -235,6 +235,7 @@ test("separate project and blog categories, a project, and a post go from draft 
 
   // Post with the rich-text editor
   await page.goto("/admin/blogs/new");
+  await page.getByRole("tab", { name: "English" }).click();
   await field(page, /^Title/).fill(post.title);
   await field(page, "Slug").fill(post.slug);
   await field(page, "Summary").fill("A post summary that is long enough.");
@@ -245,7 +246,7 @@ test("separate project and blog categories, a project, and a post go from draft 
   await page.keyboard.type(" and bold text");
   await choose(page, "Blog categories", blogCategory.name);
   await field(page, "Status").selectOption("PUBLISHED");
-  await page.getByRole("button", { name: "Create post" }).click();
+  await page.getByRole("button", { name: "Create English post" }).click();
   await expect(page).toHaveURL(/\/admin\/blogs\/[a-z0-9]+$/);
   await expect(
     page.getByRole("heading", { level: 1, name: post.title }),
@@ -261,10 +262,9 @@ test("separate project and blog categories, a project, and a post go from draft 
   expect(blog).toContain(blogCategory.name);
   expect(blog).toContain(`/blog?category=${blogCategory.slug}`);
   await page.goto(`/blog?category=${blogCategory.slug}`);
-  await expect(page.locator("#blog-list > li:not([hidden])")).toHaveCount(1);
-  await expect(page.locator("#blog-list > li:not([hidden])")).toContainText(
-    post.title,
-  );
+  const listed = page.locator("#blog-list > li").filter({ visible: true });
+  await expect(listed).toHaveCount(1);
+  await expect(listed).toContainText(post.title);
   await expectNoSeriousA11yIssues(page);
 
   // Clean up so the run leaves the data as it found it.

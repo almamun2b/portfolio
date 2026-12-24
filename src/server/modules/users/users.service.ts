@@ -14,7 +14,12 @@ import { cacheLife, cacheTag } from "next/cache";
 import { QueryBuilder } from "query-builder-prisma";
 import "server-only";
 import { USER_SEARCHABLE_FIELDS } from "./users.constants";
-import { isUniqueViolation, toUserDTO, userSelect } from "./users.model";
+import {
+  isUniqueViolation,
+  toUserDTO,
+  userSelect,
+  type UserRow,
+} from "./users.model";
 
 const emailTaken = () =>
   AppError.conflict("That email is already in use.", {
@@ -39,7 +44,8 @@ async function listUsersCached(
   params: UserListParams,
 ): Promise<Paginated<UserDTO>> {
   "use cache";
-  cacheTag(CACHE_TAGS.USERS);
+  // MEDIA too: a profile picture can be deleted from the library.
+  cacheTag(CACHE_TAGS.USERS, CACHE_TAGS.MEDIA);
   cacheLife("admin");
   const { data, meta } = await new QueryBuilder(db.user)
     .search({
@@ -51,7 +57,7 @@ async function listUsersCached(
     .paginate({ page: params.page, limit: params.limit })
     .select(userSelect)
     .executeWithMeta();
-  return { data: data.map(toUserDTO), meta };
+  return { data: (data as UserRow[]).map(toUserDTO), meta };
 }
 
 /** Null when the id doesn't exist (the page responds with notFound()). */
@@ -62,7 +68,7 @@ export async function getUserById(id: string): Promise<UserDTO | null> {
 
 async function getUserByIdCached(id: string): Promise<UserDTO | null> {
   "use cache";
-  cacheTag(CACHE_TAGS.USERS, CACHE_TAGS.user(id));
+  cacheTag(CACHE_TAGS.USERS, CACHE_TAGS.user(id), CACHE_TAGS.MEDIA);
   cacheLife("admin");
   const row = await db.user.findUnique({ where: { id }, select: userSelect });
   return row ? toUserDTO(row) : null;

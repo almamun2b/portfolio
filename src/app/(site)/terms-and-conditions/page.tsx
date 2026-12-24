@@ -11,6 +11,9 @@ export const metadata = pageMetadata({
 
 const UPDATED = "2026-10-21";
 
+// Checked in dev: opening this page never waits (see (site)/layout.tsx).
+export const instant = true;
+
 export default async function TermsPage() {
   const profile = await getProfile();
   return (

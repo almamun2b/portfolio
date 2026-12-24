@@ -12,10 +12,18 @@ import { db } from "@/server/core/db";
  */
 export async function readAdminProfile(id: string) {
   "use cache";
-  cacheTag(CACHE_TAGS.user(id));
+  // MEDIA too: the profile picture can be deleted from the library.
+  cacheTag(CACHE_TAGS.user(id), CACHE_TAGS.MEDIA);
   cacheLife("minutes");
   return db.user.findUnique({
     where: { id },
-    select: { id: true, email: true, name: true, role: true, status: true },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      role: true,
+      status: true,
+      image: { select: { url: true } },
+    },
   });
 }

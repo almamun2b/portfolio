@@ -8,6 +8,8 @@ export interface UserDTO {
   id: string;
   name: string | null;
   email: string;
+  /** Address of the profile picture. */
+  imageUrl: string | null;
   role: "ADMIN";
   status: "ACTIVE" | "DISABLED";
   lastLoginAt: string | null;
@@ -126,12 +128,28 @@ export interface PostDTO {
   coverUrl: string | null;
   coverAlt: string | null;
   status: PublishStatusDTO;
+  /** Shown in the large card at the top of /blog. The same on both copies. */
+  featured: boolean;
   publishedAt: string | null;
   seoTitle: string | null;
   seoDescription: string | null;
   categories: BlogCategoryRefDTO[];
   createdAt: string;
   updatedAt: string;
+}
+
+export type PostSummaryDTO = Omit<PostDTO, "body">;
+
+/** The copies of one post, by language. A language it isn't written in is missing. */
+export type PostCopiesDTO = Partial<Record<PostLanguage, PostDTO>>;
+
+/** One post in the admin list: a row, whatever the number of languages. */
+export interface PostGroupDTO {
+  slug: string;
+  featured: boolean;
+  /** The copy that names the row and opens first in the editor. */
+  main: PostSummaryDTO;
+  copies: Partial<Record<PostLanguage, PostSummaryDTO>>;
 }
 
 export interface MessageDTO {

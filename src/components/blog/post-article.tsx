@@ -1,8 +1,8 @@
-import type { Route } from "next";
-import Link from "next/link";
-import { Container } from "@/components/layout/container";
-import { Badge } from "@/components/ui/badge";
-import type { PostDTO } from "@/lib/dto";
+import { ArrowRight } from "lucide-react";
+import { Container, PAGE_TOP } from "@/components/layout/container";
+import { PathTrail } from "@/components/layout/path-trail";
+import { ButtonLink } from "@/components/ui/button-link";
+import type { PostDTO, PostSummaryDTO } from "@/lib/dto";
 import {
   blogPostingJsonLd,
   breadcrumbJsonLd,
@@ -13,21 +13,29 @@ import {
   postHref,
   type PostLanguage,
 } from "@/lib/post-language";
+import { withHeadingIds } from "@/lib/rich-text/headings";
 import { wrapTables } from "@/lib/rich-text/tables";
 import { TranslationLink } from "./language-switch";
+import { PostAuthor } from "./post-author";
 import { PostCover } from "./post-cover";
+import { PostMeta } from "./post-meta";
+import { PostShare } from "./post-share";
+import { PostToc, PostTocFolded } from "./post-toc";
+import { RelatedPosts } from "./related-posts";
 
 /** One post in its own language, for /blog/<slug> and /bn/blog/<slug>. */
 export function PostArticle({
   post,
   languages,
+  related,
 }: {
   post: PostDTO;
   /** Every language the post is published in, its own included. */
   languages: PostLanguage[];
+  related: PostSummaryDTO[];
 }) {
   const text = POST_LANGUAGE[post.language];
-  const others = languages.filter((language) => language !== post.language);
+  const { html, headings } = withHeadingIds(wrapTables(post.body, text.table));
   return (
     <article lang={text.tag} aria-labelledby="page-title" className="pb-12">
       <script
@@ -43,73 +51,117 @@ export function PostArticle({
           ]),
         }}
       />
-      <Container className="flex max-w-3xl flex-col gap-6 pt-10 sm:pt-14">
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-          <nav aria-label="Breadcrumb">
-            <Link
-              href="/blog"
-              className="inline-flex min-h-6 items-center rounded-sm font-mono text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              {text.back}
-            </Link>
-          </nav>
-          {others.map((language) => (
+      <Container className={PAGE_TOP}>
+        <PostHead post={post} languages={languages} />
+        <PostCover
+          title={post.title}
+          src={post.coverUrl}
+          alt={post.coverAlt}
+          sizes="(min-width: 1024px) 58rem, 92vw"
+          priority
+          whole
+          className="mt-9 aspect-1200/630 w-full rounded-3xl sm:mt-11 lg:aspect-2/1 xl:aspect-auto xl:h-160"
+        />
+        {/* Contents and text sit together in the middle, under the wider cover. */}
+        <div className="mt-10 grid grid-cols-1 gap-8 lg:mt-16 lg:grid-cols-[15rem_minmax(0,50rem)] lg:justify-center lg:gap-18">
+          <aside className="hidden lg:block">
+            <div className="sticky top-28 flex max-h-[calc(100dvh-8.5rem)] flex-col gap-5">
+              {headings.length > 0 ? (
+                <PostToc title={text.contents} headings={headings} />
+              ) : null}
+              <PostShare post={post} inline />
+            </div>
+          </aside>
+          <div className="min-w-0">
+            {headings.length > 0 ? (
+              <PostTocFolded
+                title={text.contents}
+                headings={headings}
+                className="mb-8 lg:hidden"
+              />
+            ) : null}
+            {/* Sanitized on every write (core/rich-text.ts), never raw editor output. */}
+            <div
+              className="rich-text"
+              dangerouslySetInnerHTML={{ __html: html }}
+            />
+            <div className="mt-10 lg:hidden">
+              <PostShare post={post} />
+            </div>
+            <ContactBox language={post.language} />
+          </div>
+        </div>
+        <RelatedPosts posts={related} language={post.language} />
+      </Container>
+    </article>
+  );
+}
+
+/** Trail, categories and date, title, summary, and author. */
+function PostHead({
+  post,
+  languages,
+}: {
+  post: PostDTO;
+  languages: PostLanguage[];
+}) {
+  const [category] = post.categories;
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <PathTrail
+          linkLast
+          steps={[
+            { label: "blog", href: "/blog" },
+            ...(category
+              ? [
+                  {
+                    label: category.slug,
+                    href: `/blog?category=${category.slug}`,
+                  },
+                ]
+              : []),
+          ]}
+        />
+        {languages
+          .filter((language) => language !== post.language)
+          .map((language) => (
             <TranslationLink
               key={language}
               language={language}
               href={postHref({ slug: post.slug, language })}
             />
           ))}
-        </div>
-        <header className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-muted-foreground">
-            {post.publishedAt ? (
-              <time dateTime={post.publishedAt}>
-                {text.date(post.publishedAt)}
-              </time>
-            ) : null}
-            <span aria-hidden="true">·</span>
-            <span>{text.minutes(post.readingMinutes)}</span>
-          </div>
-          <h1
-            id="page-title"
-            className="text-4xl font-bold tracking-tight text-balance"
-          >
-            {post.title}
-          </h1>
-          <p className="text-lg text-muted-foreground">{post.excerpt}</p>
-          {post.categories.length > 0 ? (
-            <ul className="flex flex-wrap gap-2">
-              {post.categories.map((category) => (
-                <li key={category.id}>
-                  <Link
-                    href={`/blog?category=${category.slug}` as Route}
-                    className="inline-flex rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                  >
-                    <Badge variant="outline" size="md">
-                      {category.name}
-                    </Badge>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </header>
-        <PostCover
-          title={post.title}
-          src={post.coverUrl}
-          alt={post.coverAlt}
-          sizes="(min-width: 768px) 48rem, 92vw"
-          priority
-        />
-        {/* Sanitized on every write (core/rich-text.ts), never raw editor output. */}
-        <div
-          className="rich-text"
-          dangerouslySetInnerHTML={{
-            __html: wrapTables(post.body, text.table),
-          }}
-        />
-      </Container>
-    </article>
+      </div>
+      <header className="mt-9 flex flex-col gap-5 sm:mt-11">
+        <PostMeta post={post} />
+        <h1
+          id="page-title"
+          className="max-w-6xl text-[clamp(2rem,4.2vw,3.375rem)] leading-[1.12] font-bold tracking-tight text-pretty"
+        >
+          {post.title}
+        </h1>
+        <p className="max-w-5xl text-lg leading-relaxed text-pretty text-muted-foreground sm:text-xl sm:leading-relaxed">
+          {post.excerpt}
+        </p>
+        <PostAuthor />
+      </header>
+    </>
+  );
+}
+
+/** The step after reading: the contact page. */
+function ContactBox({ language }: { language: PostLanguage }) {
+  const text = POST_LANGUAGE[language];
+  return (
+    <div className="mt-12 flex flex-wrap items-center justify-between gap-5 rounded-3xl border border-border-strong glass p-6 sm:p-7">
+      <div className="flex flex-col gap-1">
+        <p className="font-display text-xl font-bold">{text.contactTitle}</p>
+        <p className="text-muted-foreground">{text.contactText}</p>
+      </div>
+      <ButtonLink href="/contact">
+        {text.contact} <ArrowRight aria-hidden="true" />
+      </ButtonLink>
+    </div>
   );
 }

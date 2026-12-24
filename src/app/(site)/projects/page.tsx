@@ -22,6 +22,9 @@ export const metadata = pageMetadata({
   path: "/projects",
 });
 
+// Checked in dev: opening this page never waits (see (site)/layout.tsx).
+export const instant = true;
+
 export default async function ProjectsPage() {
   const [projects, counts, categories] = await Promise.all([
     getProjects(),

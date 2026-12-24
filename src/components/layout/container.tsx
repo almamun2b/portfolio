@@ -1,6 +1,9 @@
 import { cn } from "cn";
 import type { ComponentProps, ElementType } from "react";
 
+/** Space above the breadcrumb, the same on every inner page. */
+export const PAGE_TOP = "pt-14 sm:pt-20";
+
 /** Page-width wrapper: 1280px (1440px on very wide screens), 16px gutters on phones. */
 export function Container({
   as: Tag = "div",

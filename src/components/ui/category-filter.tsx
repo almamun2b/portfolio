@@ -4,7 +4,7 @@ import { cn } from "cn";
 import type { Route } from "next";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import {
   SlidingIndicator,
   useSlidingIndicator,
@@ -33,38 +33,62 @@ interface FilterBaseProps {
   /** Item noun for the live-count sentence ("project"/"projects"). */
   noun: { singular: string; plural: string };
   categories: FilterCategory[];
+  /** Number of pages per category, and in `all`, for a list with pages. */
+  pages?: Record<CategoryFilterValue, number>;
+}
+
+/** The part of the list the address asks for (?category=&page=). */
+export function useListView({
+  param,
+  categories,
+  pages,
+}: Pick<FilterBaseProps, "param" | "categories" | "pages">) {
+  const params = useSearchParams();
+  const category = params.get(param);
+  const active: CategoryFilterValue =
+    category && categories.some((c) => c.slug === category) ? category : "all";
+  const pageCount = pages?.[active] ?? 1;
+  const asked = Number(params.get("page") ?? 1);
+  const page = Number.isInteger(asked)
+    ? Math.min(Math.max(asked, 1), pageCount)
+    : 1;
+  return { active, page, pageCount };
+}
+
+/** An item says where it belongs: in pages (`data-pages`) or in categories. */
+function belongs(item: HTMLElement, active: CategoryFilterValue, page: number) {
+  const { pages, categories } = item.dataset;
+  if (pages !== undefined)
+    return pages.split(" ").includes(`${active}-${String(page)}`);
+  return active === "all" || (categories?.split(" ") ?? []).includes(active);
 }
 
 /**
  * Category filter driven by the URL (?category=), so every filtered view is
  * shareable and reachable by agents. Items are rendered once on the server;
- * this only sets `data-filter` on their list and hides the items whose
- * `data-categories` doesn't include the active slug (database rows can't be
- * matched by CSS).
+ * this only sets `data-filter` on their list and hides the items that aren't in
+ * the active category, or on the current page of it.
  */
 export function CategoryFilter({
   counts,
   categories,
   ...base
 }: FilterBaseProps & { counts: Counts }) {
-  const paramValue = useSearchParams().get(base.param);
-  const active: CategoryFilterValue =
-    paramValue && categories.some((c) => c.slug === paramValue)
-      ? paramValue
-      : "all";
+  const { active, page, pageCount } = useListView({ ...base, categories });
 
-  useEffect(() => {
+  // Before paint, so a link to a category never shows the full list first.
+  useLayoutEffect(() => {
     const list = document.getElementById(base.listId);
     if (!list) return;
     list.dataset.filter = active;
-    for (const item of list.children) {
-      const slugs = (item as HTMLElement).dataset.categories?.split(" ") ?? [];
-      (item as HTMLElement).hidden =
-        active !== "all" && !slugs.includes(active);
+    if (list.dataset.paged !== undefined) list.dataset.paged = "ready";
+    for (const item of list.children as HTMLCollectionOf<HTMLElement>) {
+      item.hidden = !belongs(item, active, page);
     }
     // From here on the items are hidden one by one, above.
     document.getElementById(FILTER_STYLE_ID)?.remove();
-  }, [active, base.listId]);
+    delete document.documentElement.dataset.listView;
+  }, [active, page, base.listId]);
 
   return (
     <>
@@ -77,6 +101,9 @@ export function CategoryFilter({
       <p className="sr-only" aria-live="polite">
         Showing {counts[active] ?? 0}{" "}
         {counts[active] === 1 ? base.noun.singular : base.noun.plural}
+        {pageCount > 1
+          ? `, page ${String(page)} of ${String(pageCount)}`
+          : null}
       </p>
     </>
   );
@@ -112,7 +139,7 @@ export function CategoryFilterNav({
       ref={listRef}
       aria-label={navLabel}
       data-indicator={indicator.box ? "ready" : undefined}
-      className="group/pills relative w-fit max-w-full rounded-3xl border border-border glass p-1.5 sm:rounded-full"
+      className="group/pills relative w-fit max-w-full rounded-3xl border border-border glass p-1 sm:rounded-full"
     >
       <SlidingIndicator state={indicator} />
       <ul className="flex max-w-full flex-wrap gap-1">
@@ -128,7 +155,7 @@ export function CategoryFilterNav({
                 scroll={false}
                 aria-current={selected ? "page" : undefined}
                 className={cn(
-                  "relative inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-medium transition-[background-color,color] duration-200",
+                  "relative inline-flex min-h-8 items-center gap-2 rounded-full px-3.5 text-sm font-medium transition-[background-color,color] duration-200",
                   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                   selected
                     ? "bg-gradient-button text-primary-foreground shadow-button group-data-[indicator=ready]/pills:bg-none group-data-[indicator=ready]/pills:shadow-none"

@@ -22,6 +22,9 @@ export function UploadDialog() {
         onOpenChange={setOpen}
         title="Upload files"
         description="Closing this window stops uploads that are still running."
+        // Held at the top, so what an upload adds below doesn't move the rest.
+        className="mt-4 w-[min(100%-2rem,42rem)] sm:mt-[8dvh] sm:max-h-[84dvh]"
+        bodyClassName="[scrollbar-gutter:stable]"
       >
         {open ? <MediaUploader /> : null}
       </Dialog>

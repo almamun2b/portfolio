@@ -15,34 +15,34 @@ enum MediaVisibility {
 // One uploaded file. The bytes live in object storage (src/server/core/storage),
 // never in the database; where a file is used is looked up in the content itself.
 model MediaAsset {
-  id             String          @id @default(cuid())
-  kind           MediaKind
-  visibility     MediaVisibility @default(PUBLIC)
-  name           String
+  id           String          @id @default(cuid())
+  kind         MediaKind
+  visibility   MediaVisibility @default(PUBLIC)
+  name         String
   // Default description for screen readers when the file is placed somewhere.
-  alt            String?
+  alt          String?
   // This site's /media/<public|private>/…; it never changes.
-  url            String          @unique
+  url          String          @unique
   // Key in the store (src/lib/media/pathname.ts); Sync may change it.
-  pathname       String          @unique
+  pathname     String          @unique
   // The store it is in: MEDIA_DRIVERS in src/lib/media/storage-config.ts.
-  driver         String
+  driver       String
   // The site that uploaded it to a store that sites may share (production,
   // preview, development); null for a file from a folder on disk.
-  environment    String?
-  mimeType       String
-  size           Int
-  width          Int?
-  height         Int?
+  environment  String?
+  mimeType     String
+  size         Int
+  width        Int?
+  height       Int?
   // Seconds, for video and audio.
-  duration       Int?
-  uploadedBy     User?           @relation("Uploads", fields: [uploadedById], references: [id], onDelete: SetNull)
+  duration     Int?
+  uploadedBy   User?           @relation("Uploads", fields: [uploadedById], references: [id], onDelete: SetNull)
   // Kept apart from the audit log so the page can name the uploader.
-  uploadedById   String?
-  // The account whose private test picture this is.
-  privateImageOf User?           @relation("PrivateImage")
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
+  uploadedById String?
+  // Accounts that have it as their profile picture.
+  profileOf    User[]          @relation("ProfileImage")
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
 
   @@index([kind, createdAt])
   @@index([createdAt])

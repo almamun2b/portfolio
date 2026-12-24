@@ -15,8 +15,8 @@ import {
   MEDIA_LIMITS,
   type MediaVisibility,
 } from "@/lib/media/rules";
-import { DescribeImages } from "./describe-images";
 import { sendFile } from "./send-file";
+import { UploadedFiles } from "./uploaded-files";
 
 const LIMITS = MEDIA_KINDS.map(
   (kind) => `${KIND_LABELS[kind]} up to ${formatBytes(MEDIA_LIMITS[kind])}`,
@@ -27,11 +27,11 @@ interface Choices {
   keepOriginal: boolean;
 }
 
-/** Drop zone and progress list that put files into the media library. */
+/** Drop zone that puts files into the media library, and shows what arrived. */
 export function MediaUploader() {
   const [visibility, setVisibility] = useState<MediaVisibility>("PUBLIC");
   const [keepOriginal, setKeepOriginal] = useState(false);
-  const [images, setImages] = useState<MediaDTO[]>([]);
+  const [uploaded, setUploaded] = useState<MediaDTO[]>([]);
   // Each file keeps the choices it was added with: a waiting private file must
   // not become public because the switch was moved for the next one.
   const choices = useRef(new WeakMap<File, Choices>());
@@ -40,9 +40,7 @@ export function MediaUploader() {
       ...choices.current.get(file),
       ...tools,
     });
-    // A private picture is never on a page, so nobody needs words for it.
-    if (media.kind === "IMAGE" && media.visibility === "PUBLIC")
-      setImages((before) => [...before, media]);
+    setUploaded((before) => [...before, media]);
   });
   return (
     <div className="flex flex-col gap-5">
@@ -80,6 +78,8 @@ export function MediaUploader() {
             : "Drop files here, or choose them"
         }
         hint={LIMITS}
+        {...queue.zone}
+        onCancel={queue.cancel}
         onFiles={(files) => {
           for (const file of files)
             choices.current.set(file, { visibility, keepOriginal });
@@ -99,12 +99,19 @@ export function MediaUploader() {
       >
         Keep original pictures
       </Checkbox>
+      <UploadedFiles
+        files={uploaded}
+        onChange={(media) => {
+          setUploaded((before) =>
+            before.map((file) => (file.id === media.id ? media : file)),
+          );
+        }}
+      />
       <UploadList
         items={queue.items}
         onRemove={queue.remove}
         onRetry={queue.retry}
       />
-      <DescribeImages images={images} />
     </div>
   );
 }

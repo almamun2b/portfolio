@@ -7,7 +7,6 @@ import { createPortal } from "react-dom";
 import { Dialog } from "@/components/ui/dialog";
 import { FileDropzone } from "@/components/ui/file-upload";
 import { InputGroup } from "@/components/ui/input-group";
-import { LoadingBar } from "@/components/ui/spinner";
 import { formatBytes } from "@/lib/files";
 import {
   acceptFor,
@@ -40,11 +39,13 @@ function PickerBody({
   const [describing, setDescribing] = useState<ChosenMedia | null>(null);
   const [typing, setTyping] = useState(false);
   const [percent, setPercent] = useState<number | null>(null);
+  const [uploaded, setUploaded] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const noun = KIND_LABELS[kind].toLowerCase();
 
   const upload = async (file: File) => {
     setError(null);
+    setUploaded(null);
     setPercent(0);
     try {
       const media = await sendFile(file, {
@@ -53,6 +54,7 @@ function PickerBody({
       });
       library.add(media);
       setChosen(media);
+      setUploaded(`${file.name} uploaded`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "The upload failed.");
     }
@@ -69,14 +71,12 @@ function PickerBody({
         maxSize={MEDIA_LIMITS[kind]}
         label={`Drop ${article(noun)} here, or choose one`}
         hint={`Up to ${formatBytes(MEDIA_LIMITS[kind])}. It is added to the media library.`}
-        disabled={percent !== null}
+        uploading={percent === null ? null : { percent }}
+        uploaded={uploaded}
         onFiles={([file]) => {
           if (file) void upload(file);
         }}
       />
-      {percent === null ? null : (
-        <LoadingBar label={`Uploading the ${noun}`} value={percent} size="sm" />
-      )}
       {address ? (
         <AddressField
           open={typing}

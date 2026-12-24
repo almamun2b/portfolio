@@ -44,6 +44,7 @@ export function ActionForm<T = undefined>({
   onSuccess,
   resetOnSuccess = false,
   children,
+  ref: outerRef,
   ...form
 }: {
   action: FormAction<T>;
@@ -105,7 +106,11 @@ export function ActionForm<T = undefined>({
       <form
         noValidate
         {...form}
-        ref={ref}
+        ref={(node) => {
+          ref.current = node;
+          if (typeof outerRef === "function") outerRef(node);
+          else if (outerRef) outerRef.current = node;
+        }}
         action={formAction}
         onSubmit={(event) => {
           event.preventDefault();

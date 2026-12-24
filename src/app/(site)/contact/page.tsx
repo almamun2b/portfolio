@@ -52,6 +52,9 @@ function Method({
 const link =
   "inline-flex min-h-6 items-center rounded-sm font-medium hover:text-primary-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
+// Checked in dev: opening this page never waits (see (site)/layout.tsx).
+export const instant = true;
+
 export default async function ContactPage() {
   const [profile, socials, faq] = await Promise.all([
     getProfile(),

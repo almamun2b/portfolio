@@ -6,9 +6,9 @@ import { Card } from "@/components/ui/card";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
-import type { Paginated, PostDTO } from "@/lib/dto";
+import type { Paginated, PostGroupDTO, PostSummaryDTO } from "@/lib/dto";
 import { formatRelative } from "@/lib/format";
-import { POST_LANGUAGE } from "@/lib/post-language";
+import { EDITOR_LANGUAGES, POST_LANGUAGE } from "@/lib/post-language";
 import type { PostListParams } from "@/lib/schemas/posts";
 import type { SearchParamsInput } from "@/lib/url-state";
 import { PostRowActions } from "./post-row-actions";
@@ -16,49 +16,48 @@ import { PublishBadge } from "../../projects/_components/publish-badge";
 
 const PATH = "/admin/blogs";
 
-const columns: Column<PostDTO>[] = [
+function CopyStatus({ copy }: { copy: PostSummaryDTO | undefined }) {
+  if (!copy)
+    return <span className="text-sm text-muted-foreground">Not written</span>;
+  return <PublishBadge status={copy.status} />;
+}
+
+const columns: Column<PostGroupDTO>[] = [
   {
     id: "title",
     header: "Post",
     sortKey: "title",
-    cell: (p) => (
+    cell: ({ main, featured, slug }) => (
       <div className="min-w-0">
         <Link
-          href={`/admin/blogs/${p.id}`}
+          href={`/admin/blogs/${main.id}`}
+          lang={POST_LANGUAGE[main.language].tag}
           className="block truncate rounded-md font-medium hover:text-primary-strong focus-visible:outline-2 focus-visible:outline-ring"
         >
-          {p.title}
+          {main.title}
         </Link>
-        <span className="block truncate font-mono text-xs text-muted-foreground">
-          {p.slug}
+        <span className="mt-0.5 flex min-w-0 items-center gap-2">
+          <span className="truncate font-mono text-xs text-muted-foreground">
+            {slug}
+          </span>
+          {featured ? <Badge variant="secondary">Featured</Badge> : null}
         </span>
       </div>
     ),
   },
-  {
-    id: "language",
-    header: "Language",
-    hideBelow: "md",
-    cell: (p) => (
-      <Badge variant="outline" lang={POST_LANGUAGE[p.language].tag}>
-        {POST_LANGUAGE[p.language].label}
-      </Badge>
-    ),
-  },
-  {
-    id: "status",
-    header: "Status",
-    sortKey: "status",
+  ...EDITOR_LANGUAGES.map((language): Column<PostGroupDTO> => ({
+    id: language,
+    header: POST_LANGUAGE[language].name,
     hideBelow: "sm",
-    cell: (p) => <PublishBadge status={p.status} />,
-  },
+    cell: ({ copies }) => <CopyStatus copy={copies[language]} />,
+  })),
   {
     id: "categories",
     header: "Categories",
     hideBelow: "lg",
-    cell: (p) => (
+    cell: ({ main }) => (
       <span className="text-muted-foreground">
-        {p.categories.map((c) => c.name).join(", ") || "None"}
+        {main.categories.map((c) => c.name).join(", ") || "None"}
       </span>
     ),
   },
@@ -67,32 +66,38 @@ const columns: Column<PostDTO>[] = [
     header: "Published",
     sortKey: "publishedAt",
     hideBelow: "md",
-    cell: (p) =>
-      p.publishedAt ? (
-        <time dateTime={p.publishedAt} className="text-muted-foreground">
-          {formatRelative(p.publishedAt)}
+    cell: ({ main, copies }) => {
+      const date = main.publishedAt ?? copies.EN?.publishedAt;
+      return date ? (
+        <time dateTime={date} className="text-muted-foreground">
+          {formatRelative(date)}
         </time>
       ) : (
         <span className="text-muted-foreground">Not yet</span>
-      ),
+      );
+    },
   },
   {
     id: "updatedAt",
     header: "Updated",
     sortKey: "updatedAt",
     hideBelow: "lg",
-    cell: (p) => (
-      <time dateTime={p.updatedAt} className="text-muted-foreground">
-        {formatRelative(p.updatedAt)}
-      </time>
-    ),
+    cell: ({ main, copies }) => {
+      const english = copies.EN?.updatedAt ?? main.updatedAt;
+      const date = english > main.updatedAt ? english : main.updatedAt;
+      return (
+        <time dateTime={date} className="text-muted-foreground">
+          {formatRelative(date)}
+        </time>
+      );
+    },
   },
   {
     id: "actions",
     header: "Actions",
     srOnlyHeader: true,
     align: "right",
-    cell: (p) => <PostRowActions post={p} />,
+    cell: (group) => <PostRowActions group={group} />,
   },
 ];
 
@@ -101,14 +106,13 @@ export function PostsTable({
   params,
   searchParams,
 }: {
-  data: Paginated<PostDTO>;
+  data: Paginated<PostGroupDTO>;
   params: PostListParams;
   searchParams: SearchParamsInput;
 }) {
   const filtered =
     params.searchTerm !== "" ||
     params.status !== undefined ||
-    params.language !== undefined ||
     params.categoryId !== undefined;
   return (
     <Card className="flex min-h-0 flex-1 flex-col">
@@ -136,7 +140,7 @@ export function PostsTable({
             caption="Blog posts"
             columns={columns}
             rows={data.data}
-            getRowId={(p) => p.id}
+            getRowId={(group) => group.slug}
             pathname={PATH}
             searchParams={searchParams}
             sortBy={params.sortBy}

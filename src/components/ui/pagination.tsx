@@ -1,58 +1,51 @@
 import { cn } from "cn";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import Link from "next/link";
 import type { Route } from "next";
 import type { PaginationMeta } from "@/lib/dto";
 import type { SearchParamsInput } from "@/lib/url-state";
 import { first, withParams } from "@/lib/url-state";
-import { PendingMark } from "./pending-mark";
+import { PageNav } from "./page-nav";
 import { PerPageSelect } from "./per-page-select";
 
-const chip =
-  "inline-flex h-9 min-w-9 items-center justify-center rounded-full border px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
-
-/** 1 … 4 5 [6] 7 8 … 20, as numbers and gaps (null). */
-function windowed(page: number, count: number): (number | null)[] {
-  const pages = new Set(
-    [1, count, page - 1, page, page + 1].filter((n) => n >= 1 && n <= count),
-  );
-  const sorted = [...pages].sort((a, b) => a - b);
-  const out: (number | null)[] = [];
-  sorted.forEach((n, i) => {
-    const prev = sorted[i - 1];
-    if (prev !== undefined && n - prev > 1) out.push(null);
-    out.push(n);
-  });
-  return out;
-}
-
 /** The other active query params, kept by the rows-per-page GET form. */
-function otherParams(searchParams: SearchParamsInput) {
+function otherParams(
+  searchParams: SearchParamsInput,
+  own: { page: string; limit: string },
+) {
   return Object.fromEntries(
     Object.entries(searchParams)
-      .filter(([key]) => key !== "page" && key !== "limit")
+      .filter(([key]) => key !== own.page && key !== own.limit)
       .map(([key, value]) => [key, first(value)]),
   );
 }
 
 /**
- * URL-driven pagination: every control is a link or a GET form, so it works
- * without JS. The rows-per-page dropdown sits beside the page links.
+ * Foot of an admin table: how many rows, rows per page, and the page links
+ * (PageNav). Every control is a link or a GET form, so it works without JS.
  */
 export function Pagination({
   pathname,
   searchParams,
   meta,
+  label,
+  params = { page: "page", limit: "limit" },
   className,
 }: {
   pathname: string;
   searchParams: SearchParamsInput;
   meta: PaginationMeta;
+  /** Accessible name of the page links. */
+  label?: string;
+  /** Names in the address, for a second list on the same page. */
+  params?: { page: string; limit: string };
   className?: string;
 }) {
   const { page, limit, total, totalPage } = meta;
-  const href = (patch: Record<string, string | number | undefined>) =>
-    withParams(pathname, searchParams, patch) as Route;
+  // `page` stays as it is when this list goes by another name.
+  const href = (n: number) =>
+    withParams(pathname, searchParams, {
+      page: first(searchParams.page),
+      [params.page]: n === 1 ? undefined : n,
+    }) as Route;
   const from = total === 0 ? 0 : (page - 1) * limit + 1;
   const to = Math.min(total, page * limit);
 
@@ -71,88 +64,17 @@ export function Pagination({
         <PerPageSelect
           action={pathname}
           value={limit}
-          preserve={otherParams(searchParams)}
+          preserve={otherParams(searchParams, params)}
+          params={params}
         />
-        <nav aria-label="Pagination" className="flex items-center gap-1.5">
-          <PageLink
-            disabled={page <= 1}
-            href={href({ page: page - 1 || undefined })}
-            label="Previous page"
-          >
-            <ChevronLeft aria-hidden="true" className="size-4" />
-          </PageLink>
-          {windowed(page, totalPage).map((n, i) =>
-            n === null ? (
-              <span
-                key={`gap-${String(i)}`}
-                aria-hidden="true"
-                className="px-1 text-muted-foreground"
-              >
-                …
-              </span>
-            ) : (
-              <Link
-                key={n}
-                href={href({ page: n === 1 ? undefined : n })}
-                aria-label={`Page ${String(n)}`}
-                aria-current={n === page ? "page" : undefined}
-                className={cn(
-                  chip,
-                  n === page
-                    ? "border-transparent bg-gradient-button text-primary-foreground"
-                    : "border-border-strong hover:border-primary hover:bg-muted",
-                )}
-              >
-                {n}
-                <PendingMark />
-              </Link>
-            ),
-          )}
-          <PageLink
-            disabled={page >= totalPage}
-            href={href({ page: page + 1 })}
-            label="Next page"
-          >
-            <ChevronRight aria-hidden="true" className="size-4" />
-          </PageLink>
-        </nav>
+        <PageNav
+          variant="inline"
+          label={label}
+          page={page}
+          pageCount={totalPage}
+          href={href}
+        />
       </div>
     </div>
-  );
-}
-
-function PageLink({
-  disabled,
-  href,
-  label,
-  children,
-}: {
-  disabled: boolean;
-  href: Route;
-  label: string;
-  children: React.ReactNode;
-}) {
-  const classes = cn(chip, "border-border-strong");
-  if (disabled) {
-    return (
-      <span
-        role="link"
-        aria-disabled="true"
-        aria-label={label}
-        className={cn(classes, "opacity-40")}
-      >
-        {children}
-      </span>
-    );
-  }
-  return (
-    <Link
-      href={href}
-      aria-label={label}
-      className={cn(classes, "hover:border-primary hover:bg-muted")}
-    >
-      {children}
-      <PendingMark />
-    </Link>
   );
 }

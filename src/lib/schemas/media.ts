@@ -51,6 +51,8 @@ export const saveUploadSchema = z.object({
 export type SaveUploadInput = z.output<typeof saveUploadSchema>;
 
 export const mediaIdSchema = z.object({ id: idSchema });
+/** Your profile picture: a file from the library, or null for none. */
+export const profileImageSchema = z.object({ mediaId: idSchema.nullable() });
 export const mediaBodySchema = z.object({
   name: nameField,
   alt: optionalText(z.string().trim().max(300)),

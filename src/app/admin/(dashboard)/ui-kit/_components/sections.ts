@@ -52,7 +52,8 @@ export const KIT_SECTIONS = [
   {
     slug: "data",
     label: "Data",
-    description: "Tables with selection, tabs, stats and empty states.",
+    description:
+      "Tables with selection, pagination, tabs, stats and empty states.",
     icon: Table2,
   },
   {

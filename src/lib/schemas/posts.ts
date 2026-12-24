@@ -55,3 +55,8 @@ export const createPostSchema = postBodySchema;
 export const updatePostSchema = postBodySchema.extend({ id: idSchema });
 export type UpdatePostInput = z.input<typeof updatePostSchema>;
 export const postIdSchema = z.object({ id: idSchema });
+/** One copy of a post, or the post in every language. */
+export const deletePostSchema = postIdSchema.extend({
+  everyCopy: z.boolean().default(false),
+});
+export const featurePostSchema = postIdSchema.extend({ featured: z.boolean() });

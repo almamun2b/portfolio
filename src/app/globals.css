@@ -527,6 +527,15 @@
 /* Cards are hidden with the `hidden` attribute by that component, because
    categories are database rows and CSS can't match them generically. */
 
+/* A list with pages (/blog) holds every item too. Until the filter runs it
+   shows page 1, unless the address asks for another view (category-filter-init.ts).
+   Without JavaScript `data-blog-lang` is missing and everything shows. */
+[data-blog-lang]:not([data-list-view])
+  [data-paged=""]
+  > :not([data-pages~="all-1"]) {
+  display: none;
+}
+
 /* ── Blog language (components/blog/blog-language-init.ts)
    /blog lists every post in both languages. Of a translated post only the copy
    in the visitor's language shows; a post without a translation always shows,
@@ -606,7 +615,7 @@
 .rich-text {
   color: var(--foreground);
   font-size: 1.05rem;
-  line-height: 1.8;
+  line-height: 1.85;
   overflow-wrap: anywhere;
 }
 .rich-text > * + * {

@@ -1,4 +1,10 @@
-import type { Paginated, PostDTO } from "@/lib/dto";
+import type {
+  Paginated,
+  PostCopiesDTO,
+  PostDTO,
+  PostGroupDTO,
+} from "@/lib/dto";
+import { EDITOR_LANGUAGES } from "@/lib/post-language";
 import {
   postBodySchema,
   type PostInput,
@@ -16,11 +22,16 @@ import { QueryBuilder } from "query-builder-prisma";
 import "server-only";
 import { isUniqueViolation } from "../blog-categories/blog-categories.model";
 import { POST_SEARCHABLE_FIELDS } from "./posts.constants";
-import { postSelect, toPostDTO, type PostRow } from "./posts.model";
+import {
+  postSelect,
+  toPostDTO,
+  toPostSummary,
+  type PostRow,
+} from "./posts.model";
 
 const slugTaken = () =>
-  AppError.conflict("That slug is already in use in this language.", {
-    slug: ["A post in this language already uses that slug."],
+  AppError.conflict("That slug is already in use.", {
+    slug: ["Another post in the same language already uses that slug."],
   });
 const gone = () => AppError.notFound("That post no longer exists.");
 
@@ -68,6 +79,92 @@ async function getPostByIdCached(id: string): Promise<PostDTO | null> {
   cacheLife("admin");
   const row = await db.post.findUnique({ where: { id }, select: postSelect });
   return row ? toPostDTO(row) : null;
+}
+
+/** The admin list: one entry per post, its languages together. */
+export async function listPostGroups(
+  params: PostListParams,
+): Promise<Paginated<PostGroupDTO>> {
+  await requireAdmin();
+  return listPostGroupsCached(params);
+}
+
+async function listPostGroupsCached({
+  page,
+  limit,
+  searchTerm,
+  status,
+  categoryId,
+  sortBy,
+  sortOrder,
+}: PostListParams): Promise<Paginated<PostGroupDTO>> {
+  "use cache";
+  cacheTag(CACHE_TAGS.POSTS);
+  cacheLife("admin");
+  // A post is listed when either copy matches.
+  const where = {
+    status,
+    ...(categoryId ? { blogCategories: { some: { id: categoryId } } } : {}),
+    ...(searchTerm
+      ? {
+          OR: POST_SEARCHABLE_FIELDS.map((field) => ({
+            [field]: { contains: searchTerm, mode: "insensitive" as const },
+          })),
+        }
+      : {}),
+  };
+  const [slugs, all] = await Promise.all([
+    db.post.groupBy({
+      by: ["slug"],
+      where,
+      orderBy: [{ _max: { [sortBy]: sortOrder } }, { slug: "asc" }],
+      skip: (page - 1) * limit,
+      take: limit,
+    }),
+    db.post.groupBy({ by: ["slug"], where }),
+  ]);
+  const rows = await db.post.findMany({
+    where: { slug: { in: slugs.map((group) => group.slug) } },
+    select: postSelect,
+  });
+  const data = slugs.flatMap(({ slug }) => {
+    const found = EDITOR_LANGUAGES.flatMap((language) =>
+      rows.filter((row) => row.slug === slug && row.language === language),
+    ).map((row) => toPostSummary(toPostDTO(row)));
+    const [main] = found;
+    if (!main) return [];
+    const copies = Object.fromEntries(
+      found.map((copy) => [copy.language, copy]),
+    );
+    return [{ slug, featured: main.featured, main, copies }];
+  });
+  const total = all.length;
+  return {
+    data,
+    meta: { page, limit, total, totalPage: Math.ceil(total / limit) },
+  };
+}
+
+/** Every copy of the post that has this id; null when it is gone. */
+export async function getPostCopies(id: string): Promise<PostCopiesDTO | null> {
+  await requireAdmin();
+  return getPostCopiesCached(id);
+}
+
+async function getPostCopiesCached(id: string): Promise<PostCopiesDTO | null> {
+  "use cache";
+  cacheTag(CACHE_TAGS.POSTS, CACHE_TAGS.post(id));
+  cacheLife("admin");
+  const post = await db.post.findUnique({
+    where: { id },
+    select: { slug: true },
+  });
+  if (!post) return null;
+  const rows = await db.post.findMany({
+    where: { slug: post.slug },
+    select: postSelect,
+  });
+  return Object.fromEntries(rows.map((row) => [row.language, toPostDTO(row)]));
 }
 
 // ---- writes ----------------------------------------------------------------
@@ -127,9 +224,14 @@ export async function createPost(input: PostInput): Promise<PostDTO> {
   await assertCategories(parsed.categoryIds);
   try {
     const row = await db.$transaction(async (tx) => {
+      const translation = await tx.post.findFirst({
+        where: { slug: data.slug },
+        select: { featured: true },
+      });
       const created = await tx.post.create({
         data: {
           ...data,
+          featured: translation?.featured ?? false,
           publishedAt: resolvePublishedAt(
             data.status,
             parsed.publishedAt,
@@ -193,6 +295,13 @@ export async function updatePost(input: UpdatePostInput): Promise<PostDTO> {
         },
         select: postSelect,
       });
+      // The slug is what ties a post to its translation, so it moves with it.
+      if (data.slug !== before.slug) {
+        await tx.post.updateMany({
+          where: { slug: before.slug, id: { not: id } },
+          data: { slug: data.slug },
+        });
+      }
       await writeAudit(
         {
           actorId: actor.id,
@@ -223,24 +332,64 @@ export async function updatePost(input: UpdatePostInput): Promise<PostDTO> {
   }
 }
 
-export async function deletePost(id: string): Promise<void> {
+/** Deletes one copy of a post, or with `everyCopy` the post in all languages. */
+export async function deletePost(
+  id: string,
+  { everyCopy = false }: { everyCopy?: boolean } = {},
+): Promise<void> {
   const actor = await assertAdmin();
   const target = await db.post.findUnique({
     where: { id },
-    select: { slug: true, language: true, title: true },
+    select: { slug: true },
   });
   if (!target) throw gone();
   await db.$transaction(async (tx) => {
+    const copies = await tx.post.findMany({
+      where: everyCopy ? { slug: target.slug } : { id },
+      select: { id: true, slug: true, language: true, title: true },
+    });
+    for (const { id: targetId, ...metadata } of copies) {
+      await writeAudit(
+        {
+          actorId: actor.id,
+          action: "post.delete",
+          targetType: "post",
+          targetId,
+          metadata,
+        },
+        tx,
+      );
+    }
+    await tx.post.deleteMany({
+      where: { id: { in: copies.map((copy) => copy.id) } },
+    });
+  });
+}
+
+/** Puts a post in the large card at the top of /blog, in place of the last one. */
+export async function setFeaturedPost(
+  id: string,
+  featured: boolean,
+): Promise<void> {
+  const actor = await assertAdmin();
+  const target = await db.post.findUnique({
+    where: { id },
+    select: { slug: true },
+  });
+  if (!target) throw gone();
+  const { slug } = target;
+  await db.$transaction(async (tx) => {
+    // SQL, because Prisma would also move `updatedAt`, and the text didn't change.
+    await tx.$executeRaw`UPDATE "Post" SET "featured" = ("slug" = ${slug} AND ${featured}) WHERE "featured" OR "slug" = ${slug}`;
     await writeAudit(
       {
         actorId: actor.id,
-        action: "post.delete",
+        action: "post.feature",
         targetType: "post",
         targetId: id,
-        metadata: target,
+        metadata: { slug, featured },
       },
       tx,
     );
-    await tx.post.delete({ where: { id } });
   });
 }

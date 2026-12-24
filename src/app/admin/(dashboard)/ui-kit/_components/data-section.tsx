@@ -7,6 +7,7 @@ import { Tabs, TabsList, TabsPanel, TabsTrigger } from "@/components/ui/tabs";
 import type { SearchParamsInput } from "@/lib/url-state";
 import { DemoTable } from "./demo-table";
 import { Example, KitGrid, KitGroup } from "./kit";
+import { PaginationDemos } from "./pagination-demos";
 
 const TABS = [
   { value: "overview", label: "Overview", text: "What this is about." },
@@ -65,6 +66,12 @@ export function DataSection({
         description="Search, filters, sorting and pages live in the address, so a view can be shared. Shift and click selects a range of rows."
       >
         <DemoTable searchParams={searchParams} />
+      </KitGroup>
+      <KitGroup
+        title="Pagination"
+        description="One component, PageNav, in three layouts. Every control is a link."
+      >
+        <PaginationDemos searchParams={searchParams} />
       </KitGroup>
       <KitGroup title="Tabs">
         <KitGrid>

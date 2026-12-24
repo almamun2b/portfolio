@@ -1,11 +1,11 @@
 "use server";
 
 import { changePasswordSchema } from "@/lib/schemas/auth";
-import { mediaIdSchema } from "@/lib/schemas/media";
+import { profileImageSchema } from "@/lib/schemas/media";
 import { adminAction } from "@/server/core/action";
 import { getSession } from "@/server/modules/auth/auth.guard";
 import { accountTags } from "./account.constants";
-import { changeOwnPassword, setPrivateImage } from "./account.service";
+import { changeOwnPassword, setProfileImage } from "./account.service";
 
 export const changePasswordAction = adminAction(
   "account.changePassword",
@@ -21,9 +21,9 @@ export const changePasswordAction = adminAction(
   { tags: accountTags.changePassword },
 );
 
-export const setPrivateImageAction = adminAction(
-  "account.setPrivateImage",
-  mediaIdSchema,
-  ({ id }) => setPrivateImage(id),
-  { tags: accountTags.setPrivateImage },
+export const setProfileImageAction = adminAction(
+  "account.setProfileImage",
+  profileImageSchema,
+  ({ mediaId }) => setProfileImage(mediaId),
+  { tags: accountTags.setProfileImage },
 );

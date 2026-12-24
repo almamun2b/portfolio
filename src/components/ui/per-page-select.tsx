@@ -14,15 +14,18 @@ export function PerPageSelect({
   action,
   value,
   preserve = {},
+  params = { page: "page", limit: "limit" },
 }: {
   /** Page path the GET form submits to. */
   action: string;
   value: number;
   /** Other active params, kept by the no-JS form. */
   preserve?: Record<string, string | undefined>;
+  /** Names in the address, for a second list on the same page. */
+  params?: { page: string; limit: string };
 }) {
   const id = useId();
-  const { update, pending } = useUrlState();
+  const { update, pending, current } = useUrlState();
   return (
     <form
       action={action}
@@ -36,13 +39,16 @@ export function PerPageSelect({
       <div className="w-24">
         <Select
           id={id}
-          name="limit"
+          name={params.limit}
           value={String(value)}
           className="h-9"
           onChange={(event) => {
             const size = Number(event.target.value);
             update({
-              limit: size === DEFAULT_PAGE_SIZE ? undefined : String(size),
+              page: current.get("page") ?? undefined,
+              [params.page]: undefined,
+              [params.limit]:
+                size === DEFAULT_PAGE_SIZE ? undefined : String(size),
             });
           }}
         >

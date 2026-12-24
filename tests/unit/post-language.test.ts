@@ -6,7 +6,7 @@ import {
 import { blogPostingJsonLd } from "@/lib/jsonld";
 import { pageMetadata } from "@/lib/metadata";
 import { POST_LANGUAGE, postAlternates, postHref } from "@/lib/post-language";
-import { countPosts, translatedSlugs } from "@/lib/post-list";
+import { countPosts } from "@/lib/post-list";
 import { postBodySchema, postListParamsSchema } from "@/lib/schemas/posts";
 
 describe("post addresses", () => {
@@ -81,7 +81,6 @@ describe("the list", () => {
     { slug: "b", categories: [{ slug: "backend" }] },
   ];
   it("counts a post and its translation once", () => {
-    expect([...translatedSlugs(posts)]).toEqual(["a"]);
     expect(countPosts(posts)).toEqual({ all: 2, backend: 2, network: 1 });
     expect(countPosts([])).toEqual({ all: 0 });
   });

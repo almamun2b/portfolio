@@ -4,6 +4,7 @@ import {
   test,
   type APIRequestContext,
   type Browser,
+  type Page,
 } from "@playwright/test";
 import { env } from "../../src/env-node";
 
@@ -73,6 +74,15 @@ test("a post in one language is found from either address", async ({
   expect((await request.get(`/bn/blog/${slug}-no`)).status()).toBe(404);
 });
 
+test("a post in one language is listed for every visitor", async ({
+  browser,
+}) => {
+  const page = await visit(browser, "America/New_York");
+  await page.goto("/blog");
+  await expect(page.getByRole("link", { name: title.BN })).toBeVisible();
+  await page.context().close();
+});
+
 test("its translation takes the same slug, once", async ({ request }) => {
   const response = await create("EN");
   expect(response.status()).toBe(201);
@@ -139,9 +149,10 @@ test("a post leads to its translation, and both are accessible", async ({
   await expect(
     page.getByRole("heading", { level: 1, name: title.BN }),
   ).toBeVisible();
-  await expect(
-    page.locator("article").filter({ visible: true }),
-  ).toHaveAttribute("lang", "bn");
+  await expect(page.getByRole("article", { name: title.BN })).toHaveAttribute(
+    "lang",
+    "bn",
+  );
   for (const path of [`/bn/blog/${slug}`, "/blog"]) {
     await page.goto(path);
     const { violations } = await new AxeBuilder({ page })
@@ -153,4 +164,104 @@ test("a post leads to its translation, and both are accessible", async ({
         .map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`),
     ).toEqual([]);
   }
+});
+
+const formOf = (page: Page, name: "Bengali" | "English") =>
+  page.getByRole("form", { name: `${name} post` });
+
+async function write(
+  page: Page,
+  name: "Bengali" | "English",
+  title: string,
+): Promise<void> {
+  const form = formOf(page, name);
+  await form.getByLabel(/^Title/).fill(title);
+  await form.getByLabel(/^Summary/).fill("A summary that is long enough.");
+  await form.getByRole("textbox", { name: "Post", exact: true }).fill(title);
+  await form.getByLabel(/^Status/).selectOption("PUBLISHED");
+}
+
+test("a post is written in both languages on one page", async ({
+  browser,
+}, info) => {
+  // The session of this file's setup: sign-ins are limited per address.
+  const context = await browser.newContext({
+    storageState: await admin.storageState(),
+  });
+  const page = await context.newPage();
+  const stamp = `${info.project.name}-${Date.now().toString(36)}`;
+  const slug = `e2e-editor-${stamp}`;
+  const bengali = `E2E বাংলা ${stamp}`;
+  const english = `E2E English ${stamp}`;
+  const tab = (name: string) => page.getByRole("tab", { name });
+
+  // Bengali comes first. Switching keeps what was typed, and carries the slug.
+  await page.goto("/admin/blogs/new");
+  await expect(tab("বাংলা")).toHaveAttribute("aria-selected", "true");
+  await write(page, "Bengali", bengali);
+  await formOf(page, "Bengali").getByLabel(/^Slug/).fill(slug);
+  await tab("English").click();
+  await expect(formOf(page, "English").getByLabel(/^Slug/)).toHaveValue(slug);
+  await write(page, "English", english);
+  await tab("বাংলা").click();
+  await expect(formOf(page, "Bengali").getByLabel(/^Title/)).toHaveValue(
+    bengali,
+  );
+
+  // Saving one language stays here while the other has unsaved text.
+  await page.getByRole("button", { name: "Create Bengali post" }).click();
+  await expect(page.getByText("Bengali post created.")).toBeVisible();
+  await expect(page).toHaveURL(/\/admin\/blogs\/new$/);
+  await tab("English").click();
+  await expect(formOf(page, "English").getByLabel(/^Title/)).toHaveValue(
+    english,
+  );
+  await page.getByRole("button", { name: "Create English post" }).click();
+  await expect(page).toHaveURL(/\/admin\/blogs\/(?!new)/);
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(
+    violations
+      .filter((v) => v.impact === "serious" || v.impact === "critical")
+      .map((v) => v.id),
+  ).toEqual([]);
+
+  // The next new post starts empty.
+  await page.goto("/admin/blogs");
+  await page.getByRole("link", { name: "New post" }).first().click();
+  await expect(page).toHaveURL(/\/admin\/blogs\/new$/);
+  await expect(formOf(page, "Bengali").getByLabel(/^Title/)).toHaveValue("");
+  await expect(formOf(page, "Bengali").getByLabel(/^Slug/)).toHaveValue("");
+
+  // One row for the post, and a new slug moves both languages.
+  await page.goto(`/admin/blogs?searchTerm=${slug}`);
+  const actions = page.getByRole("button", { name: /^Actions for E2E/ });
+  await expect(actions).toHaveCount(1);
+  await page.getByRole("link", { name: bengali }).first().click();
+  await expect(page).toHaveURL(/\/admin\/blogs\/(?!new)/);
+  await formOf(page, "Bengali").getByLabel(/^Slug/).fill(`${slug}-moved`);
+  await page.getByRole("button", { name: "Save Bengali post" }).click();
+  await expect(page.getByText("Bengali post saved.")).toBeVisible();
+  for (const [path, title] of [
+    [`/bn/blog/${slug}-moved`, bengali],
+    [`/blog/${slug}-moved`, english],
+  ] as const) {
+    const response = await page.request.get(path);
+    expect(response.status()).toBe(200);
+    expect(await response.text()).toContain(title);
+  }
+  expect((await page.request.get(`/blog/${slug}`)).status()).toBe(404);
+
+  // Deleting the post removes both.
+  await page.goto(`/admin/blogs?searchTerm=${slug}`);
+  await actions.click();
+  await page.getByRole("menuitem", { name: "Delete post" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("textbox").fill(`${slug}-moved`);
+  await dialog.getByRole("button", { name: "Delete post" }).click();
+  await expect(dialog).toBeHidden();
+  for (const path of [`/bn/blog/${slug}-moved`, `/blog/${slug}-moved`])
+    expect((await page.request.get(path)).status()).toBe(404);
+  await context.close();
 });

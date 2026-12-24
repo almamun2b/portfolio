@@ -2,7 +2,7 @@
 
 The personal portfolio of **Md Abdul Mamun**, full-stack software engineer: **Next.js 16 · React 19 · Tailwind v4**, prerendered from **PostgreSQL (Prisma 7)** through cached server reads, with an admin CMS for projects, blog posts, project categories, blog categories, contact messages, and site settings.
 
-- **Pages:** one-page home (hero, stack, about, services, selected work, experience, process), `/about`, `/projects` (filter with `?category=`), `/projects/[slug]` case studies with screenshot galleries, `/blog` (filter with `?category=`; each reader sees posts in Bengali or English), `/blog/[slug]` and `/bn/blog/[slug]`, `/contact`, `/privacy-policy`, `/terms-and-conditions`.
+- **Pages:** one-page home (hero, stack, about, services, selected work, experience, process), `/about`, `/projects` (filter with `?category=`), `/projects/[slug]` case studies with screenshot galleries, `/blog` (filter with `?category=`, pages with `?page=`; each reader sees posts in Bengali or English), `/blog/[slug]` and `/bn/blog/[slug]`, `/contact`, `/privacy-policy`, `/terms-and-conditions`.
 - **Look:** the uniqtrix.com style: dark night field with two-colour gradients (active palette violet → indigo; every saved palette is in [src/styles/color-systems](src/styles/color-systems/README.md)), glass surfaces, a Three.js constellation background, and a light theme behind the toggle. See [DESIGN.md](DESIGN.md).
 - **Components:** hand-built primitives in `src/components/ui` (Button, ButtonLink, Badge, Card, Dialog, Sheet, Lightbox, Tabs, Accordion, Tooltip, form fields, Marquee, Timeline, StatCounter, Typewriter); no component library.
 - **Content:** `src/content/*.ts` read through `src/server/modules/content/*`, so moving to the database changes one file per domain.
@@ -26,7 +26,7 @@ pnpm dev                    # http://localhost:3000
 
 ## Admin console
 
-`/admin` is a private, noindex console for managing the site: Auth.js sign-in (email and password, one **Admin** role), user management (add, edit, disable, delete, set or change password), an audit log, and the CMS: Projects, Project categories, Blogs (with a rich-text editor), Blog categories, Messages (the contact-form inbox), and Settings (profile and social links). Professions is still a "Coming soon" page.
+`/admin` is a private, noindex console for managing the site: Auth.js sign-in (email and password, one **Admin** role), user management (add, edit, disable, delete, set or change password), an audit log, and the CMS: Projects, Project categories, Blogs (a rich-text editor, both languages of a post on one page), Blog categories, Messages (the contact-form inbox), and Settings (profile and social links). Professions is still a "Coming soon" page.
 
 1. Set `DATABASE_URL`, `AUTH_SECRET`, and (optionally) `SEED_ADMIN_EMAIL` / `SEED_ADMIN_NAME` / `SEED_ADMIN_PASSWORD` in `.env`.
 2. `pnpm db:migrate && pnpm db:seed` creates the default admin once and fills the database with the site content from `src/content` (project categories, projects with their screenshots, profile and social links). The content seed only creates what is missing, so it never overwrites edits made in the admin; `SEED_ADMIN_PASSWORD` (minimum 6 characters) is required for that first seed. Re-running the seed never changes an existing admin (`SEED_ADMIN_RESET=true` resets the password, which again requires `SEED_ADMIN_PASSWORD`).

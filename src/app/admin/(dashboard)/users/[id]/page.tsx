@@ -51,7 +51,12 @@ export default async function UserDetailPage({
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-4">
-          <Avatar name={user.name} email={user.email} size="lg" />
+          <Avatar
+            name={user.name}
+            email={user.email}
+            src={user.imageUrl}
+            size="lg"
+          />
           <div className="min-w-0">
             <h1 className="truncate text-2xl font-bold tracking-tight sm:text-3xl">
               {user.name ?? "Unnamed user"}
