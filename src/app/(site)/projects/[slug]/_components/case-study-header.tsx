@@ -1,10 +1,13 @@
+import { cn } from "cn";
 import type { Route } from "next";
-import { ArrowUpRight, ChevronRight, Code, Server } from "lucide-react";
+import { ArrowUpRight, Code, Server } from "lucide-react";
 import Link from "next/link";
-import { Container } from "@/components/layout/container";
+import { Container, PAGE_TOP } from "@/components/layout/container";
+import { PathTrail } from "@/components/layout/path-trail";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button-link";
 import { CONTEXT_LABELS, CONTRIBUTION_LABELS } from "@/lib/content-labels";
+import { projectHref } from "@/lib/routes";
 import type { Project, PublicCategory } from "@/lib/schemas/content";
 
 export function CaseStudyHeader({
@@ -17,30 +20,18 @@ export function CaseStudyHeader({
   const { links } = project;
   const names = new Map(categories.map((c) => [c.slug, c.name]));
   return (
-    <header className="relative overflow-x-clip pt-10 pb-12 sm:pt-14 sm:pb-16">
+    <header className={cn("relative overflow-x-clip pb-12 sm:pb-16", PAGE_TOP)}>
       <div
         aria-hidden="true"
         className="absolute -top-24 right-1/4 -z-10 size-[26rem] rounded-full bg-primary opacity-[0.1] blur-[70px]"
       />
       <Container className="flex flex-col gap-7">
-        <nav aria-label="Breadcrumb">
-          <ol className="flex flex-wrap items-center gap-1.5 font-mono text-xs text-muted-foreground">
-            <li>
-              <Link
-                href="/projects"
-                className="inline-flex min-h-6 items-center rounded-sm hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                projects
-              </Link>
-            </li>
-            <li aria-hidden="true">
-              <ChevronRight className="size-3" />
-            </li>
-            <li aria-current="page" className="text-secondary-strong">
-              {project.slug}
-            </li>
-          </ol>
-        </nav>
+        <PathTrail
+          steps={[
+            { label: "projects", href: "/projects" },
+            { label: project.slug, href: projectHref(project.slug) },
+          ]}
+        />
 
         <div className="flex flex-wrap gap-2">
           <Badge

@@ -10,7 +10,12 @@ export async function UserMenuSlot() {
   const admin = await requireAdmin();
   return (
     <UserMenu
-      user={{ name: admin.name, email: admin.email, role: admin.role }}
+      user={{
+        name: admin.name,
+        email: admin.email,
+        imageUrl: admin.imageUrl,
+        role: admin.role,
+      }}
     />
   );
 }

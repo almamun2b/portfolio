@@ -13,6 +13,9 @@ export const metadata = pageMetadata({
 // before adding analytics, a contact backend, or anything that sets cookies.
 const UPDATED = "2026-12-24";
 
+// Checked in dev: opening this page never waits (see (site)/layout.tsx).
+export const instant = true;
+
 export default async function PrivacyPage() {
   const profile = await getProfile();
   const email = <a href={`mailto:${profile.email}`}>{profile.email}</a>;

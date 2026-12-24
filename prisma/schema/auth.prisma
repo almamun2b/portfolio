@@ -25,9 +25,9 @@ model User {
   posts     Post[]
   media     MediaAsset[] @relation("Uploads")
 
-  // A private test picture on the account page; nothing else shows it.
-  privateImage   MediaAsset? @relation("PrivateImage", fields: [privateImageId], references: [id], onDelete: SetNull)
-  privateImageId String?     @unique
+  // Profile picture, from the media library. Only the admin shows it.
+  image   MediaAsset? @relation("ProfileImage", fields: [imageId], references: [id], onDelete: SetNull)
+  imageId String?
 
   @@index([createdAt])
   @@index([status])

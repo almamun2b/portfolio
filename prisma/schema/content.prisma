@@ -90,6 +90,8 @@ model Post {
   coverUrl       String?
   coverAlt       String?
   status         PublishStatus @default(DRAFT)
+  // The large card at the top of /blog. One post at a time, on both its copies.
+  featured       Boolean       @default(false)
   publishedAt    DateTime?
   seoTitle       String?
   seoDescription String?

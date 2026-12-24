@@ -1,6 +1,9 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
+import Image from "next/image";
 import type { ComponentProps } from "react";
+import { isOwnImage } from "@/lib/media/own-image";
+import { Spinner } from "./spinner";
 
 const avatarVariants = cva(
   "inline-grid shrink-0 grid-cols-1 grid-rows-1 place-items-center rounded-full border border-border-strong bg-gradient-tile font-display font-semibold text-primary-strong select-none",
@@ -37,6 +40,7 @@ export function Avatar({
   email,
   size,
   src,
+  loading = false,
   className,
   ...props
 }: Omit<ComponentProps<"span">, "children"> &
@@ -45,21 +49,46 @@ export function Avatar({
     email: string;
     /** Picture; the initials show when there is none. */
     src?: string | null;
+    /** The picture is being changed: it dims, with a spinner in its middle. */
+    loading?: boolean;
   }) {
+  // One grid cell for both, so the spinner takes no room of its own.
+  const cell = cn(
+    "col-start-1 row-start-1 transition-opacity",
+    loading && "opacity-40",
+  );
   return (
     <span
       aria-hidden="true"
       className={cn(avatarVariants({ size }), className)}
       {...props}
     >
-      {src ? (
-        // A plain <img>: avatars are tiny, already sized, and can come from
-        // any https address, which next/image would have to allow one by one.
+      {src && isOwnImage(src) ? (
+        <Image
+          src={src}
+          alt=""
+          width={80}
+          height={80}
+          className={cn("size-full rounded-full object-cover", cell)}
+        />
+      ) : src ? (
+        // A plain <img>: a preview of a chosen file, or any https address,
+        // which next/image would have to allow one by one.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt="" className="size-full rounded-full object-cover" />
+        <img
+          src={src}
+          alt=""
+          className={cn("size-full rounded-full object-cover", cell)}
+        />
       ) : (
-        initials(name, email)
+        <span className={cell}>{initials(name, email)}</span>
       )}
+      {loading ? (
+        <Spinner
+          size="md"
+          className="col-start-1 row-start-1 text-foreground"
+        />
+      ) : null}
     </span>
   );
 }

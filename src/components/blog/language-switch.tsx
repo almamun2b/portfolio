@@ -53,7 +53,7 @@ export function LanguageSwitch({ className }: { className?: string }) {
       role="group"
       aria-label="Language of the posts"
       className={cn(
-        "hidden w-fit gap-1 rounded-full border border-border glass p-1.5 in-data-[blog-lang]:flex",
+        "hidden w-fit gap-1 rounded-full border border-border glass p-1 in-data-[blog-lang]:flex",
         className,
       )}
     >
@@ -69,7 +69,7 @@ export function LanguageSwitch({ className }: { className?: string }) {
               choose(tag);
             }}
             className={cn(
-              "inline-flex min-h-10 cursor-pointer items-center rounded-full px-4 text-sm font-medium text-muted-foreground transition-colors duration-200 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+              "inline-flex min-h-8 cursor-pointer items-center rounded-full px-3.5 text-sm font-medium text-muted-foreground transition-colors duration-200 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
               PRESSED[language],
             )}
           >

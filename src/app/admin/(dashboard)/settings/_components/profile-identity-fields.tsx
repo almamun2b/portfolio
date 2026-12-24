@@ -31,8 +31,8 @@ export function ProfileIdentityFields({
         />
         <TextField
           name="role"
-          label="Title"
-          hint="Shown under your name."
+          label="Role"
+          hint="Shown under your name on the About page and on every blog post."
           defaultValue={profile.role}
           required
         />

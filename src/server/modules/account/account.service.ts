@@ -1,14 +1,10 @@
 import "server-only";
-import { cacheLife, cacheTag } from "next/cache";
 import { writeAudit } from "@/server/core/audit";
-import { CACHE_TAGS } from "@/server/core/cache";
 import { db } from "@/server/core/db";
 import { AppError } from "@/server/core/errors/app-error";
-import { logger } from "@/server/core/logger";
 import { hashPassword, verifyPassword } from "@/server/core/password";
 import { consume, minutes } from "@/server/core/rate-limit";
-import { assertAdmin, requireAdmin } from "@/server/modules/auth/auth.guard";
-import { deleteMedia } from "@/server/modules/media/media.service";
+import { assertAdmin } from "@/server/modules/auth/auth.guard";
 
 /** Own password: needs the current one; other devices are signed out. */
 export async function changeOwnPassword(
@@ -68,71 +64,35 @@ export async function changeOwnPassword(
   return { userId: actor.id };
 }
 
-/** Address of your own private test picture, or null when you have none. */
-export async function getPrivateImage(): Promise<string | null> {
-  const admin = await requireAdmin();
-  return getPrivateImageCached(admin.id);
-}
-
-async function getPrivateImageCached(userId: string): Promise<string | null> {
-  "use cache";
-  // MEDIA too: the file can be deleted from the media library.
-  cacheTag(CACHE_TAGS.user(userId), CACHE_TAGS.MEDIA);
-  cacheLife("admin");
-  const row = await db.user.findUnique({
-    where: { id: userId },
-    select: { privateImage: { select: { url: true } } },
-  });
-  return row?.privateImage?.url ?? null;
-}
-
-/** Shows an uploaded private picture as your test image and deletes the one it replaces. */
-export async function setPrivateImage(
-  mediaId: string,
+/** Your profile picture, or none. Any public picture of the library will do. */
+export async function setProfileImage(
+  mediaId: string | null,
 ): Promise<{ userId: string }> {
   const actor = await assertAdmin();
-  const image = await db.mediaAsset.findUnique({
-    where: { id: mediaId },
-    select: { kind: true, visibility: true, uploadedById: true },
-  });
-  if (
-    image?.kind !== "IMAGE" ||
-    image.visibility !== "PRIVATE" ||
-    image.uploadedById !== actor.id
-  )
-    throw AppError.badRequest("Choose a private image that you uploaded.");
-  const previousId = await db.$transaction(async (tx) => {
-    const before = await tx.user.findUniqueOrThrow({
-      where: { id: actor.id },
-      select: { privateImageId: true },
+  if (mediaId) {
+    const image = await db.mediaAsset.findUnique({
+      where: { id: mediaId },
+      select: { kind: true, visibility: true },
     });
+    if (image?.kind !== "IMAGE" || image.visibility !== "PUBLIC")
+      throw AppError.badRequest("Choose a public image from the library.");
+  }
+  await db.$transaction(async (tx) => {
     await tx.user.update({
       where: { id: actor.id },
-      data: { privateImageId: mediaId },
+      data: { imageId: mediaId },
       select: { id: true },
     });
     await writeAudit(
       {
         actorId: actor.id,
-        action: "user.private_image.change",
+        action: "user.image.change",
         targetType: "user",
         targetId: actor.id,
         metadata: { mediaId },
       },
       tx,
     );
-    return before.privateImageId;
   });
-  if (previousId && previousId !== mediaId) {
-    try {
-      await deleteMedia(previousId);
-    } catch (error) {
-      // The new picture is in place; the old one stays in the media library.
-      logger.warn("account.old_private_image_kept", {
-        mediaId: previousId,
-        message: error instanceof Error ? error.message : String(error),
-      });
-    }
-  }
   return { userId: actor.id };
 }

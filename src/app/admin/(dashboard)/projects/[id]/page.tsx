@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { FreshOnVisit } from "@/components/admin/fresh-on-visit";
 import { ButtonLink } from "@/components/ui/button-link";
 import { PageHeader } from "@/components/ui/page-header";
 import { projectHref } from "@/lib/routes";
@@ -40,14 +41,16 @@ export default async function EditProjectPage({
           ) : undefined
         }
       />
-      <ProjectForm
-        project={project}
-        categories={categories.map((c) => ({ value: c.id, label: c.name }))}
-        techOptions={TECH_IDS.map((tid) => ({
-          value: tid,
-          label: getTech(tid).label,
-        }))}
-      />
+      <FreshOnVisit>
+        <ProjectForm
+          project={project}
+          categories={categories.map((c) => ({ value: c.id, label: c.name }))}
+          techOptions={TECH_IDS.map((tid) => ({
+            value: tid,
+            label: getTech(tid).label,
+          }))}
+        />
+      </FreshOnVisit>
     </div>
   );
 }

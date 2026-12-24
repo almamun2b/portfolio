@@ -2,6 +2,7 @@ import { cn } from "cn";
 import type { ComponentProps, ReactNode } from "react";
 import { BOX_SIZE, type ControlSize } from "./_internal/sizes";
 import { Input } from "./field";
+import { Spinner } from "./spinner";
 
 // The browser's own controls, tinted with the theme. They need no JavaScript,
 // use the platform's pickers on phones, and submit like any field. The custom
@@ -107,19 +108,33 @@ const FILE: Record<ControlSize, string> = {
   lg: "text-base file:h-13 file:px-6",
 };
 
-export function NativeFile({ className, size = "md", ...props }: Native) {
+/** While `loading` the field itself dims, with a spinner at its end. */
+export function NativeFile({
+  className,
+  size = "md",
+  loading = false,
+  ...props
+}: Native & { loading?: boolean }) {
   return (
-    <input
-      type="file"
-      className={cn(
-        "w-full cursor-pointer rounded-full text-muted-foreground file:mr-3 file:cursor-pointer file:rounded-full file:border file:border-solid file:border-border-strong file:bg-muted file:font-semibold file:text-foreground hover:file:border-primary",
-        FILE[size],
-        focus,
-        disabled,
-        className,
-      )}
-      {...props}
-    />
+    <span className="relative block w-full">
+      <input
+        type="file"
+        aria-busy={loading ? true : undefined}
+        className={cn(
+          "transition-opacity",
+          loading && "pointer-events-none opacity-50",
+          "w-full cursor-pointer rounded-full pr-10 text-muted-foreground file:mr-3 file:cursor-pointer file:rounded-full file:border file:border-solid file:border-border-strong file:bg-muted file:font-semibold file:text-foreground hover:file:border-primary",
+          FILE[size],
+          focus,
+          disabled,
+          className,
+        )}
+        {...props}
+      />
+      {loading ? (
+        <Spinner className="absolute top-1/2 right-3 -mt-2 text-primary-strong" />
+      ) : null}
+    </span>
   );
 }
 

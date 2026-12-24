@@ -10,12 +10,63 @@ export interface UploadItem {
   /** 0 to 100. */
   percent: number;
   error?: string;
+  /** It has its own row in the list, so the drop zone leaves it out. */
+  listed?: boolean;
+}
+
+/** What a drop zone shows inside itself while files are on their way. */
+export interface UploadProgress {
+  /** 0 to 100, over all files. */
+  percent: number;
+  /** Which file of how many; left out for a single one. */
+  current?: number;
+  total?: number;
 }
 
 export type UploadFn = (
   file: File,
   tools: { signal: AbortSignal; onProgress: (percent: number) => void },
 ) => Promise<void>;
+
+const isBusy = ({ status }: UploadItem) =>
+  status === "waiting" || status === "uploading";
+
+/** Progress and result of the files that were added together. */
+function summarize(items: UploadItem[]): {
+  uploading: UploadProgress | null;
+  uploaded: string | null;
+  failed: number;
+} {
+  const batch = items.filter((item) => !item.listed);
+  const done = batch.filter((item) => item.status === "done");
+  if (!batch.some(isBusy))
+    return {
+      uploading: null,
+      uploaded: done[0]
+        ? done.length === 1
+          ? `${done[0].file.name} uploaded`
+          : `${String(done.length)} files uploaded`
+        : null,
+      failed: batch.length - done.length,
+    };
+  const moving = batch.filter((item) => item.status !== "failed");
+  // Saving comes after, so a file counts as soon as it is all sent.
+  const sent = moving.filter(({ percent }) => percent >= 100);
+  const sum = moving.reduce((total, { percent }) => total + percent, 0);
+  return {
+    uploading: {
+      percent: Math.round(sum / moving.length),
+      ...(moving.length > 1
+        ? {
+            current: Math.min(sent.length + 1, moving.length),
+            total: moving.length,
+          }
+        : {}),
+    },
+    uploaded: null,
+    failed: 0,
+  };
+}
 
 /**
  * Runs uploads a few at a time, with progress, cancel and retry. `upload`
@@ -87,12 +138,15 @@ export function useUploadQueue(
 
   return {
     items,
-    busy: items.some(
-      (item) => item.status === "waiting" || item.status === "uploading",
-    ),
+    busy: items.some(isBusy),
+    /** Progress and result: spread them on the <FileDropzone>. */
+    zone: summarize(items),
     add: (files: File[]) => {
       setItems((current) => [
-        ...current,
+        // A new round: what arrived is done with, failures stay to retry.
+        ...current
+          .filter((item) => item.status !== "done")
+          .map((item) => ({ ...item, listed: true })),
         ...files.map((file) => ({
           id: crypto.randomUUID(),
           file,
@@ -103,9 +157,20 @@ export function useUploadQueue(
     },
     retry: (id: string) => {
       setItems((current) =>
-        current.map(({ error: _error, ...item }) =>
-          item.id === id ? { ...item, status: "waiting", percent: 0 } : item,
+        // The error stays: its row keeps that height while it tries again.
+        current.map((item) =>
+          item.id === id
+            ? { ...item, status: "waiting", percent: 0, listed: true }
+            : item,
         ),
+      );
+    },
+    /** Stops every file the drop zone is still sending. */
+    cancel: () => {
+      const stopped = items.filter((item) => isBusy(item) && !item.listed);
+      for (const { id } of stopped) running.current.get(id)?.abort();
+      setItems((current) =>
+        current.filter((item) => !stopped.some(({ id }) => id === item.id)),
       );
     },
     /** Takes a file off the list, stopping its upload if it is running. */

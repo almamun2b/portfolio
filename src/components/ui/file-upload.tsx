@@ -3,6 +3,7 @@
 import { cn } from "cn";
 import {
   Camera,
+  CircleAlert,
   CircleCheck,
   File as FileIcon,
   FileText,
@@ -24,8 +25,8 @@ import {
 import { checkFile, formatBytes } from "@/lib/files";
 import { Avatar } from "./avatar";
 import { Button, IconButton } from "./button";
-import { LoadingBar } from "./spinner";
-import type { UploadItem } from "./use-upload-queue";
+import { Spinner } from "./spinner";
+import type { UploadItem, UploadProgress } from "./use-upload-queue";
 
 interface Rules {
   /** As on a file input: ".pdf,image/*". Dropped files are checked too. */
@@ -48,10 +49,100 @@ function sortFiles(list: FileList | null, rules: Rules, multiple: boolean) {
   return { good, problems };
 }
 
+/** "Uploading 2 of 5 · 40%"; a full bar still waits for the server's answer. */
+function progressText({ percent, current, total }: UploadProgress) {
+  if (percent >= 100) return "Saving…";
+  const which = total ? ` ${String(current)} of ${String(total)} ·` : "";
+  return `Uploading${which} ${String(Math.round(percent))}%`;
+}
+
+/** How long the result stays before the drop zone is as it was. */
+const RESULT_MS = 1600;
+
+/**
+ * Lies over the dimmed drop zone, so showing it moves nothing: "Uploading",
+ * "Saving", then "Saved" for a moment.
+ */
+function ZoneOverlay({
+  uploading,
+  failed,
+  onCancel,
+}: {
+  uploading: UploadProgress | null;
+  failed: number;
+  onCancel: (() => void) | undefined;
+}) {
+  return (
+    <>
+      <div className="pointer-events-none absolute inset-0 grid place-items-center p-3">
+        <div className="flex animate-in items-center gap-2.5 rounded-full border border-border-strong bg-popover px-5 py-2.5 text-sm font-medium text-popover-foreground shadow-card fade-in motion-reduce:animate-none">
+          {uploading ? (
+            <span
+              role="progressbar"
+              aria-label="Uploading"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(uploading.percent)}
+              className="flex items-center gap-2.5 tabular-nums"
+            >
+              <Spinner size="md" className="text-primary-strong" />
+              {progressText(uploading)}
+            </span>
+          ) : failed ? (
+            <>
+              <CircleAlert aria-hidden="true" className="size-5 text-error" />
+              {failed === 1
+                ? "1 file failed"
+                : `${String(failed)} files failed`}
+            </>
+          ) : (
+            <>
+              <CircleCheck aria-hidden="true" className="size-5 text-success" />
+              Saved
+            </>
+          )}
+        </div>
+      </div>
+      {uploading && onCancel ? (
+        <IconButton
+          size="icon-sm"
+          label="Cancel the upload"
+          onClick={onCancel}
+          className="absolute top-2 right-2"
+        >
+          <X aria-hidden="true" />
+        </IconButton>
+      ) : null}
+    </>
+  );
+}
+
+/** True for a moment after an upload ended with something to say. */
+function useResultShown(sending: boolean, hasResult: boolean) {
+  const [wasSending, setWasSending] = useState(sending);
+  const [shown, setShown] = useState(false);
+  if (sending !== wasSending) {
+    setWasSending(sending);
+    setShown(!sending && hasResult);
+  }
+  useEffect(() => {
+    if (!shown) return;
+    const timer = setTimeout(() => {
+      setShown(false);
+    }, RESULT_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [shown]);
+  return shown;
+}
+
 /**
  * Drop zone that is also a real file input, so it works by keyboard. It only
  * hands over files that pass the rules and says why others don't. Sending them
- * is the caller's job (see useUploadQueue and <UploadList>).
+ * is the caller's job (see useUploadQueue and <UploadList>). While `uploading`
+ * the box dims as it is and a label over it says how far it is; then the box
+ * is back to how it was.
  */
 export function FileDropzone({
   label,
@@ -60,6 +151,10 @@ export function FileDropzone({
   multiple = false,
   disabled = false,
   compact = false,
+  uploading = null,
+  uploaded = null,
+  failed = 0,
+  onCancel,
   className,
   ...rules
 }: Rules & {
@@ -69,6 +164,13 @@ export function FileDropzone({
   multiple?: boolean;
   disabled?: boolean;
   compact?: boolean;
+  uploading?: UploadProgress | null;
+  /** What just arrived, for screen readers: "photo.png uploaded". Sighted people see "Saved" for a moment. */
+  uploaded?: string | null;
+  /** How many of the files did not make it. */
+  failed?: number;
+  /** Adds a button that stops the upload. */
+  onCancel?: () => void;
   className?: string;
 }) {
   const id = useId();
@@ -76,70 +178,108 @@ export function FileDropzone({
   const depth = useRef(0);
   const [over, setOver] = useState(false);
   const [problems, setProblems] = useState<string[]>([]);
+  const input = useRef<HTMLInputElement>(null);
+  const result = useResultShown(
+    uploading !== null,
+    Boolean(uploaded) || failed > 0,
+  );
+  const busy = uploading !== null || result;
+  const dim = cn("transition-opacity", busy && "opacity-30");
   const take = (list: FileList | null) => {
-    if (disabled) return;
+    if (disabled || busy) return;
     const { good, problems: found } = sortFiles(list, rules, multiple);
     setProblems(found);
     if (good.length) onFiles(good);
   };
   return (
     <div className={cn("flex flex-col gap-2", className)}>
-      <label
-        onDragEnter={(event) => {
-          event.preventDefault();
-          depth.current++;
-          setOver(true);
-        }}
-        onDragOver={(event) => {
-          event.preventDefault();
-        }}
-        onDragLeave={() => {
-          depth.current--;
-          if (depth.current <= 0) setOver(false);
-        }}
-        onDrop={(event) => {
-          event.preventDefault();
-          depth.current = 0;
-          setOver(false);
-          take(event.dataTransfer.files);
-        }}
-        className={cn(
-          "relative flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-3xl border border-dashed border-input bg-card px-5 text-center transition-colors",
-          compact ? "py-5" : "py-10",
-          "hover:border-primary hover:bg-muted has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
-          over && "border-primary bg-primary/10",
-          disabled && "pointer-events-none opacity-50",
-        )}
-      >
-        <Upload
-          aria-hidden="true"
-          className="mb-1 size-6 text-primary-strong"
-        />
-        <span className="text-sm font-medium">
-          {label ??
-            (multiple
-              ? "Drop files here, or choose them"
-              : "Drop a file here, or choose one")}
-        </span>
-        {hint ? (
-          <span id={`${id}-hint`} className="text-xs text-muted-foreground">
-            {hint}
-          </span>
-        ) : null}
-        <input
-          type="file"
-          accept={rules.accept}
-          multiple={multiple}
-          disabled={disabled}
-          aria-describedby={hint ? `${id}-hint` : undefined}
-          onChange={(event) => {
-            take(event.target.files);
-            // So choosing the same file again counts as a change.
-            event.target.value = "";
+      <div className="relative" aria-busy={uploading ? true : undefined}>
+        <label
+          onDragEnter={(event) => {
+            event.preventDefault();
+            depth.current++;
+            setOver(true);
           }}
-          className="absolute size-px opacity-0"
-        />
-      </label>
+          onDragOver={(event) => {
+            event.preventDefault();
+          }}
+          onDragLeave={() => {
+            depth.current--;
+            if (depth.current <= 0) setOver(false);
+          }}
+          onDrop={(event) => {
+            event.preventDefault();
+            depth.current = 0;
+            setOver(false);
+            take(event.dataTransfer.files);
+          }}
+          className={cn(
+            "relative flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-3xl border border-dashed border-input bg-card px-5 text-center transition-colors",
+            compact ? "py-5" : "py-10",
+            busy
+              ? "cursor-progress border-border"
+              : "hover:border-primary hover:bg-muted",
+            "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
+            over && !busy && "border-primary bg-primary/10",
+            disabled && "pointer-events-none opacity-50",
+          )}
+        >
+          <Upload
+            aria-hidden="true"
+            className={cn("mb-1 size-6 text-primary-strong", dim)}
+          />
+          <span className={cn("text-sm font-medium", dim)}>
+            {label ??
+              (multiple
+                ? "Drop files here, or choose them"
+                : "Drop a file here, or choose one")}
+          </span>
+          {hint ? (
+            <span
+              id={`${id}-hint`}
+              className={cn("text-xs text-muted-foreground", dim)}
+            >
+              {hint}
+            </span>
+          ) : null}
+          <input
+            ref={input}
+            type="file"
+            accept={rules.accept}
+            multiple={multiple}
+            disabled={disabled}
+            // Not `disabled` while sending: that would drop the keyboard focus.
+            aria-disabled={busy ? true : undefined}
+            aria-describedby={hint ? `${id}-hint` : undefined}
+            onClick={(event) => {
+              if (busy) event.preventDefault();
+            }}
+            onChange={(event) => {
+              take(event.target.files);
+              // So choosing the same file again counts as a change.
+              event.target.value = "";
+            }}
+            className="absolute size-px opacity-0"
+          />
+        </label>
+        {busy ? (
+          <ZoneOverlay
+            uploading={uploading}
+            failed={failed}
+            onCancel={
+              onCancel &&
+              (() => {
+                onCancel();
+                // The button goes away, so the focus needs a place.
+                input.current?.focus();
+              })
+            }
+          />
+        ) : null}
+      </div>
+      <p role="status" className="sr-only">
+        {uploading ? "Uploading" : uploaded}
+      </p>
       <Problems list={problems} />
     </div>
   );
@@ -205,7 +345,29 @@ function Thumb({ file }: { file: File }) {
   );
 }
 
-/** Progress of each file, with cancel, retry and remove. */
+/** How a file that is sent again is doing. */
+function RetryState({ item }: { item: UploadItem }) {
+  return (
+    <p
+      role="progressbar"
+      aria-label={`Uploading ${item.file.name}`}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={item.percent}
+      className="flex items-center gap-1.5 text-muted-foreground tabular-nums"
+    >
+      <Spinner size="xs" className="text-primary-strong" />
+      {item.status === "waiting"
+        ? "Waiting"
+        : progressText({ percent: item.percent })}
+    </p>
+  );
+}
+
+/**
+ * The files that failed, each with retry and remove. What is still being sent
+ * shows in the drop zone; a retried file shows its progress in its own row.
+ */
 export function UploadList({
   items,
   onRemove,
@@ -215,12 +377,15 @@ export function UploadList({
   onRemove: (id: string) => void;
   onRetry: (id: string) => void;
 }) {
-  if (!items.length) return null;
+  const shown = items.filter(
+    (item) =>
+      item.status === "failed" || (item.listed && item.status !== "done"),
+  );
+  if (!shown.length) return null;
   return (
     <ul aria-label="Uploads" className="flex flex-col gap-2">
-      {items.map((item) => {
+      {shown.map((item) => {
         const failed = item.status === "failed";
-        const done = item.status === "done";
         return (
           <li
             key={item.id}
@@ -234,44 +399,36 @@ export function UploadList({
                   {formatBytes(item.file.size)}
                 </span>
               </p>
-              {failed ? (
-                <p role="alert" className="text-xs font-medium text-error">
-                  {item.error}
-                </p>
-              ) : done ? (
-                <p
-                  role="status"
-                  className="flex items-center gap-1 text-xs font-medium text-success"
-                >
-                  <CircleCheck aria-hidden="true" className="size-3.5" />
-                  Uploaded
-                </p>
-              ) : item.status === "waiting" ? (
-                <p className="text-xs text-muted-foreground">Waiting</p>
-              ) : (
-                <LoadingBar
-                  label={`Uploading ${item.file.name}`}
-                  value={item.percent}
-                  size="sm"
-                  showValue
-                />
-              )}
+              <div className="grid text-xs *:col-start-1 *:row-start-1">
+                {item.error ? (
+                  <p
+                    role={failed ? "alert" : undefined}
+                    className={cn(
+                      "font-medium text-error",
+                      !failed && "invisible",
+                    )}
+                  >
+                    {item.error}
+                  </p>
+                ) : null}
+                {failed ? null : <RetryState item={item} />}
+              </div>
             </div>
-            {failed ? (
-              <IconButton
-                size="icon-sm"
-                label={`Try ${item.file.name} again`}
-                onClick={() => {
-                  onRetry(item.id);
-                }}
-              >
-                <RotateCw aria-hidden="true" />
-              </IconButton>
-            ) : null}
+            <IconButton
+              size="icon-sm"
+              label={`Try ${item.file.name} again`}
+              // Its place stays, so the text beside it doesn't rewrap.
+              className={failed ? undefined : "invisible"}
+              onClick={() => {
+                onRetry(item.id);
+              }}
+            >
+              <RotateCw aria-hidden="true" />
+            </IconButton>
             <IconButton
               size="icon-sm"
               label={
-                failed || done
+                failed
                   ? `Remove ${item.file.name} from the list`
                   : `Cancel ${item.file.name}`
               }
@@ -341,6 +498,7 @@ export function AvatarUpload({
   email,
   src,
   onFile,
+  loading = false,
   maxSize = 2_000_000,
 }: {
   name: string;
@@ -348,6 +506,8 @@ export function AvatarUpload({
   src?: string | null;
   /** The chosen picture, or null when it was removed. */
   onFile: (file: File | null) => void;
+  /** The picture is being saved: it dims, with a spinner in its middle. */
+  loading?: boolean;
   maxSize?: number;
 }) {
   const [file, setFile] = useState<File | null>(null);
@@ -357,9 +517,15 @@ export function AvatarUpload({
     onFile(next);
   };
   return (
-    <div className="flex items-center gap-4">
-      <span className="relative">
-        <Avatar name={name} email={email} src={preview ?? src} size="xl" />
+    <div aria-busy={loading} className="flex items-center gap-4">
+      <span className="relative flex shrink-0">
+        <Avatar
+          name={name}
+          email={email}
+          src={preview ?? src}
+          size="xl"
+          loading={loading}
+        />
         <span
           aria-hidden="true"
           className="absolute -right-0.5 -bottom-0.5 grid size-7 place-items-center rounded-full border border-border-strong bg-card-solid text-primary-strong"
@@ -368,22 +534,25 @@ export function AvatarUpload({
         </span>
       </span>
       <div className="flex flex-col items-start gap-2">
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-0.5 sm:gap-2">
           <UploadButton
             size="sm"
             variant="outline"
             accept="image/png,image/jpeg,image/webp"
             maxSize={maxSize}
+            disabled={loading}
+            aria-label="Change picture"
             onFiles={([next]) => {
               if (next) choose(next);
             }}
           >
-            Change picture
+            Change
           </UploadButton>
           {file ? (
             <Button
               size="sm"
               variant="ghost"
+              disabled={loading}
               onClick={() => {
                 choose(null);
               }}

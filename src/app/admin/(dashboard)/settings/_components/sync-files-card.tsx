@@ -4,7 +4,6 @@ import { RefreshCw } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { NativeProgress } from "@/components/ui/native";
 import { DRIVER_LABELS, type MediaDriver } from "@/lib/media/storage-config";
 import type { StorageChoice } from "@/server/modules/media/media.storage";
 import { useSyncFiles } from "./use-sync-files";
@@ -60,18 +59,6 @@ export function SyncFilesCard({
           ) : null}
         </ul>
       ) : null}
-      {running ? (
-        <div className="flex flex-col gap-2">
-          <NativeProgress
-            aria-label="Files synced"
-            value={done + failed.length}
-            max={Math.max(total, 1)}
-          />
-          <p role="status" className="text-sm text-muted-foreground">
-            {done} of {total} copied. Keep this page open.
-          </p>
-        </div>
-      ) : null}
       {!running && (error ?? failed.length) ? (
         <Alert tone="danger" title="Some files were not copied">
           {error ??
@@ -79,15 +66,22 @@ export function SyncFilesCard({
         </Alert>
       ) : null}
       {count > 0 || running ? (
-        <div>
+        // The progress is in the button's own row, so nothing below moves.
+        <div className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2">
           <Button
             variant="outline"
-            disabled={running || !ready}
+            disabled={!ready}
+            loading={running}
             onClick={() => void sync()}
           >
-            <RefreshCw aria-hidden="true" />
-            {running ? "Syncing" : `Sync ${filesOf(count)} to ${target}`}
+            {running ? null : <RefreshCw aria-hidden="true" />}
+            {running
+              ? `Syncing ${String(done + failed.length)} of ${String(total)}`
+              : `Sync ${filesOf(count)} to ${target}`}
           </Button>
+          <p role="status" className="text-sm text-muted-foreground">
+            {running ? "Keep this page open." : null}
+          </p>
         </div>
       ) : null}
     </Card>

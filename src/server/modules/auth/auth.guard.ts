@@ -11,6 +11,7 @@ export interface AdminUser {
   id: string;
   email: string;
   name: string | null;
+  imageUrl: string | null;
   role: "ADMIN";
 }
 
@@ -36,7 +37,13 @@ export const getAdmin = cache(async (): Promise<AdminUser | null> => {
   if (!id) return null;
   const user = await readAdminProfile(id);
   if (user?.status !== "ACTIVE" || !isAdminRole(user.role)) return null;
-  return { id: user.id, email: user.email, name: user.name, role: user.role };
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    imageUrl: user.image?.url ?? null,
+    role: user.role,
+  };
 });
 
 /**

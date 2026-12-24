@@ -22,6 +22,29 @@ function initials(title: string): string {
 }
 
 /**
+ * The left and right edge of a picture, stretched to the sides of a wider
+ * frame. A cover drawn on a plain background then simply looks wider.
+ */
+function EdgeColours({ src }: { src: string }) {
+  return (
+    <div aria-hidden="true" className="absolute -inset-20 flex blur-xl">
+      {(["origin-left", "origin-right"] as const).map((side) => (
+        <div key={side} className="relative flex-1 overflow-hidden">
+          <Image
+            src={src}
+            alt=""
+            fill
+            sizes="16rem"
+            unoptimized={!isOwnImage(src)}
+            className={cn("scale-x-4000 object-fill", side)}
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
  * Cover for a post: its image when there is one, otherwise a designed
  * placeholder built from the theme tokens. The placeholder is decorative and
  * deterministic: the same title always lays out the same glow and grid.
@@ -32,6 +55,7 @@ export function PostCover({
   alt,
   sizes,
   priority = false,
+  whole = false,
   className,
 }: {
   title: string;
@@ -39,6 +63,9 @@ export function PostCover({
   alt: string | null;
   sizes: string;
   priority?: boolean;
+  /** Never cut the picture: it is shown entire, and its
+   * edge colours fill the frame on both sides. */
+  whole?: boolean;
   className?: string;
 }) {
   const h = hash(title);
@@ -53,15 +80,22 @@ export function PostCover({
       )}
     >
       {src ? (
-        <Image
-          src={src}
-          alt={alt ?? ""}
-          fill
-          sizes={sizes}
-          preload={priority}
-          unoptimized={!isOwnImage(src)}
-          className="object-cover transition-transform duration-700 ease-out-expo group-hover:scale-[1.04]"
-        />
+        <>
+          {whole ? <EdgeColours src={src} /> : null}
+          <Image
+            src={src}
+            alt={alt ?? ""}
+            fill
+            sizes={sizes}
+            preload={priority}
+            unoptimized={!isOwnImage(src)}
+            className={
+              whole
+                ? "object-contain"
+                : "object-cover transition-transform duration-700 ease-out-expo group-hover:scale-[1.04]"
+            }
+          />
+        </>
       ) : (
         <div
           aria-hidden="true"

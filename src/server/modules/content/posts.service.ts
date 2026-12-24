@@ -4,18 +4,13 @@ import type { PostDTO } from "@/lib/dto";
 import type { PostLanguage } from "@/lib/post-language";
 import { CACHE_TAGS } from "@/server/core/cache";
 import { db } from "@/server/core/db";
-import { postSelect, toPostDTO } from "../posts/posts.model";
+import { postSelect, toPostDTO, toPostSummary } from "../posts/posts.model";
 
 // Blog posts live in Postgres (admin: /admin/blogs). Only PUBLISHED posts are
 // read here, through cached, tagged getters, so /blog prerenders and an admin
 // save refreshes it. The body is sanitized HTML (see core/rich-text.ts).
 
 export type PostSummary = Omit<PostDTO, "body">;
-
-function toSummary(post: PostDTO): PostSummary {
-  const { body: _body, ...summary } = post;
-  return summary;
-}
 
 /** Newest first. Summaries only: bodies can be large. */
 export async function getPosts(
@@ -35,7 +30,7 @@ export async function getPosts(
     orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
     take: filter.limit,
   });
-  return rows.map((row) => toSummary(toPostDTO(row)));
+  return rows.map((row) => toPostSummary(toPostDTO(row)));
 }
 
 /** One published post in one language; null when that copy isn't published. */

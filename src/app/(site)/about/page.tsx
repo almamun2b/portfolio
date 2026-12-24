@@ -28,6 +28,9 @@ export const metadata = pageMetadata({
   type: "profile",
 });
 
+// Checked in dev: opening this page never waits (see (site)/layout.tsx).
+export const instant = true;
+
 export default async function AboutPage() {
   const [profile, experience, education, skills, faq] = await Promise.all([
     getProfile(),

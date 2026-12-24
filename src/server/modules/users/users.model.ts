@@ -8,6 +8,7 @@ export const userSelect = {
   id: true,
   name: true,
   email: true,
+  image: { select: { url: true } },
   role: true,
   status: true,
   lastLoginAt: true,
@@ -16,13 +17,14 @@ export const userSelect = {
   updatedAt: true,
 } satisfies Prisma.UserSelect;
 
-type UserRow = Prisma.UserGetPayload<{ select: typeof userSelect }>;
+export type UserRow = Prisma.UserGetPayload<{ select: typeof userSelect }>;
 
 export function toUserDTO(row: UserRow): UserDTO {
   return {
     id: row.id,
     name: row.name,
     email: row.email,
+    imageUrl: row.image?.url ?? null,
     role: row.role,
     status: row.status,
     lastLoginAt: row.lastLoginAt?.toISOString() ?? null,

@@ -53,6 +53,8 @@ function Row({ session }: { session: SessionDTO }) {
           <time
             dateTime={session.lastSeenAt}
             title={formatDateTime(session.lastSeenAt)}
+            // A minute may pass between the server's text and the browser's.
+            suppressHydrationWarning
           >
             {formatRelative(session.lastSeenAt)}
           </time>

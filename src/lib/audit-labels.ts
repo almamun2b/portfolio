@@ -11,6 +11,8 @@ const LABELS: Record<string, string> = {
   "user.enable": "Enabled a user",
   "user.delete": "Deleted a user",
   "user.password.reset": "Set a user's password",
+  "user.image.change": "Changed their profile picture",
+  // No longer written; older entries still have it.
   "user.private_image.change": "Changed their private test image",
   "category.create": "Created a category",
   "category.update": "Updated a category",
@@ -21,6 +23,7 @@ const LABELS: Record<string, string> = {
   "post.create": "Created a blog post",
   "post.update": "Updated a blog post",
   "post.delete": "Deleted a blog post",
+  "post.feature": "Changed the featured blog post",
   "media.create": "Uploaded a file",
   "media.update": "Updated a file's details",
   "media.sync": "Copied files to another storage",

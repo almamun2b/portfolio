@@ -6,11 +6,10 @@ import { FilterSelect } from "@/components/ui/filter-select";
 import { ListBody, ListRegion } from "@/components/ui/list-region";
 import { PageHeader } from "@/components/ui/page-header";
 import { SearchInput } from "@/components/ui/search-input";
-import { POST_LANGUAGE, POST_LANGUAGES } from "@/lib/post-language";
 import { postListParamsSchema } from "@/lib/schemas/posts";
 import { first, firstOf, withParams } from "@/lib/url-state";
 import { requireAdmin } from "@/server/modules/auth/auth.guard";
-import { listPosts } from "@/server/modules/posts/posts.service";
+import { listPostGroups } from "@/server/modules/posts/posts.service";
 import { listAllBlogCategories } from "@/server/modules/blog-categories/blog-categories.service";
 import { PostsTable } from "./_components/posts-table";
 
@@ -27,14 +26,13 @@ export default async function BlogsPage({
       "limit",
       "searchTerm",
       "status",
-      "language",
       "categoryId",
       "sortBy",
       "sortOrder",
     ]),
   );
   const [data, categories] = await Promise.all([
-    listPosts(params),
+    listPostGroups(params),
     listAllBlogCategories(),
   ]);
   if (data.meta.total > 0 && params.page > data.meta.totalPage) {
@@ -47,7 +45,7 @@ export default async function BlogsPage({
     <ListRegion>
       <PageHeader
         title="Posts"
-        description="Articles and notes for /blog. Drafts stay private until you publish them."
+        description="Articles for /blog, each in Bengali, English, or both. Drafts stay private until you publish them."
         actions={
           <ButtonLink href="/admin/blogs/new">
             <Plus aria-hidden="true" /> New post
@@ -62,7 +60,6 @@ export default async function BlogsPage({
           defaultValue={params.searchTerm}
           preserve={{
             status: params.status,
-            language: params.language,
             categoryId: params.categoryId,
             sortBy: first(query.sortBy),
             sortOrder: first(query.sortOrder),
@@ -78,16 +75,6 @@ export default async function BlogsPage({
             { value: "PUBLISHED", label: "Published" },
             { value: "DRAFT", label: "Draft" },
           ]}
-        />
-        <FilterSelect
-          param="language"
-          label="Filter by language"
-          value={params.language}
-          allLabel="All languages"
-          options={POST_LANGUAGES.map((language) => ({
-            value: language,
-            label: POST_LANGUAGE[language].label,
-          }))}
         />
         <FilterSelect
           param="categoryId"

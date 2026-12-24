@@ -45,7 +45,13 @@ function QueueDemo({ upload, hint }: { upload: UploadFn; hint: string }) {
   const queue = useUploadQueue(upload);
   return (
     <>
-      <FileDropzone multiple hint={hint} onFiles={queue.add} />
+      <FileDropzone
+        multiple
+        hint={hint}
+        onFiles={queue.add}
+        {...queue.zone}
+        onCancel={queue.cancel}
+      />
       <UploadList
         items={queue.items}
         onRemove={queue.remove}
@@ -66,6 +72,8 @@ function ImageDemo() {
         label="Drop one picture, or choose it"
         hint="PNG, JPG or WebP, up to 5 MB"
         onFiles={queue.add}
+        {...queue.zone}
+        onCancel={queue.cancel}
       />
       <UploadList
         items={queue.items}
@@ -73,6 +81,47 @@ function ImageDemo() {
         onRetry={queue.retry}
       />
     </>
+  );
+}
+
+/** True for two seconds after `start`, as if something were being saved. */
+function usePretendSave() {
+  const [saving, setSaving] = useState(false);
+  return {
+    saving,
+    start: () => {
+      setSaving(true);
+      setTimeout(() => {
+        setSaving(false);
+      }, 2000);
+    },
+  };
+}
+
+function NativeFileDemo() {
+  const { saving, start } = usePretendSave();
+  return (
+    <>
+      <NativeFile aria-label="One file" loading={saving} onChange={start} />
+      <NativeFile aria-label="Several files, small" multiple size="sm" />
+      <NativeFile aria-label="Disabled" disabled />
+    </>
+  );
+}
+
+function AvatarDemo() {
+  const { saving, start } = usePretendSave();
+  return (
+    <AvatarUpload
+      name="Ada Byron"
+      email="ada@example.com"
+      loading={saving}
+      onFile={(file) => {
+        if (!file) return;
+        start();
+        toast.info(`${file.name} would be saved here.`);
+      }}
+    />
   );
 }
 
@@ -84,10 +133,12 @@ export function UploadsSection() {
       description="These only pretend to upload. Nothing leaves your browser and nothing is saved."
     >
       <KitGrid>
-        <Example title="File input" kind="native">
-          <NativeFile aria-label="One file" />
-          <NativeFile aria-label="Several files, small" multiple size="sm" />
-          <NativeFile aria-label="Disabled" disabled />
+        <Example
+          title="File input"
+          kind="native"
+          note="While a file is on its way the field itself dims."
+        >
+          <NativeFileDemo />
         </Example>
         <Example title="Upload button" kind="custom">
           <div className="flex flex-wrap gap-3">
@@ -116,7 +167,7 @@ export function UploadsSection() {
         <Example
           title="Several files"
           kind="custom"
-          note="Three at a time, each with its own progress and cancel."
+          note="The box itself shows the progress and keeps its size."
         >
           <QueueDemo upload={works} hint="Any type" />
         </Example>
@@ -134,14 +185,12 @@ export function UploadsSection() {
         >
           <ImageDemo />
         </Example>
-        <Example title="Profile picture" kind="custom">
-          <AvatarUpload
-            name="Ada Byron"
-            email="ada@example.com"
-            onFile={(file) => {
-              if (file) toast.info(`${file.name} would be saved here.`);
-            }}
-          />
+        <Example
+          title="Profile picture"
+          kind="custom"
+          note="Choose a picture: it dims, with a spinner in its middle."
+        >
+          <AvatarDemo />
           <FileDropzone
             compact
             disabled

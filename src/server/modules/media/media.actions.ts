@@ -37,9 +37,7 @@ export const syncMediaAction = adminAction(
 export const updateMediaAction = adminAction(
   "media.update",
   updateMediaSchema,
-  async (data) => {
-    await updateMedia(data);
-  },
+  (data) => updateMedia(data),
   { tags: mediaTags.update },
 );
 

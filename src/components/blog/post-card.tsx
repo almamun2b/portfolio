@@ -25,7 +25,7 @@ export function PostCard({
     <article
       lang={text.tag}
       className={cn(
-        "group relative isolate flex flex-col gap-5 overflow-hidden rounded-3xl border border-border glass p-3 pb-6",
+        "group relative isolate flex flex-col gap-4 overflow-hidden rounded-3xl border border-border glass p-2.5 pb-5",
         "transition-[translate,box-shadow,border-color] duration-500 ease-spring focus-within:border-border-glow hover:-translate-y-1.5 hover:border-border-glow hover:shadow-lift",
         className,
       )}
@@ -36,7 +36,7 @@ export function PostCard({
         alt={post.coverAlt}
         sizes="(min-width: 1280px) 26rem, (min-width: 768px) 45vw, 92vw"
       />
-      <div className="flex flex-1 flex-col gap-3 px-3">
+      <div className="flex flex-1 flex-col gap-2.5 px-2.5">
         <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-muted-foreground">
           {post.publishedAt ? (
             <time dateTime={post.publishedAt}>
@@ -56,7 +56,7 @@ export function PostCard({
             </Badge>
           )}
         </div>
-        <Heading className="text-xl leading-snug font-semibold">
+        <Heading className="text-lg leading-snug font-semibold">
           <Link
             href={postHref(post)}
             prefetch
@@ -65,7 +65,7 @@ export function PostCard({
             {post.title}
           </Link>
         </Heading>
-        <p className="text-[0.93rem] leading-relaxed text-muted-foreground">
+        <p className="line-clamp-4 text-[0.9rem] leading-relaxed text-muted-foreground">
           {post.excerpt}
         </p>
         {post.categories.length > 0 ? (

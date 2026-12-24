@@ -8,6 +8,7 @@ import {
 import { SIDEBAR_INIT_SCRIPT } from "@/components/admin/sidebar-init";
 import { BLOG_LANGUAGE_INIT_SCRIPT } from "@/components/blog/blog-language-init";
 import { MOTION_INIT_SCRIPT } from "@/components/layout/motion-init";
+import { InlineScript } from "@/components/layout/inline-script";
 import { FILTER_INIT_SCRIPT } from "@/components/ui/category-filter-init";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { brand } from "@/lib/brand-colors";
@@ -117,7 +118,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         {/* A plain inline script: it runs while the page is being read, before
             anything is drawn. next/script would wait for Next's own files. */}
-        <script dangerouslySetInnerHTML={{ __html: INIT_SCRIPT }} />
+        <InlineScript html={INIT_SCRIPT} />
         <ThemeProvider>{children}</ThemeProvider>
         <script
           type="application/ld+json"

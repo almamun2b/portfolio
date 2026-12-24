@@ -30,6 +30,9 @@ export async function generateMetadata() {
   return pageMetadata({ description: siteDescription(years), path: "/" });
 }
 
+// Checked in dev: opening this page never waits (see (site)/layout.tsx).
+export const instant = true;
+
 export default async function HomePage() {
   const [
     profile,

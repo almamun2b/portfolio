@@ -25,7 +25,7 @@ function columns(currentUserId: string): Column<UserDTO>[] {
       sortKey: "name",
       cell: (user) => (
         <div className="flex min-w-0 items-center gap-3">
-          <Avatar name={user.name} email={user.email} />
+          <Avatar name={user.name} email={user.email} src={user.imageUrl} />
           <div className="min-w-0">
             <Link
               href={`/admin/users/${user.id}`}

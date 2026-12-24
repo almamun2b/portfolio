@@ -1,7 +1,7 @@
 "use client";
 
 import { Save } from "lucide-react";
-import { useRouter } from "next/navigation";
+import type { Ref } from "react";
 import { ActionForm } from "@/components/forms/action-form";
 import {
   SelectField,
@@ -14,34 +14,53 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Card } from "@/components/ui/card";
 import type { PostDTO } from "@/lib/dto";
-import { POST_LANGUAGE, POST_LANGUAGES } from "@/lib/post-language";
+import { POST_LANGUAGE, type PostLanguage } from "@/lib/post-language";
 import {
   createPostAction,
   updatePostAction,
 } from "@/server/modules/posts/posts.actions";
 import { CoverField } from "./cover-field";
 
-/** Create (no `post`) or edit one blog post. */
+/**
+ * One language of a post: its whole form, with its own save button. Without a
+ * `postId` it creates that copy. The editor keeps the slug, because both
+ * languages share it.
+ */
 export function PostForm({
+  language,
+  postId,
   post,
+  slug,
+  onSlugChange,
+  startCategories,
   categories,
+  onSaved,
+  formRef,
 }: {
-  post?: PostDTO;
+  language: PostLanguage;
+  postId: string | undefined;
+  /** The saved copy the form starts from. */
+  post: PostDTO | undefined;
+  slug: string;
+  onSlugChange: (slug: string) => void;
+  /** Categories a copy that isn't written yet starts with. */
+  startCategories: string[];
   categories: { value: string; label: string }[];
+  onSaved: (post: { id: string; slug: string }) => void;
+  formRef: Ref<HTMLFormElement>;
 }) {
-  const router = useRouter();
+  const { name } = POST_LANGUAGE[language];
   return (
     <ActionForm
-      action={post ? updatePostAction : createPostAction}
-      successMessage={post ? "Post saved." : "Post created."}
-      onSuccess={(data) => {
-        if (post) router.refresh();
-        else router.replace(`/admin/blogs/${data.id}`);
-      }}
+      ref={formRef}
+      action={postId ? updatePostAction : createPostAction}
+      successMessage={`${name} post ${postId ? "saved" : "created"}.`}
+      onSuccess={onSaved}
       className="flex flex-col gap-6"
-      aria-label={post ? "Edit post" : "New post"}
+      aria-label={`${name} post`}
     >
-      {post ? <input type="hidden" name="id" value={post.id} /> : null}
+      {postId ? <input type="hidden" name="id" value={postId} /> : null}
+      <input type="hidden" name="language" value={language} />
       <Card className="flex flex-col gap-5 p-5 sm:p-6">
         <TextField
           name="title"
@@ -52,20 +71,13 @@ export function PostForm({
         <TextField
           name="slug"
           label="Slug"
-          hint="Lowercase letters, numbers, and dashes. Give a post and its translation the same slug: that is what links them."
-          defaultValue={post?.slug ?? ""}
+          hint="Lowercase letters, numbers, and dashes. Both languages share it, so a change here changes both."
+          value={slug}
+          onChange={(event) => {
+            onSlugChange(event.target.value);
+          }}
           autoComplete="off"
           required
-        />
-        <SelectField
-          name="language"
-          label="Language"
-          hint="English posts live at /blog/<slug>, Bengali ones at /bn/blog/<slug>."
-          defaultValue={post?.language ?? "EN"}
-          options={POST_LANGUAGES.map((language) => ({
-            value: language,
-            label: POST_LANGUAGE[language].label,
-          }))}
         />
         <TextareaField
           name="excerpt"
@@ -90,7 +102,7 @@ export function PostForm({
           hint="Optional. Manage them under Blog categories."
           options={categories}
           placeholder="Search categories"
-          defaultValues={post?.categories.map((c) => c.id)}
+          defaultValues={post?.categories.map((c) => c.id) ?? startCategories}
         />
         <CoverField url={post?.coverUrl ?? ""} alt={post?.coverAlt ?? ""} />
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
@@ -126,7 +138,7 @@ export function PostForm({
             Back to posts
           </ButtonLink>
           <SubmitButton pendingLabel="Saving">
-            <Save aria-hidden="true" /> {post ? "Save post" : "Create post"}
+            <Save aria-hidden="true" /> {postId ? "Save" : "Create"} {name} post
           </SubmitButton>
         </div>
       </Card>

@@ -6,9 +6,9 @@ export const accountTags = {
     CACHE_TAGS.sessions(result.userId),
     CACHE_TAGS.AUDIT,
   ],
-  setPrivateImage: (_input: unknown, result: { userId: string }) => [
+  setProfileImage: (_input: unknown, result: { userId: string }) => [
     CACHE_TAGS.user(result.userId),
-    CACHE_TAGS.MEDIA,
+    CACHE_TAGS.USERS,
     CACHE_TAGS.AUDIT,
   ],
 } satisfies MutationTags;

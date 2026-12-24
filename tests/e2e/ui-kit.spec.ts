@@ -106,6 +106,27 @@ test("table rows can be selected one by one, as a range, and all at once", async
   ).toHaveCount(0);
 });
 
+test("each pagination example moves alone", async () => {
+  await page.goto("/admin/ui-kit/data");
+  const current = (name: string) =>
+    page
+      .getByRole("navigation", { name: `Example pages, ${name}` })
+      .locator('[aria-current="page"]');
+  await page
+    .getByRole("navigation", { name: "Example pages, inline" })
+    .getByRole("link", { name: /4$/ })
+    .click();
+  await expect(current("inline")).toHaveText("4");
+  await expect(current("few pages")).toHaveText("2");
+  await page
+    .getByRole("navigation", { name: "Example pages, table foot" })
+    .getByRole("link", { name: /2$/ })
+    .click();
+  await expect(current("table foot")).toHaveText("2");
+  await expect(current("inline")).toHaveText("4");
+  await expect(page.getByText("Example item 01")).toBeVisible();
+});
+
 test("a list can be sorted by keyboard, and a move can be cancelled", async () => {
   await open("/content");
   const list = page.getByRole("list", { name: "Project steps" });
@@ -433,16 +454,30 @@ test("a pretend upload shows progress, fails, and can be retried", async () => {
     buffer: Buffer.from("hi"),
   };
   const inputs = page.locator('label input[type="file"]');
+  // The box shows the progress itself: neither it nor anything else moves.
+  const places = () =>
+    page
+      .locator("main label, main h3")
+      .evaluateAll((all) =>
+        all.map((node) => JSON.stringify(node.getBoundingClientRect())),
+      );
+  await inputs.nth(0).scrollIntoViewIfNeeded();
+  const before = await places();
   await inputs.nth(0).setInputFiles([file, file]);
-  await expect(page.getByText("Uploaded", { exact: true })).toHaveCount(2, {
-    timeout: 10_000,
-  });
+  await expect(page.getByRole("progressbar")).toBeVisible();
+  expect(await places()).toEqual(before);
+  await expect(
+    page.getByRole("status").getByText("2 files uploaded"),
+  ).toBeAttached({ timeout: 10_000 });
+  expect(await places()).toEqual(before);
   await inputs.nth(1).setInputFiles(file);
   await expect(page.getByText(/connection dropped/)).toBeVisible({
     timeout: 10_000,
   });
   await button("Try notes.txt again").click();
-  await expect(page.getByRole("progressbar")).toBeVisible();
+  await expect(
+    page.getByRole("progressbar", { name: "Uploading notes.txt" }),
+  ).toBeVisible();
   await inputs.nth(2).setInputFiles(file);
   await expect(page.getByText(/file type isn't allowed/)).toBeVisible();
 });

@@ -61,9 +61,9 @@ describe("mutation tag maps", () => {
     );
   });
 
-  it("a new private test image refreshes your user and the media library", () => {
-    expect(accountTags.setPrivateImage({}, { userId: "me" })).toEqual(
-      expect.arrayContaining([CACHE_TAGS.user("me"), CACHE_TAGS.MEDIA]),
+  it("a new profile picture refreshes your user and the users list", () => {
+    expect(accountTags.setProfileImage({}, { userId: "me" })).toEqual(
+      expect.arrayContaining([CACHE_TAGS.user("me"), CACHE_TAGS.USERS]),
     );
   });
 

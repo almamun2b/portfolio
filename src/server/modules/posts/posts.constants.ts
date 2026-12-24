@@ -30,4 +30,5 @@ export const postTags = {
   ],
   update: changed,
   remove: changed,
+  feature: changed,
 } satisfies MutationTags;

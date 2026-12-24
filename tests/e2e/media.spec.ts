@@ -81,9 +81,26 @@ test("a file is uploaded, used, protected and deleted", async ({
       buffer: Buffer.from("<html>not a pdf</html>"),
     },
   ]);
-  const uploads = upload.getByRole("list", { name: "Uploads" });
-  await expect(uploads.getByText("Uploaded", { exact: true })).toBeVisible();
-  await expect(uploads.getByText(/not a real \.pdf file/)).toBeVisible();
+  await expect(upload.getByRole("status")).toHaveText(`${file} uploaded`);
+  await expect(
+    upload
+      .getByRole("list", { name: "Uploads" })
+      .getByText(/not a real \.pdf file/),
+  ).toBeVisible();
+  // What arrived is in a table; its name and alt text have their own window.
+  const row = upload
+    .getByRole("table", { name: "Uploaded files" })
+    .getByRole("row", { name: file });
+  await row.getByRole("button", { name: `Edit ${file}` }).click();
+  const edit = page.getByRole("dialog", { name: "Edit file" });
+  await expect(edit.getByLabel(/^File name/)).toHaveValue(file);
+  await edit.getByLabel(/^Description/).fill("Written while uploading");
+  await expectAccessible(page);
+  await edit.getByRole("button", { name: "Save" }).click();
+  await expect(edit).toBeHidden();
+  await expect(row).toContainText("Written while uploading");
+  // The box is back to how it was.
+  await expect(upload.getByText("Saved", { exact: true })).toBeHidden();
   await expectAccessible(page);
   await page.keyboard.press("Escape");
 
@@ -161,7 +178,7 @@ test("a file is uploaded, used, protected and deleted", async ({
   await expect(
     page.getByRole("button", { name: "View the cover image full size" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Create post" }).click();
+  await page.getByRole("button", { name: "Create Bengali post" }).click();
   await expect(page).toHaveURL(/\/admin\/blogs\/(?!new)/, {
     timeout: 20_000,
   });
@@ -221,9 +238,7 @@ test("a private file opens only for a signed-in admin", async ({
     mimeType: "image/png",
     buffer: PNG,
   });
-  await expect(
-    upload.getByRole("list", { name: "Uploads" }).getByText("Uploaded"),
-  ).toBeVisible();
+  await expect(upload.getByRole("status")).toHaveText(/ uploaded$/);
   await expectAccessible(page);
 
   await page.goto(`/admin/media?searchTerm=${stamp}&visibility=PRIVATE`);
@@ -247,66 +262,59 @@ test("a private file opens only for a signed-in admin", async ({
   await expect(page).toHaveURL(/\/admin\/media$/, { timeout: 20_000 });
 });
 
-test("the account page shows a private test image to its admin only", async ({
+test("an admin changes and removes their profile picture", async ({
   page,
-  browser,
 }, info) => {
-  // One admin has one image, so two projects would replace each other's.
+  // One admin has one picture, so two projects would replace each other's.
   test.skip(info.project.name !== info.config.projects[0]?.name);
-  const stamp = `account-${Date.now().toString(36)}`;
+  const stamp = `profile-${Date.now().toString(36)}`;
   await signIn(page);
-  await page.goto("/admin/account");
-  const change = page.getByRole("button", {
-    name: /a private image|the private/,
+  await page.goto("/admin/media");
+  const upload = page.getByRole("dialog", { name: "Upload files" });
+  await expect(async () => {
+    await page.getByRole("button", { name: "Upload files" }).click();
+    await expect(upload).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await upload.locator("input[type=file]").setInputFiles({
+    name: `${stamp}.png`,
+    mimeType: "image/png",
+    buffer: TALL_PNG,
   });
-  const image = change.locator("img");
-  const upload = async (name: string) => {
-    const before = await image
-      .getAttribute("src", { timeout: 500 })
-      .catch(() => null);
-    await page
-      .getByLabel("Private image file")
-      .setInputFiles({ name, mimeType: "image/png", buffer: TALL_PNG });
-    await expect(image).toHaveAttribute("src", new RegExp(name.slice(0, -4)));
-    const src = (await image.getAttribute("src")) ?? "";
-    expect(src).not.toBe(before);
-    return new URL(src, page.url()).href;
-  };
-  const first = await upload(`${stamp}-one.png`);
-  expect(first).toContain("/private/");
-  // It really is drawn, not only addressed.
+  await expect(upload.getByRole("status")).toHaveText(/ uploaded$/);
+
+  await page.goto("/admin/account");
+  const picture = page.getByRole("button", { name: "Change profile picture" });
+  const image = picture.locator("img");
+  await picture.click();
+  const picker = page.getByRole("dialog", { name: "Choose an image" });
+  await picker.getByRole("searchbox").fill(stamp);
+  await picker
+    .getByRole("button", { name: `${stamp}.png`, exact: true })
+    .dblclick();
+  await expect(page.getByText("Profile picture saved.")).toBeVisible();
+  // It really is drawn, inside the circle, and in the menu of the account too.
   await expect
     .poll(() => image.evaluate((node: HTMLImageElement) => node.naturalWidth))
     .toBeGreaterThan(0);
-  // A tall picture stays inside the circle.
   const circle = await image.boundingBox();
   expect(circle?.height).toBeCloseTo(circle?.width ?? 0, 0);
+  await expect(page.locator(`img[src*="${stamp}"]`)).not.toHaveCount(1);
   await expectAccessible(page);
-
-  const stranger = await browser.newContext();
-  expect((await stranger.request.get(first)).status()).toBe(404);
-  await stranger.close();
-
-  // A new one takes its place and deletes it; it is still there after a reload.
-  const second = await upload(`${stamp}-two.png`);
-  expect((await page.request.get(second)).status()).toBe(200);
-  expect((await page.request.get(first)).status()).toBe(404);
   await page.reload();
-  await expect(image).toHaveAttribute("src", new URL(second).pathname);
+  await expect(image).toBeVisible();
 
-  // Deleting the file elsewhere empties the circle again.
+  await page.getByRole("button", { name: "Remove" }).click();
+  await expect(page.getByText("Profile picture removed.")).toBeVisible();
+  await expect(image).toHaveCount(0);
+
   await page.goto(`/admin/media?searchTerm=${stamp}`);
-  await page.getByRole("link", { name: `${stamp}-two` }).click();
+  await page.getByRole("link", { name: stamp }).click();
   await page.getByRole("button", { name: "Delete file" }).click();
   await page
     .getByRole("dialog", { name: "Delete this file?" })
     .getByRole("button", { name: "Delete file" })
     .click();
   await expect(page).toHaveURL(/\/admin\/media$/, { timeout: 20_000 });
-  await page.goto("/admin/account");
-  await expect(
-    page.getByRole("button", { name: "Upload a private image" }),
-  ).toBeVisible();
 });
 
 test("an admin chooses where new files go, and old ones keep working", async ({
@@ -370,9 +378,7 @@ test("an admin chooses where new files go, and old ones keep working", async ({
       await upload
         .locator("input[type=file]")
         .setInputFiles({ name, mimeType: "application/pdf", buffer: BIG_PDF });
-      await expect(
-        upload.getByRole("list", { name: "Uploads" }).getByText("Uploaded"),
-      ).toBeVisible();
+      await expect(upload.getByRole("status")).toHaveText(/ uploaded$/);
       await page.goto(`/admin/media?searchTerm=${name.slice(0, -4)}`);
       await page.getByRole("link", { name: name.slice(0, -4) }).click();
       const href = await page

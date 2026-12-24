@@ -90,9 +90,10 @@ const nextConfig: NextConfig = {
   // Links prefetch a route's shared App Shell (static + cached content).
   partialPrefetching: true,
   experimental: {
-    // Check for instant navigation only where a segment asks for it (`instant`
-    // in the (site) layout). The admin's boundary is skipped on the server on
-    // purpose (components/admin/loading-boundary.tsx), which the check can't see.
+    // Check for instant navigation only where a page asks for it (`instant =
+    // true` on the public pages without a [slug]). The admin's boundary is
+    // skipped on the server on purpose (components/admin/loading-boundary.tsx),
+    // which the check can't see.
     instantInsights: { validationLevel: "manual-warning" },
   },
   cacheLife: {

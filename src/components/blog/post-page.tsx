@@ -8,9 +8,11 @@ import {
   postHref,
   type PostLanguage,
 } from "@/lib/post-language";
+import { relatedPosts } from "@/lib/post-list";
 import {
   getPostBySlug,
   getPostLanguages,
+  getPosts,
 } from "@/server/modules/content/posts.service";
 import { PostArticle } from "./post-article";
 
@@ -59,5 +61,15 @@ export async function postMetadata(address: Address): Promise<Metadata> {
 }
 
 export async function PostPage(address: Address) {
-  return <PostArticle {...await requirePost(address)} />;
+  const [{ post, languages }, posts] = await Promise.all([
+    requirePost(address),
+    getPosts(),
+  ]);
+  return (
+    <PostArticle
+      post={post}
+      languages={languages}
+      related={relatedPosts(posts, post)}
+    />
+  );
 }

@@ -16,6 +16,7 @@ import { signOutAction } from "@/server/modules/auth/auth.actions";
 export interface MenuUser {
   name: string | null;
   email: string;
+  imageUrl: string | null;
   role: "ADMIN";
 }
 
@@ -33,7 +34,12 @@ export function UserMenu({ user }: { user: MenuUser }) {
         triggerClassName="flex h-11 w-full items-center gap-3 rounded-2xl px-2 text-left hover:bg-muted"
         trigger={
           <>
-            <Avatar name={user.name} email={user.email} size="sm" />
+            <Avatar
+              name={user.name}
+              email={user.email}
+              src={user.imageUrl}
+              size="sm"
+            />
             <span
               className={cn(
                 "flex min-w-0 flex-1 flex-col leading-tight transition-opacity duration-200",
