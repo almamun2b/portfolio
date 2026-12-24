@@ -1,13 +1,13 @@
 "use client";
 
 import { Ellipsis, ExternalLink, Pencil, Trash2 } from "lucide-react";
-import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { useConfirmAction } from "@/components/forms/use-confirm-action";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dropdown, DropdownItem, DropdownLink } from "@/components/ui/dropdown";
 import type { PostDTO } from "@/lib/dto";
+import { postHref } from "@/lib/post-language";
 import { deletePostAction } from "@/server/modules/posts/posts.actions";
 
 export function PostRowActions({ post }: { post: PostDTO }) {
@@ -38,7 +38,7 @@ export function PostRowActions({ post }: { post: PostDTO }) {
         </DropdownLink>
         {post.status === "PUBLISHED" ? (
           <DropdownLink
-            href={`/blog/${post.slug}` as Route}
+            href={postHref(post)}
             target="_blank"
             icon={<ExternalLink aria-hidden="true" />}
           >

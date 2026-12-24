@@ -2,6 +2,7 @@
 // survive unstable_cache (JSON) and the Server -> Client Component boundary.
 // Never add passwordHash, token hashes, or other secrets here.
 import type { MediaDriver } from "./media/storage-config";
+import type { PostLanguage } from "./post-language";
 
 export interface UserDTO {
   id: string;
@@ -117,6 +118,7 @@ export interface ProjectAdminDTO {
 export interface PostDTO {
   id: string;
   slug: string;
+  language: PostLanguage;
   title: string;
   excerpt: string;
   body: string;

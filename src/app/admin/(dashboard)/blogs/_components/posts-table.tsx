@@ -1,5 +1,6 @@
 import { Newspaper } from "lucide-react";
 import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Card } from "@/components/ui/card";
 import { DataTable, type Column } from "@/components/ui/data-table";
@@ -7,6 +8,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
 import type { Paginated, PostDTO } from "@/lib/dto";
 import { formatRelative } from "@/lib/format";
+import { POST_LANGUAGE } from "@/lib/post-language";
 import type { PostListParams } from "@/lib/schemas/posts";
 import type { SearchParamsInput } from "@/lib/url-state";
 import { PostRowActions } from "./post-row-actions";
@@ -31,6 +33,16 @@ const columns: Column<PostDTO>[] = [
           {p.slug}
         </span>
       </div>
+    ),
+  },
+  {
+    id: "language",
+    header: "Language",
+    hideBelow: "md",
+    cell: (p) => (
+      <Badge variant="outline" lang={POST_LANGUAGE[p.language].tag}>
+        {POST_LANGUAGE[p.language].label}
+      </Badge>
     ),
   },
   {
@@ -96,6 +108,7 @@ export function PostsTable({
   const filtered =
     params.searchTerm !== "" ||
     params.status !== undefined ||
+    params.language !== undefined ||
     params.categoryId !== undefined;
   return (
     <Card className="flex min-h-0 flex-1 flex-col">

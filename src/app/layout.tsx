@@ -1,6 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import {
+  Inter,
+  JetBrains_Mono,
+  Noto_Sans_Bengali,
+  Space_Grotesk,
+} from "next/font/google";
 import { SIDEBAR_INIT_SCRIPT } from "@/components/admin/sidebar-init";
+import { BLOG_LANGUAGE_INIT_SCRIPT } from "@/components/blog/blog-language-init";
 import { MOTION_INIT_SCRIPT } from "@/components/layout/motion-init";
 import { FILTER_INIT_SCRIPT } from "@/components/ui/category-filter-init";
 import { ThemeProvider } from "@/components/providers/theme-provider";
@@ -35,10 +41,20 @@ const jetbrainsMono = JetBrains_Mono({
   preload: false,
 });
 
+// Bengali letters only: the fonts above have none. The browser downloads it on
+// pages that use them, so it is not worth a preload.
+const notoSansBengali = Noto_Sans_Bengali({
+  subsets: ["bengali"],
+  display: "swap",
+  variable: "--font-noto-sans-bengali",
+  preload: false,
+});
+
 const INIT_SCRIPT = [
   MOTION_INIT_SCRIPT,
   SIDEBAR_INIT_SCRIPT,
   FILTER_INIT_SCRIPT,
+  BLOG_LANGUAGE_INIT_SCRIPT,
 ].join(";");
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -94,7 +110,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     getSocials(),
     getExperience(),
   ]);
-  const fonts = `${inter.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable}`;
+  const fonts = `${inter.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} ${notoSansBengali.variable}`;
 
   return (
     <html lang="en" className={`dark ${fonts}`} suppressHydrationWarning>

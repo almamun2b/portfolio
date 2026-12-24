@@ -19,8 +19,8 @@ import { POST_SEARCHABLE_FIELDS } from "./posts.constants";
 import { postSelect, toPostDTO, type PostRow } from "./posts.model";
 
 const slugTaken = () =>
-  AppError.conflict("That slug is already in use.", {
-    slug: ["That slug is already in use."],
+  AppError.conflict("That slug is already in use in this language.", {
+    slug: ["A post in this language already uses that slug."],
   });
 const gone = () => AppError.notFound("That post no longer exists.");
 
@@ -44,7 +44,7 @@ async function listPostsCached(
       searchText: params.searchTerm,
       fields: [...POST_SEARCHABLE_FIELDS],
     })
-    .filter({ status: params.status })
+    .filter({ status: params.status, language: params.language })
     .where(
       params.categoryId
         ? { blogCategories: { some: { id: params.categoryId } } }
@@ -98,6 +98,7 @@ function toData(data: ReturnType<typeof postBodySchema.parse>) {
   return {
     title: data.title,
     slug: data.slug,
+    language: data.language,
     excerpt: data.excerpt,
     body,
     bodyText,
@@ -147,7 +148,11 @@ export async function createPost(input: PostInput): Promise<PostDTO> {
           action: "post.create",
           targetType: "post",
           targetId: created.id,
-          metadata: { slug: data.slug, status: data.status },
+          metadata: {
+            slug: data.slug,
+            language: data.language,
+            status: data.status,
+          },
         },
         tx,
       );
@@ -167,7 +172,7 @@ export async function updatePost(input: UpdatePostInput): Promise<PostDTO> {
   const data = toData(parsed);
   const before = await db.post.findUnique({
     where: { id },
-    select: { slug: true, status: true, publishedAt: true },
+    select: { slug: true, language: true, status: true, publishedAt: true },
   });
   if (!before) throw gone();
   await assertCategories(parsed.categoryIds);
@@ -195,8 +200,16 @@ export async function updatePost(input: UpdatePostInput): Promise<PostDTO> {
           targetType: "post",
           targetId: id,
           metadata: {
-            from: { slug: before.slug, status: before.status },
-            to: { slug: data.slug, status: data.status },
+            from: {
+              slug: before.slug,
+              language: before.language,
+              status: before.status,
+            },
+            to: {
+              slug: data.slug,
+              language: data.language,
+              status: data.status,
+            },
           },
         },
         tx,
@@ -214,7 +227,7 @@ export async function deletePost(id: string): Promise<void> {
   const actor = await assertAdmin();
   const target = await db.post.findUnique({
     where: { id },
-    select: { slug: true, title: true },
+    select: { slug: true, language: true, title: true },
   });
   if (!target) throw gone();
   await db.$transaction(async (tx) => {

@@ -4,11 +4,11 @@
  * keyboard can scroll it too. Only for sanitized HTML: there "<table" is always
  * a real tag, because text and attribute values are escaped.
  */
-export function wrapTables(html: string): string {
+export function wrapTables(html: string, label = "Table"): string {
   return html
     .replace(
       /<table(?=[\s>])/g,
-      '<div class="table-scroll" role="region" aria-label="Table" tabindex="0"><table',
+      `<div class="table-scroll" role="region" aria-label="${label}" tabindex="0"><table`,
     )
     .replace(/<\/table>/g, "</table></div>");
 }
