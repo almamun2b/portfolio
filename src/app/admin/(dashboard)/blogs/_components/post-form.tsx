@@ -14,6 +14,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Card } from "@/components/ui/card";
 import type { PostDTO } from "@/lib/dto";
+import { POST_LANGUAGE, POST_LANGUAGES } from "@/lib/post-language";
 import {
   createPostAction,
   updatePostAction,
@@ -51,10 +52,20 @@ export function PostForm({
         <TextField
           name="slug"
           label="Slug"
-          hint="The post lives at /blog/<slug>. Lowercase letters, numbers, and dashes."
+          hint="Lowercase letters, numbers, and dashes. Give a post and its translation the same slug: that is what links them."
           defaultValue={post?.slug ?? ""}
           autoComplete="off"
           required
+        />
+        <SelectField
+          name="language"
+          label="Language"
+          hint="English posts live at /blog/<slug>, Bengali ones at /bn/blog/<slug>."
+          defaultValue={post?.language ?? "EN"}
+          options={POST_LANGUAGES.map((language) => ({
+            value: language,
+            label: POST_LANGUAGE[language].label,
+          }))}
         />
         <TextareaField
           name="excerpt"

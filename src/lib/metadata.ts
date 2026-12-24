@@ -15,31 +15,40 @@ const defaultImage = {
 /**
  * Per-page metadata with a canonical URL and matching Open Graph / Twitter
  * fields (AGENTS.md › SEO checklist). The root layout's title template adds
- * the site name, so pass the page's own title only.
+ * the site name, so pass the page's own title only. `languages` is hreflang: the
+ * address of each translation, this page's own included.
  */
 export function pageMetadata({
   title,
   description,
   path,
   type = "website",
+  locale = site.locale,
+  languages,
+  image,
 }: {
   title?: string;
   description: string;
   path: string;
   type?: "website" | "article" | "profile";
+  locale?: string;
+  languages?: Record<string, string> | undefined;
+  /** Picture for shared links, instead of the site's own card. */
+  image?: { url: string; alt: string } | undefined;
 }): Metadata {
+  const images = [image ?? defaultImage];
   return {
     ...(title ? { title } : {}),
     description,
-    alternates: { canonical: path },
+    alternates: { canonical: path, ...(languages ? { languages } : {}) },
     openGraph: {
       type,
       url: path,
       title: title ? `${title} · ${site.name}` : site.title,
       description,
       siteName: site.name,
-      locale: site.locale,
-      images: [defaultImage],
+      locale,
+      images,
     },
     twitter: {
       card: "summary_large_image",
@@ -47,7 +56,7 @@ export function pageMetadata({
       description,
       site: site.twitter,
       creator: site.twitter,
-      images: [defaultImage],
+      images,
     },
   };
 }

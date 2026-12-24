@@ -11,7 +11,7 @@ export const metadata = pageMetadata({
 
 // Describe only what the site actually does. Update this page (and the date)
 // before adding analytics, a contact backend, or anything that sets cookies.
-const UPDATED = "2026-10-21";
+const UPDATED = "2026-12-24";
 
 export default async function PrivacyPage() {
   const profile = await getProfile();
@@ -47,10 +47,11 @@ export default async function PrivacyPage() {
             CDNs.
           </li>
           <li>
-            <strong>One preference in your browser.</strong> Your theme choice
-            (light or dark), and your animation preference if you pause
-            animations, are kept in your browser&apos;s local storage. They
-            never leave your device; clear your site data to remove them.
+            <strong>A few preferences in your browser.</strong> Your theme
+            choice (light or dark), your animation preference if you pause
+            animations, and the blog language you pick are kept in your
+            browser&apos;s local storage. They never leave your device; clear
+            your site data to remove them.
           </li>
         </ul>
       </LegalSection>

@@ -2,6 +2,7 @@ import portrait from "@/assets/portrait-square.jpg";
 import type { Experience, Profile, Project, Social } from "./schemas/content";
 import { absoluteUrl, site } from "./site";
 import { projectHref } from "./routes";
+import { POST_LANGUAGE, postHref, type PostLanguage } from "./post-language";
 import { getTech } from "./tech";
 
 type JsonLd = Record<string, unknown>;
@@ -109,6 +110,7 @@ export function projectJsonLd(project: Project): JsonLd {
 
 export function blogPostingJsonLd(post: {
   slug: string;
+  language: PostLanguage;
   title: string;
   excerpt: string;
   coverUrl: string | null;
@@ -120,11 +122,12 @@ export function blogPostingJsonLd(post: {
     "@type": "BlogPosting",
     headline: post.title,
     description: post.excerpt,
-    url: absoluteUrl(`/blog/${post.slug}`),
+    inLanguage: POST_LANGUAGE[post.language].tag,
+    url: absoluteUrl(postHref(post)),
     datePublished: post.publishedAt ?? post.updatedAt,
     dateModified: post.updatedAt,
     author: { "@id": absoluteUrl("/#person") },
-    mainEntityOfPage: absoluteUrl(`/blog/${post.slug}`),
+    mainEntityOfPage: absoluteUrl(postHref(post)),
     ...(post.coverUrl ? { image: absoluteUrl(post.coverUrl) } : {}),
   };
 }

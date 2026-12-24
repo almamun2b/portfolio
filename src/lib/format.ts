@@ -56,15 +56,6 @@ export function describeUserAgent(ua: string | null): string {
   return `${browser} on ${os}`;
 }
 
-const longDate = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "long",
-  timeZone: "UTC",
-});
-
-/** "3 November 2026": fixed locale and UTC, so server and browser agree. */
-export const formatLongDate = (iso: string): string =>
-  longDate.format(new Date(iso));
-
 /** Seconds as "1:05" or "1:02:03". */
 export function formatDuration(seconds: number): string {
   const two = (n: number) => String(n).padStart(2, "0");

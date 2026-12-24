@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { POST_LANGUAGES } from "../post-language";
 import { idSchema, listBase, sortByParam, sortOrder } from "./common";
 import {
   csvField,
@@ -16,9 +17,12 @@ export const POST_SORT_KEYS = [
   "createdAt",
 ] as const;
 
+const postLanguage = z.enum(POST_LANGUAGES);
+
 export const postListParamsSchema = z.object({
   ...listBase,
   status: publishStatus.optional().catch(undefined),
+  language: postLanguage.optional().catch(undefined),
   categoryId: idSchema.optional().catch(undefined),
   sortBy: sortByParam(POST_SORT_KEYS, "updatedAt"),
   sortOrder,
@@ -34,6 +38,7 @@ const dateField = z.preprocess(
 export const postBodySchema = z.object({
   title: z.string().trim().min(3, "Enter a title.").max(140),
   slug: slugSchema,
+  language: postLanguage.default("EN"),
   excerpt: z.string().trim().min(10, "Write a short summary.").max(320),
   body: z.string().min(1, "Write the post.").max(200_000),
   coverUrl: optionalText(imageUrlSchema),

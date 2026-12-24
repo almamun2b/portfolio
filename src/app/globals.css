@@ -185,12 +185,15 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans:
+    var(--font-inter), var(--font-noto-sans-bengali), ui-sans-serif, system-ui,
+    sans-serif;
   --font-display:
-    var(--font-space-grotesk), var(--font-inter), ui-sans-serif, sans-serif;
+    var(--font-space-grotesk), var(--font-inter), var(--font-noto-sans-bengali),
+    ui-sans-serif, sans-serif;
   --font-mono:
-    var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Consolas,
-    monospace;
+    var(--font-jetbrains-mono), var(--font-noto-sans-bengali), ui-monospace,
+    SFMono-Regular, Consolas, monospace;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -523,6 +526,25 @@
    on the list. */
 /* Cards are hidden with the `hidden` attribute by that component, because
    categories are database rows and CSS can't match them generically. */
+
+/* ── Blog language (components/blog/blog-language-init.ts)
+   /blog lists every post in both languages. Of a translated post only the copy
+   in the visitor's language shows; a post without a translation always shows,
+   with a note for readers of the other language. Without JavaScript the
+   attribute is missing and everything shows. */
+[data-blog-lang="en"] [data-translated="bn"],
+[data-blog-lang="bn"] [data-translated="en"],
+[data-blog-lang="en"] [data-language-note="en"],
+[data-blog-lang="bn"] [data-language-note="bn"] {
+  display: none;
+}
+
+/* Bengali letters hang from a joined line and stack marks above and below it:
+   no tightening between them, and more room between lines. */
+:lang(bn) :is(h1, h2, h3, h4) {
+  letter-spacing: normal;
+  line-height: 1.4;
+}
 
 /* ── Sticky header scrolled state (components/layout/site-header.tsx) ── */
 @keyframes header-scrolled {

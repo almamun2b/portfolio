@@ -135,6 +135,9 @@ const nextConfig: NextConfig = {
         ["/login", "/admin/sign-in"],
         ["/admin/login", "/admin/sign-in"],
         ["/admin/ui-kit", "/admin/ui-kit/buttons"],
+        // Bengali posts live under /bn/blog; the list is one page for both languages.
+        ["/bn", "/blog"],
+        ["/bn/blog", "/blog"],
       ].map(([source = "", destination = ""]) => ({
         source,
         destination,

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { LanguageSwitch } from "@/components/blog/language-switch";
 import { PostCard } from "@/components/blog/post-card";
 import { Container } from "@/components/layout/container";
 import { PageHero } from "@/components/layout/page-hero";
@@ -7,6 +8,8 @@ import {
   CategoryFilterNav,
 } from "@/components/ui/category-filter";
 import { pageMetadata } from "@/lib/metadata";
+import { countPosts, translatedSlugs } from "@/lib/post-list";
+import { POST_LANGUAGE } from "@/lib/post-language";
 import { getBlogCategories } from "@/server/modules/content/categories.service";
 import { getPosts } from "@/server/modules/content/posts.service";
 
@@ -24,12 +27,7 @@ export default async function BlogPage() {
     getPosts(),
     getBlogCategories(),
   ]);
-  const counts: Record<string, number> = { all: posts.length };
-  for (const post of posts) {
-    for (const category of post.categories) {
-      counts[category.slug] = (counts[category.slug] ?? 0) + 1;
-    }
-  }
+  const translated = translatedSlugs(posts);
   const filterBase = {
     listId: LIST_ID,
     basePath: "/blog",
@@ -37,7 +35,7 @@ export default async function BlogPage() {
     navLabel: "Filter posts by category",
     allLabel: "All",
     noun: { singular: "post", plural: "posts" },
-    counts,
+    counts: countPosts(posts),
     categories,
   };
   return (
@@ -55,13 +53,16 @@ export default async function BlogPage() {
           </p>
         ) : (
           <div className="flex flex-col gap-8">
-            {categories.length > 0 ? (
-              <Suspense
-                fallback={<CategoryFilterNav {...filterBase} active="all" />}
-              >
-                <CategoryFilter {...filterBase} />
-              </Suspense>
-            ) : null}
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              {categories.length > 0 ? (
+                <Suspense
+                  fallback={<CategoryFilterNav {...filterBase} active="all" />}
+                >
+                  <CategoryFilter {...filterBase} />
+                </Suspense>
+              ) : null}
+              {translated.size > 0 ? <LanguageSwitch /> : null}
+            </div>
             <ul
               id={LIST_ID}
               data-filter="all"
@@ -69,10 +70,20 @@ export default async function BlogPage() {
             >
               {posts.map((post) => (
                 <li
-                  key={post.slug}
+                  key={post.id}
+                  // One copy of a translated post shows (globals.css).
+                  data-translated={
+                    translated.has(post.slug)
+                      ? POST_LANGUAGE[post.language].tag
+                      : undefined
+                  }
                   data-categories={post.categories.map((c) => c.slug).join(" ")}
                 >
-                  <PostCard post={post} className="h-full" />
+                  <PostCard
+                    post={post}
+                    translated={translated.has(post.slug)}
+                    className="h-full"
+                  />
                 </li>
               ))}
             </ul>

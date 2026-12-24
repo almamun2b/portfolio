@@ -2,10 +2,11 @@
 
 The personal portfolio of **Md Abdul Mamun**, full-stack software engineer: **Next.js 16 · React 19 · Tailwind v4**, prerendered from **PostgreSQL (Prisma 7)** through cached server reads, with an admin CMS for projects, blog posts, project categories, blog categories, contact messages, and site settings.
 
-- **Pages:** one-page home (hero, stack, about, services, selected work, experience, process), `/about`, `/projects` (filter with `?category=`), `/projects/[slug]` case studies with screenshot galleries, `/blog` (filter with `?category=`), `/blog/[slug]`, `/contact`, `/privacy-policy`, `/terms-and-conditions`.
+- **Pages:** one-page home (hero, stack, about, services, selected work, experience, process), `/about`, `/projects` (filter with `?category=`), `/projects/[slug]` case studies with screenshot galleries, `/blog` (filter with `?category=`; each reader sees posts in Bengali or English), `/blog/[slug]` and `/bn/blog/[slug]`, `/contact`, `/privacy-policy`, `/terms-and-conditions`.
 - **Look:** the uniqtrix.com style: dark night field with two-colour gradients (active palette violet → indigo; every saved palette is in [src/styles/color-systems](src/styles/color-systems/README.md)), glass surfaces, a Three.js constellation background, and a light theme behind the toggle. See [DESIGN.md](DESIGN.md).
 - **Components:** hand-built primitives in `src/components/ui` (Button, ButtonLink, Badge, Card, Dialog, Sheet, Lightbox, Tabs, Accordion, Tooltip, form fields, Marquee, Timeline, StatCounter, Typewriter); no component library.
 - **Content:** `src/content/*.ts` read through `src/server/modules/content/*`, so moving to the database changes one file per domain.
+- **Blog posts:** written in both languages as files in [`content/blog`](content/blog/README.md); `pnpm blog` previews them and copies one into the admin editor.
 - **Screenshots:** `pnpm screenshots [slug…]` captures live projects with Playwright into `public/projects/`; `pnpm screenshots slug=http://localhost:3006` captures a project from a local server instead.
 
 ## Quick start

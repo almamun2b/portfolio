@@ -1,6 +1,7 @@
 import { cacheLife, cacheTag } from "next/cache";
 import "server-only";
 import type { PostDTO } from "@/lib/dto";
+import type { PostLanguage } from "@/lib/post-language";
 import { CACHE_TAGS } from "@/server/core/cache";
 import { db } from "@/server/core/db";
 import { postSelect, toPostDTO } from "../posts/posts.model";
@@ -37,23 +38,40 @@ export async function getPosts(
   return rows.map((row) => toSummary(toPostDTO(row)));
 }
 
-export async function getPostBySlug(slug: string): Promise<PostDTO | null> {
+/** One published post in one language; null when that copy isn't published. */
+export async function getPostBySlug(
+  slug: string,
+  language: PostLanguage,
+): Promise<PostDTO | null> {
   "use cache";
   cacheTag(CACHE_TAGS.POSTS, CACHE_TAGS.BLOG_CATEGORIES);
   cacheLife("days");
   const row = await db.post.findFirst({
-    where: { slug, status: "PUBLISHED" },
+    where: { slug, language, status: "PUBLISHED" },
     select: postSelect,
   });
   return row ? toPostDTO(row) : null;
 }
 
-export async function getPostSlugs(): Promise<string[]> {
+/** The languages a post is published in, English first. */
+export async function getPostLanguages(slug: string): Promise<PostLanguage[]> {
   "use cache";
   cacheTag(CACHE_TAGS.POSTS);
   cacheLife("days");
   const rows = await db.post.findMany({
-    where: { status: "PUBLISHED" },
+    where: { slug, status: "PUBLISHED" },
+    select: { language: true },
+    orderBy: { language: "asc" },
+  });
+  return rows.map((row) => row.language);
+}
+
+export async function getPostSlugs(language: PostLanguage): Promise<string[]> {
+  "use cache";
+  cacheTag(CACHE_TAGS.POSTS);
+  cacheLife("days");
+  const rows = await db.post.findMany({
+    where: { status: "PUBLISHED", language },
     select: { slug: true },
     orderBy: [{ publishedAt: "desc" }],
   });

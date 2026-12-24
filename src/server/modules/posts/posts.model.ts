@@ -7,6 +7,7 @@ import { blogCategoryRefSelect } from "../blog-categories/blog-categories.model"
 export const postSelect = {
   id: true,
   slug: true,
+  language: true,
   title: true,
   excerpt: true,
   body: true,
@@ -31,6 +32,7 @@ export function toPostDTO(row: PostRow): PostDTO {
   return {
     id: row.id,
     slug: row.slug,
+    language: row.language,
     title: row.title,
     excerpt: row.excerpt,
     body: row.body,

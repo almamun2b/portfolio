@@ -4,6 +4,13 @@ enum PublishStatus {
   PUBLISHED
 }
 
+// The language a post is written in. A post and its translation are two rows
+// with the same slug: /blog/<slug> (EN) and /bn/blog/<slug> (BN).
+enum PostLanguage {
+  EN
+  BN
+}
+
 // Project categories - only for projects (tech stack, domain focus)
 model ProjectCategory {
   id          String   @id @default(cuid())
@@ -72,7 +79,8 @@ model Project {
 
 model Post {
   id             String        @id @default(cuid())
-  slug           String        @unique
+  slug           String
+  language       PostLanguage  @default(EN)
   title          String
   excerpt        String
   // Sanitized HTML from the editor (sanitized again on every write).
@@ -92,6 +100,7 @@ model Post {
 
   blogCategories BlogCategory[]
 
+  @@unique([slug, language])
   @@index([status, publishedAt])
   @@index([authorId])
 }
