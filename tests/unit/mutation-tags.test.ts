@@ -132,6 +132,19 @@ describe("content mutation tags reach the public site", () => {
       );
   });
 
+  it("a new category order reaches the public filters and the audit trail", () => {
+    expect(projectCategoryTags.reorder()).toEqual([
+      CACHE_TAGS.PROJECT_CATEGORIES,
+      CACHE_TAGS.PROJECTS,
+      CACHE_TAGS.AUDIT,
+    ]);
+    expect(blogCategoryTags.reorder()).toEqual([
+      CACHE_TAGS.BLOG_CATEGORIES,
+      CACHE_TAGS.POSTS,
+      CACHE_TAGS.AUDIT,
+    ]);
+  });
+
   it("settings changes refresh the public profile", () => {
     expect(settingsTags.updateProfile()).toContain(CACHE_TAGS.SETTINGS);
     expect(settingsTags.updateSocials()).toContain(CACHE_TAGS.SETTINGS);

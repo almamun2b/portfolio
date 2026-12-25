@@ -27,6 +27,13 @@ export const passwordSchema = z
 
 export const idSchema = z.string().trim().min(1).max(64);
 
+/** The rows of one list page, in their new order. */
+export const orderedIdsSchema = z
+  .array(idSchema)
+  .min(1)
+  .max(100)
+  .refine((ids) => new Set(ids).size === ids.length, "Each id only once.");
+
 /** Page size choices offered by <Pagination> and accepted by the API. */
 export const PAGE_SIZES = [10, 20, 30, 40, 50, 100] as const;
 export const DEFAULT_PAGE_SIZE = 10;

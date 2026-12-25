@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { idSchema, listBase, sortByParam } from "./common";
+import { idSchema, listBase, orderedIdsSchema, sortByParam } from "./common";
 import { optionalText, slugSchema, sortOrderField } from "./form-helpers";
 
 export const PROJECT_CATEGORY_SORT_KEYS = [
@@ -22,7 +22,8 @@ export const projectCategoryBodySchema = z.object({
   name: z.string().trim().min(2, "Enter a name.").max(60),
   slug: slugSchema,
   description: optionalText(z.string().trim().max(300)),
-  sortOrder: sortOrderField.default(0),
+  // Left empty: last when creating, unchanged when editing.
+  sortOrder: optionalText(sortOrderField),
 });
 export type ProjectCategoryInput = z.input<typeof projectCategoryBodySchema>;
 
@@ -35,3 +36,6 @@ export type UpdateProjectCategoryInput = z.input<
   typeof updateProjectCategorySchema
 >;
 export const projectCategoryIdSchema = z.object({ id: idSchema });
+export const reorderProjectCategoriesSchema = z.object({
+  ids: orderedIdsSchema,
+});

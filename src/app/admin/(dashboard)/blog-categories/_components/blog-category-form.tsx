@@ -57,11 +57,15 @@ export function BlogCategoryForm({
       <TextField
         name="sortOrder"
         label="Order"
-        hint="Lower numbers come first on the site."
+        hint={
+          category
+            ? "Lower numbers come first on the site."
+            : "Lower numbers come first on the site. Leave empty to add at the end."
+        }
         type="number"
         inputMode="numeric"
         min={0}
-        defaultValue={category?.sortOrder ?? 0}
+        defaultValue={category?.sortOrder ?? ""}
       />
       <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
         <Button variant="outline" onClick={onCancel}>

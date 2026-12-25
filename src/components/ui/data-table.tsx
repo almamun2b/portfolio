@@ -12,6 +12,7 @@ import {
   THead,
   TRow,
 } from "./table";
+import { ReorderRows, TableReorder, type ReorderAction } from "./table-reorder";
 import { SelectAllRows, SelectRow } from "./table-selection";
 
 export interface Column<Row> {
@@ -33,6 +34,15 @@ const HIDE = {
   lg: "hidden lg:table-cell",
 } as const;
 
+/** Lets the rows be dragged into another order, which is saved on drop. */
+export interface RowReorder<Row> {
+  action: ReorderAction;
+  /** Names each row's handle. */
+  getLabel: (row: Row) => string;
+  /** When set, the order can't be changed now, and this explains why. */
+  off?: string | undefined;
+}
+
 /**
  * Server-rendered table: sorting is links, so state lives in the URL and the
  * view is shareable. Pair with <Pagination> and a toolbar. `caption` names the
@@ -48,6 +58,7 @@ export function DataTable<Row>({
   sortBy,
   sortOrder,
   getRowLabel,
+  reorder,
   className,
 }: {
   caption: string;
@@ -60,9 +71,23 @@ export function DataTable<Row>({
   sortOrder?: "asc" | "desc";
   /** Adds a checkbox column; names each row's checkbox. Needs <TableSelection> around the table. */
   getRowLabel?: (row: Row) => string;
+  /** Adds a drag handle at the start of each row. Not together with `getRowLabel`. */
+  reorder?: RowReorder<Row>;
   className?: string;
 }) {
-  return (
+  const cells = (row: Row) =>
+    columns.map((column) => (
+      <TD
+        key={column.id}
+        className={cn(
+          column.hideBelow && HIDE[column.hideBelow],
+          column.align === "right" && "text-right",
+        )}
+      >
+        {column.cell(row)}
+      </TD>
+    ));
+  const table = (
     <TableScroll className={className}>
       <Table>
         <caption className="sr-only">{caption}</caption>
@@ -71,6 +96,11 @@ export function DataTable<Row>({
             {getRowLabel ? (
               <TH className="w-12 pr-0">
                 <SelectAllRows />
+              </TH>
+            ) : null}
+            {reorder ? (
+              <TH className="w-12 pr-0">
+                <span className="sr-only">Reorder</span>
               </TH>
             ) : null}
             {columns.map((column) => {
@@ -108,35 +138,43 @@ export function DataTable<Row>({
             })}
           </tr>
         </THead>
-        <TBody>
-          {rows.map((row) => (
-            <TRow
-              key={getRowId(row)}
-              className={
-                getRowLabel && "has-[[data-select-row]:checked]:bg-primary/10"
-              }
-            >
-              {getRowLabel ? (
-                <TD className="w-12 pr-0">
-                  <SelectRow id={getRowId(row)} label={getRowLabel(row)} />
-                </TD>
-              ) : null}
-              {columns.map((column) => (
-                <TD
-                  key={column.id}
-                  className={cn(
-                    column.hideBelow && HIDE[column.hideBelow],
-                    column.align === "right" && "text-right",
-                  )}
-                >
-                  {column.cell(row)}
-                </TD>
-              ))}
-            </TRow>
-          ))}
-        </TBody>
+        {reorder ? (
+          <ReorderRows />
+        ) : (
+          <TBody>
+            {rows.map((row) => (
+              <TRow
+                key={getRowId(row)}
+                className={
+                  getRowLabel && "has-[[data-select-row]:checked]:bg-primary/10"
+                }
+              >
+                {getRowLabel ? (
+                  <TD className="w-12 pr-0">
+                    <SelectRow id={getRowId(row)} label={getRowLabel(row)} />
+                  </TD>
+                ) : null}
+                {cells(row)}
+              </TRow>
+            ))}
+          </TBody>
+        )}
       </Table>
     </TableScroll>
+  );
+  if (!reorder) return table;
+  return (
+    <TableReorder
+      action={reorder.action}
+      off={reorder.off}
+      rows={rows.map((row) => ({
+        id: getRowId(row),
+        label: reorder.getLabel(row),
+        cells: cells(row),
+      }))}
+    >
+      {table}
+    </TableReorder>
   );
 }
 

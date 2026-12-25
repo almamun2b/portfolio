@@ -148,15 +148,15 @@ describe("post, category, and contact schemas", () => {
     expect(categories(["", "c1"])).toEqual(["c1"]);
   });
 
-  it("defaults a project or blog category's order", () => {
-    expect(
-      projectCategoryBodySchema.parse({ name: "Shopify", slug: "shopify" })
-        .sortOrder,
-    ).toBe(0);
-    expect(
-      blogCategoryBodySchema.parse({ name: "Next.js", slug: "nextjs" })
-        .sortOrder,
-    ).toBe(0);
+  it("leaves a category's empty order open, so a new one can go last", () => {
+    for (const schema of [projectCategoryBodySchema, blogCategoryBodySchema]) {
+      const order = (sortOrder?: unknown) =>
+        schema.parse({ name: "Next.js", slug: "nextjs", sortOrder }).sortOrder;
+      expect(order()).toBeUndefined();
+      expect(order("")).toBeUndefined();
+      expect(order("0")).toBe(0);
+      expect(order("7")).toBe(7);
+    }
   });
 
   it("contact messages need a real email and body; the honeypot must stay empty", () => {
