@@ -77,7 +77,15 @@ async function begin(source: string) {
   await expect(text()).toBeFocused();
 }
 
-const all = () => page.keyboard.press("ControlOrMeta+a");
+/**
+ * Moves the caret, and waits until the editor knows: the browser reports it a
+ * moment later, and the next key can be faster than that on a slow machine.
+ */
+async function caret(key: string) {
+  await page.keyboard.press(key);
+  await page.waitForTimeout(100);
+}
+const all = () => caret("ControlOrMeta+a");
 
 test("bold, italic, underline and strikethrough sit together", async () => {
   await begin("<p>Hello world</p>");
@@ -148,7 +156,7 @@ test("lists take their bullets and numbers, each level its own", async () => {
     name: "Small Roman numerals",
   });
   await stored('<ol style="list-style-type: lower-roman;">');
-  await page.keyboard.press("End");
+  await caret("End");
   await page.keyboard.press("Enter");
   await page.keyboard.type("Two");
   await page.keyboard.press("Tab");
@@ -178,7 +186,7 @@ test("indent moves a paragraph in, and back with Backspace", async () => {
   await stored('data-indent="2"');
   await press("Decrease indent");
   await stored('data-indent="1"');
-  await page.keyboard.press("Home");
+  await caret("Home");
   await page.keyboard.press("Backspace");
   await expect.poll(html).toBe("<p>Hello</p>");
 });
@@ -237,7 +245,7 @@ test("text and highlight take a theme colour or one of your own", async () => {
 test("a link gets its words, title and window", async () => {
   await begin("<p>Read our guide today</p>");
   await text().getByText("Read our guide today").click();
-  await page.keyboard.press("Home");
+  await caret("Home");
   await page.keyboard.press("ControlOrMeta+k");
   const dialog = page.getByRole("dialog", { name: "Add a link" });
   await dialog.getByLabel("Address").fill("javascript:alert(1)");
@@ -250,7 +258,7 @@ test("a link gets its words, title and window", async () => {
   await stored('<a href="https://example.com">Here:</a>Read our');
 
   // Again on the same link: everything is filled in.
-  await page.keyboard.press("ArrowLeft");
+  await caret("ArrowLeft");
   await press("Link");
   const change = page.getByRole("dialog", { name: "Change the link" });
   await expect(change.getByLabel("Address")).toHaveValue("https://example.com");
@@ -274,8 +282,8 @@ test("a table is drawn on a grid, and its cells are merged", async () => {
   await expect(
     grid.getByRole("button", { name: "1 by 1", exact: true }),
   ).toBeFocused();
-  await page.keyboard.press("ArrowRight");
-  await page.keyboard.press("ArrowDown");
+  await caret("ArrowRight");
+  await caret("ArrowDown");
   await page.keyboard.press("Enter");
   await expect(text().locator("tr")).toHaveCount(2);
   await expect(text().locator("th")).toHaveCount(2);
@@ -344,7 +352,7 @@ test("clear formatting keeps the link and the heading", async () => {
 
 test("special characters and emoji are searched and put at the cursor", async () => {
   await begin("<p>Price: </p>");
-  await page.keyboard.press("End");
+  await caret("End");
   await press("Special character");
   await page.getByRole("textbox", { name: "Search characters" }).fill("taka");
   await page.keyboard.press("Enter");
@@ -421,7 +429,7 @@ test("full screen fills the window and keeps every menu on top", async () => {
   await expect
     .poll(() => screen.boundingBox())
     .toEqual({ x: 0, y: 0, width: size?.width, height: size?.height });
-  await page.keyboard.press("End");
+  await caret("End");
   await page.keyboard.type(" /call");
   await expect(page.getByRole("option", { name: "Callout" })).toBeInViewport();
   await page.getByRole("option", { name: "Callout" }).click();
