@@ -18,12 +18,18 @@ model MediaAsset {
   id           String          @id @default(cuid())
   kind         MediaKind
   visibility   MediaVisibility @default(PUBLIC)
+  // What the library calls it, in any language. Never part of an address.
   name         String
+  // The last part of `url` ("designer.png"), kept apart so it can be searched.
+  fileName     String
   // Default description for screen readers when the file is placed somewhere.
   alt          String?
-  // This site's /media/<public|private>/…; it never changes.
+  // This site's /media/<public|private>/…. It changes with the file name;
+  // `addresses` leads old ones here.
   url          String          @unique
-  // Key in the store (src/lib/media/pathname.ts); Sync may change it.
+  addresses    MediaAddress[]
+  // Key in the store (src/lib/media/pathname.ts): the same name in the
+  // project's folder. Sync may change it.
   pathname     String          @unique
   // The store it is in: MEDIA_DRIVERS in src/lib/media/storage-config.ts.
   driver       String
@@ -36,6 +42,9 @@ model MediaAsset {
   height       Int?
   // Seconds, for video and audio.
   duration     Int?
+  // SHA-256 of the file as it was picked, before the browser made it smaller
+  // (src/components/media/fingerprint.ts). Null for files from before it.
+  fingerprint  String?
   uploadedBy   User?           @relation("Uploads", fields: [uploadedById], references: [id], onDelete: SetNull)
   // Kept apart from the audit log so the page can name the uploader.
   uploadedById String?
@@ -47,4 +56,22 @@ model MediaAsset {
   @@index([kind, createdAt])
   @@index([createdAt])
   @@index([uploadedById])
+  @@index([fingerprint])
+}
+
+// Every address a file has or had, without its extension: a store may keep the
+// name apart from it, so two files never differ by extension alone. The key is
+// what stops two uploads from getting one name.
+model MediaAddress {
+  // `<public|private>/<year>/<month>/<name>`
+  path      String      @id
+  // Null while an upload is on its way in, and once the file is deleted.
+  media     MediaAsset? @relation(fields: [mediaId], references: [id], onDelete: SetNull)
+  mediaId   String?
+  // It once showed a file that was replaced since, so caches may still hold that.
+  replaced  Boolean     @default(false)
+  // Starts the wait before a given-up address may be used again.
+  updatedAt DateTime    @updatedAt
+
+  @@index([mediaId])
 }

@@ -1,3 +1,4 @@
+import type { Prisma } from "@/generated/prisma/client";
 import type {
   Paginated,
   PostCopiesDTO,
@@ -20,6 +21,7 @@ import { assertAdmin, requireAdmin } from "@/server/modules/auth/auth.guard";
 import { cacheLife, cacheTag } from "next/cache";
 import { QueryBuilder } from "query-builder-prisma";
 import "server-only";
+import { withCurrentAddresses } from "../media/media.addresses";
 import { isUniqueViolation } from "../blog-categories/blog-categories.model";
 import { POST_SEARCHABLE_FIELDS } from "./posts.constants";
 import {
@@ -179,13 +181,13 @@ function resolvePublishedAt(
   return requested ?? existing ?? new Date();
 }
 
-function toData(data: ReturnType<typeof postBodySchema.parse>) {
+async function toData(data: ReturnType<typeof postBodySchema.parse>) {
   if (data.coverUrl && !data.coverAlt) {
     throw AppError.validation("Describe the cover image.", {
       coverAlt: ["Describe the cover image for screen readers."],
     });
   }
-  const body = sanitizePostHtml(data.body);
+  const body = await withCurrentAddresses(sanitizePostHtml(data.body));
   const bodyText = htmlToText(body);
   if (!bodyText && !body.includes("<img")) {
     throw AppError.validation("Write the post.", {
@@ -199,7 +201,7 @@ function toData(data: ReturnType<typeof postBodySchema.parse>) {
     excerpt: data.excerpt,
     body,
     bodyText,
-    coverUrl: data.coverUrl ?? null,
+    coverUrl: data.coverUrl ? await withCurrentAddresses(data.coverUrl) : null,
     coverAlt: data.coverAlt ?? null,
     status: data.status,
     seoTitle: data.seoTitle ?? null,
@@ -207,7 +209,31 @@ function toData(data: ReturnType<typeof postBodySchema.parse>) {
   };
 }
 
-async function assertCategories(ids: string[]): Promise<void> {
+/** Gives the other languages of a post its categories, without counting as an edit of them. */
+async function shareCategories(
+  tx: Prisma.TransactionClient,
+  {
+    id,
+    slug,
+    categoryIds,
+  }: { id: string; slug: string; categoryIds: string[] },
+): Promise<void> {
+  const copies = await tx.post.findMany({
+    where: { slug, id: { not: id } },
+    select: { id: true, updatedAt: true },
+  });
+  for (const copy of copies)
+    await tx.post.update({
+      where: { id: copy.id },
+      data: {
+        updatedAt: copy.updatedAt,
+        blogCategories: { set: categoryIds.map((cid) => ({ id: cid })) },
+      },
+      select: { id: true },
+    });
+}
+
+async function assertCategories(ids: string[] = []): Promise<void> {
   if (ids.length === 0) return;
   const found = await db.blogCategory.count({ where: { id: { in: ids } } });
   if (found !== ids.length) {
@@ -220,14 +246,18 @@ async function assertCategories(ids: string[]): Promise<void> {
 export async function createPost(input: PostInput): Promise<PostDTO> {
   const actor = await assertAdmin();
   const parsed = postBodySchema.parse(input);
-  const data = toData(parsed);
+  const data = await toData(parsed);
   await assertCategories(parsed.categoryIds);
   try {
     const row = await db.$transaction(async (tx) => {
       const translation = await tx.post.findFirst({
         where: { slug: data.slug },
-        select: { featured: true },
+        select: { featured: true, blogCategories: { select: { id: true } } },
       });
+      const categoryIds =
+        parsed.categoryIds ??
+        translation?.blogCategories.map((category) => category.id) ??
+        [];
       const created = await tx.post.create({
         data: {
           ...data,
@@ -239,10 +269,15 @@ export async function createPost(input: PostInput): Promise<PostDTO> {
           ),
           authorId: actor.id,
           blogCategories: {
-            connect: parsed.categoryIds.map((id) => ({ id })),
+            connect: categoryIds.map((id) => ({ id })),
           },
         },
         select: postSelect,
+      });
+      await shareCategories(tx, {
+        id: created.id,
+        slug: data.slug,
+        categoryIds,
       });
       await writeAudit(
         {
@@ -271,13 +306,14 @@ export async function updatePost(input: UpdatePostInput): Promise<PostDTO> {
   const actor = await assertAdmin();
   const { id, ...rest } = input;
   const parsed = postBodySchema.parse(rest);
-  const data = toData(parsed);
+  const data = await toData(parsed);
+  const { categoryIds } = parsed;
   const before = await db.post.findUnique({
     where: { id },
     select: { slug: true, language: true, status: true, publishedAt: true },
   });
   if (!before) throw gone();
-  await assertCategories(parsed.categoryIds);
+  await assertCategories(categoryIds);
   try {
     const row = await db.$transaction(async (tx) => {
       const updated = await tx.post.update({
@@ -289,9 +325,9 @@ export async function updatePost(input: UpdatePostInput): Promise<PostDTO> {
             parsed.publishedAt,
             before.publishedAt,
           ),
-          blogCategories: {
-            set: parsed.categoryIds.map((cid) => ({ id: cid })),
-          },
+          ...(categoryIds && {
+            blogCategories: { set: categoryIds.map((cid) => ({ id: cid })) },
+          }),
         },
         select: postSelect,
       });
@@ -302,6 +338,8 @@ export async function updatePost(input: UpdatePostInput): Promise<PostDTO> {
           data: { slug: data.slug },
         });
       }
+      if (categoryIds)
+        await shareCategories(tx, { id, slug: data.slug, categoryIds });
       await writeAudit(
         {
           actorId: actor.id,

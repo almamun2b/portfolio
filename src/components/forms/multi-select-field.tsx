@@ -16,6 +16,8 @@ export function MultiSelectField({
   hint,
   options,
   defaultValues = [],
+  values,
+  onValuesChange,
   placeholder,
   required,
 }: {
@@ -24,6 +26,9 @@ export function MultiSelectField({
   hint?: ReactNode;
   options: { value: string; label: string }[];
   defaultValues?: string[] | undefined;
+  /** With `onValuesChange`: the page keeps the choice, for example to share it between forms. */
+  values?: string[];
+  onValuesChange?: (values: string[]) => void;
   placeholder?: string;
   required?: boolean;
 }) {
@@ -36,7 +41,9 @@ export function MultiSelectField({
         name={name}
         label={label}
         options={options}
-        defaultValue={defaultValues}
+        {...(values
+          ? { value: values, onValueChange: onValuesChange }
+          : { defaultValue: defaultValues })}
         placeholder={placeholder}
         clearable
       />

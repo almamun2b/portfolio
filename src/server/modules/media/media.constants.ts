@@ -1,6 +1,6 @@
 import { CACHE_TAGS, type MutationTags } from "@/server/core/cache";
 
-export const MEDIA_SEARCHABLE_FIELDS = ["name", "alt"] as const;
+export const MEDIA_SEARCHABLE_FIELDS = ["name", "fileName", "alt"] as const;
 
 interface WithId {
   id: string;
@@ -21,6 +21,15 @@ export const mediaTags = {
     CACHE_TAGS.AUDIT,
     ...moved.map((id) => CACHE_TAGS.media(id)),
   ],
-  update: changed,
+  /** A new address is written into the posts and projects that show the file. */
+  update: (input: WithId, { moved }: { moved: boolean }) => [
+    ...changed(input),
+    ...(moved ? [CACHE_TAGS.POSTS, CACHE_TAGS.PROJECTS] : []),
+  ],
   remove: changed,
+  removeMany: ({ ids }: { ids: string[] }) => [
+    CACHE_TAGS.MEDIA,
+    CACHE_TAGS.AUDIT,
+    ...ids.map((id) => CACHE_TAGS.media(id)),
+  ],
 } satisfies MutationTags;

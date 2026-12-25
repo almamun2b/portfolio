@@ -61,20 +61,22 @@ export function TableSelection({
   );
 }
 
-/** Header checkbox: all, some (a dash) or none of the rows on this page. */
-export function SelectAllRows() {
+/** Header checkbox: all, some (a dash) or none of the rows on this page. `children`: a label to show beside it. */
+export function SelectAllRows({ children }: { children?: ReactNode }) {
   const { ids, selected, setSelected } = useTableSelection();
   const all = ids.length > 0 && selected.length === ids.length;
   return (
     <Checkbox
-      aria-label="Select all rows on this page"
+      aria-label={children ? undefined : "Select all rows on this page"}
       disabled={ids.length === 0}
       checked={all}
       indeterminate={selected.length > 0 && !all}
       onChange={() => {
         setSelected(all ? [] : ids);
       }}
-    />
+    >
+      {children}
+    </Checkbox>
   );
 }
 

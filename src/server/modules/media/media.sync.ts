@@ -19,7 +19,7 @@ import {
   type MediaStorage,
 } from "@/server/core/storage";
 import { assertAdmin } from "@/server/modules/auth/auth.guard";
-import { copyFile } from "./media.copy";
+import { copyFile, NameTakenError } from "./media.copy";
 import { driverOf } from "./media.model";
 import { outsideFolder, requireStorage, uploadDriver } from "./media.storage";
 
@@ -116,7 +116,7 @@ export async function syncMedia({
     },
     select: {
       id: true,
-      name: true,
+      fileName: true,
       pathname: true,
       mimeType: true,
       size: true,
@@ -142,7 +142,11 @@ export async function syncMedia({
       );
       moved.push(file);
     } catch (error) {
-      failed.push(file.name);
+      failed.push(
+        error instanceof NameTakenError
+          ? `${file.fileName} (${error.message})`
+          : file.fileName,
+      );
       logger.error("media.sync_failed", {
         key: file.pathname,
         to: mediaDriver,

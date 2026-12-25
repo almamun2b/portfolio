@@ -10,6 +10,7 @@ export const mediaSelect = {
   kind: true,
   visibility: true,
   name: true,
+  fileName: true,
   alt: true,
   url: true,
   driver: true,
@@ -33,6 +34,7 @@ export function toMediaDTO(row: MediaRow): MediaDTO {
     kind: row.kind,
     visibility: row.visibility,
     name: row.name,
+    fileName: row.fileName,
     alt: row.alt,
     url: row.url,
     // The optimizer has no session, so it can't read a private file.

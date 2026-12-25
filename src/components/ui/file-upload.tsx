@@ -330,7 +330,8 @@ function useObjectUrl(file: File | null) {
   return url;
 }
 
-function Thumb({ file }: { file: File }) {
+/** Small preview of a file that is still on this computer. */
+export function FileThumb({ file }: { file: File }) {
   const image = file.type.startsWith("image/");
   const url = useObjectUrl(image ? file : null);
   return (
@@ -391,7 +392,7 @@ export function UploadList({
             key={item.id}
             className="flex items-center gap-3 rounded-2xl border border-border-strong bg-card p-2.5 text-sm"
           >
-            <Thumb file={item.file} />
+            <FileThumb file={item.file} />
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <p className="flex items-center gap-2">
                 <span className="truncate font-medium">{item.file.name}</span>

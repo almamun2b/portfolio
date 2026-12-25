@@ -1,7 +1,7 @@
 import { fontOf } from "@/lib/rich-text/fonts";
 import { fontSizeOf, type RichDoc } from "@/lib/rich-text/schema";
 
-const TRANSIENT = ["pending", "source", "progress", "failed"];
+const TRANSIENT = ["pending", "source", "name", "progress", "failed"];
 const MEDIA = ["mediaImage", "mediaVideo"];
 
 type Node = NonNullable<RichDoc["content"]>[number];

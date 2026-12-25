@@ -15,7 +15,14 @@ export function usePostEditor(copies: PostCopiesDTO) {
   const [language, setLanguage] = useState(start);
   const [opened, setOpened] = useState<PostLanguage[]>([start]);
   const [slug, setSlug] = useState((copies.BN ?? copies.EN)?.slug ?? "");
-  const [startCategories, setStartCategories] = useState<string[]>([]);
+  // Both copies' together: posts from before they were shared may differ.
+  const [categoryIds, setCategoryIds] = useState(() => [
+    ...new Set(
+      [copies.BN, copies.EN].flatMap(
+        (copy) => copy?.categories.map((category) => category.id) ?? [],
+      ),
+    ),
+  ]);
   // Copies created while the page is still /admin/blogs/new, with their text then.
   const [saved, setSaved] = useState<
     Partial<Record<PostLanguage, { id: string; text: string }>>
@@ -25,17 +32,7 @@ export function usePostEditor(copies: PostCopiesDTO) {
   const formRefs = { BN: bengali, EN: english };
 
   const open = (next: PostLanguage) => {
-    if (!opened.includes(next)) {
-      // The translation starts in the categories of the copy beside it.
-      const form = formRefs[otherLanguage(next)].current;
-      if (form)
-        setStartCategories(
-          new FormData(form)
-            .getAll("categoryIds")
-            .filter((id) => typeof id === "string" && id !== "") as string[],
-        );
-      setOpened([...opened, next]);
-    }
+    if (!opened.includes(next)) setOpened([...opened, next]);
     setLanguage(next);
   };
 
@@ -74,7 +71,8 @@ export function usePostEditor(copies: PostCopiesDTO) {
     open,
     slug,
     setSlug,
-    startCategories,
+    categoryIds,
+    setCategoryIds,
     saved,
     formRefs,
     onSaved,

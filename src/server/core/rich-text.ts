@@ -5,7 +5,9 @@ import { FONT_STACKS } from "@/lib/rich-text/fonts";
 import {
   audioWidth,
   audioWidthAttrs,
+  mediaPixels,
   mediaSizeAttrs,
+  sideFor,
 } from "@/lib/rich-text/media-size";
 import { EMBED_HOSTS } from "@/lib/rich-text/media-url";
 
@@ -207,6 +209,26 @@ const OPTIONS: sanitizeHtml.IOptions = {
 
 export function sanitizePostHtml(html: string): string {
   return sanitizeHtml(html, OPTIONS).trim();
+}
+
+/**
+ * Gives a picture or video the proportions of the file it shows now. One an
+ * author sized keeps its width, so the text around it stays where it is.
+ */
+export function resizeMedia(
+  html: string,
+  src: string,
+  size: { width: number; height: number },
+): string {
+  return html.replace(/<(?:img|video)\b[^>]*>/g, (tag) => {
+    const width = mediaPixels(/\swidth="(\d+)"/.exec(tag)?.[1]);
+    if (!tag.includes(`src="${src}"`) || width === null) return tag;
+    const height = sideFor("width", width, size.width / size.height);
+    const { style = "" } = mediaSizeAttrs(width, height);
+    return tag
+      .replace(/\sheight="\d+"/, ` height="${String(height)}"`)
+      .replace(/\sstyle="[^"]*"/, ` style="${style}"`);
+  });
 }
 
 /** Plain text of sanitized HTML, for search and reading time. */

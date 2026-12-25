@@ -30,6 +30,12 @@ function FileRow({ media, onEdit }: { media: MediaDTO; onEdit: () => void }) {
             <p className="truncate font-medium" title={media.name}>
               {media.name}
             </p>
+            <p
+              className="truncate text-xs text-muted-foreground"
+              title={media.fileName}
+            >
+              {media.fileName}
+            </p>
             {/* A phone has no room for the columns. */}
             <p className="truncate text-xs text-muted-foreground sm:hidden">
               {[pixels(media), formatBytes(media.size)]
@@ -59,7 +65,7 @@ function FileRow({ media, onEdit }: { media: MediaDTO; onEdit: () => void }) {
         <Button
           size="xs"
           variant="outline"
-          aria-label={`Edit ${media.name}`}
+          aria-label={`Edit ${media.fileName}`}
           onClick={onEdit}
         >
           <Pencil aria-hidden="true" />

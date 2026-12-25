@@ -12,6 +12,8 @@ interface Job {
   id: string;
   source: string;
   alt: string;
+  /** What the file will be called, without an extension. */
+  name: string;
 }
 
 /** Changes the attributes of the placeholder that carries `id`, if it is still in the document. */
@@ -65,10 +67,10 @@ async function resolve(
   const file = pendingFiles.get(job.id);
   if (file) return send(file);
   if (!/^https?:/i.test(job.source))
-    return send(await asFile(job.source, job.alt || "image"));
+    return send(await asFile(job.source, job.name));
   try {
     // Straight from the browser when the other site allows it; otherwise the server fetches it.
-    return await send(await asFile(job.source, job.alt || "image"));
+    return await send(await asFile(job.source, job.name));
   } catch {
     if (!remote)
       return { ok: false, error: "It cannot be fetched from here." } as const;
@@ -102,6 +104,7 @@ export function useMediaUpload(
         patch(editor, job.id, {
           pending: "",
           source: "",
+          name: "",
           progress: "",
           failed: "",
           mediaId: id,
@@ -157,10 +160,13 @@ export function useMediaUpload(
         )
           return;
         started.add(id);
+        const alt = String(node.attrs.alt ?? "");
+        const own = String(node.attrs.name ?? "").replace(/\.[^.]+$/, "");
         queue.push({
           id,
           source: String(node.attrs.source ?? ""),
-          alt: String(node.attrs.alt ?? ""),
+          alt,
+          name: own || alt || "image",
         });
       });
       next();

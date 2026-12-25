@@ -70,7 +70,10 @@ export function renderPost(
   const missing: string[] = [];
   const image = ({ href, text }: Tokens.Image) => {
     const src = href.startsWith("https://") ? href : picture(href);
-    if (src) return `<img src="${escape(src)}" alt="${escape(text)}">`;
+    // The editor calls the file what it is called here (`paste.ts`).
+    const name = href.split("/").at(-1) ?? "";
+    if (src)
+      return `<img src="${escape(src)}" alt="${escape(text)}" data-name="${escape(name)}">`;
     missing.push(href);
     return "";
   };

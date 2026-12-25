@@ -5,11 +5,13 @@ import {
   type MediaKind,
   type MediaVisibility,
 } from "@/lib/media/rules";
+import type { SaveUploadInput } from "@/lib/schemas/media";
 import {
   prepareUploadAction,
   saveUploadAction,
 } from "@/server/modules/media/media.actions";
 import type { UploadTarget } from "@/server/modules/media/media.upload";
+import { fingerprintOf } from "./fingerprint";
 import { prepareFile } from "./prepare-file";
 
 interface SendOptions {
@@ -80,38 +82,95 @@ function transfer(
   });
 }
 
-/** Puts one file into the media library. Rejects with a message made for the user. */
-export async function sendFile(
+async function prepare(
   original: File,
-  {
-    kinds,
-    keepOriginal = false,
-    visibility = "PUBLIC",
-    signal,
-    onProgress,
-  }: SendOptions = {},
-): Promise<MediaDTO> {
+  { kinds, keepOriginal = false }: SendOptions,
+) {
   const { file, ...details } = await prepareFile(original, keepOriginal);
   const problem = checkMediaFile(file, kinds);
   if (problem) throw new Error(problem);
-  const target = valueOf(
+  const fingerprint = await fingerprintOf(original, file);
+  return { file, details: { ...details, fingerprint } };
+}
+
+async function store(
+  { file, details }: Awaited<ReturnType<typeof prepare>>,
+  { visibility = "PUBLIC", signal, onProgress }: SendOptions,
+  reuse: string | null,
+): Promise<{ existing: MediaDTO } | { stored: SaveUploadInput }> {
+  const answer = valueOf(
     await prepareUploadAction(null, {
       name: file.name,
       size: file.size,
       visibility,
+      reuse,
     }),
   );
+  if ("existing" in answer) return answer;
+  const { target } = answer;
   signal?.throwIfAborted();
   await transfer(target, file, {
     ...(signal ? { signal } : {}),
     ...(onProgress ? { onProgress } : {}),
   });
-  return valueOf(
-    await saveUploadAction(null, {
+  return {
+    stored: {
       pathname: target.pathname,
       driver: target.driver,
       name: file.name,
       ...details,
-    }),
-  );
+    },
+  };
+}
+
+async function save(
+  prepared: Awaited<ReturnType<typeof prepare>>,
+  options: SendOptions,
+  reuse: string | null = null,
+): Promise<MediaDTO> {
+  const answer = await store(prepared, options, reuse);
+  return "existing" in answer
+    ? answer.existing
+    : valueOf(await saveUploadAction(null, answer.stored));
+}
+
+/** Puts one file into the media library, as a new one every time. Rejects with a message made for the user. */
+export async function sendFile(
+  original: File,
+  options: SendOptions = {},
+): Promise<MediaDTO> {
+  return save(await prepare(original, options), options);
+}
+
+const onTheirWay = new Map<string, Promise<MediaDTO>>();
+
+/**
+ * For the editor: a file the library has already is used again, so pasting a
+ * post in both languages stores its pictures once. The same picture twice in
+ * one paste shares one upload.
+ */
+export async function sendFileOnce(
+  original: File,
+  options: SendOptions = {},
+): Promise<MediaDTO> {
+  const prepared = await prepare(original, options);
+  const { fingerprint } = prepared.details;
+  if (!fingerprint) return save(prepared, options);
+  const running = onTheirWay.get(fingerprint);
+  if (running) return running;
+  const sending = save(prepared, options, fingerprint).finally(() => {
+    onTheirWay.delete(fingerprint);
+  });
+  onTheirWay.set(fingerprint, sending);
+  return sending;
+}
+
+/** Sends a file that will take the place of another. Saving that one (updateMediaAction) puts it there. */
+export async function sendReplacement(
+  original: File,
+  options: SendOptions,
+): Promise<SaveUploadInput> {
+  const answer = await store(await prepare(original, options), options, null);
+  if ("existing" in answer) throw new Error("The upload failed. Try again.");
+  return answer.stored;
 }

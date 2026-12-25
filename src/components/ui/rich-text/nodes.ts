@@ -118,6 +118,8 @@ function mediaNode(name: "mediaImage" | "mediaVideo") {
       // Only while an image is on its way in (pasted or dropped); stripped before the document is saved.
       pending: transient("pending"),
       source: transient("source"),
+      // The file's own name, when the page it came from tells it.
+      name: transient("name"),
       progress: transient("progress"),
       failed: transient("failed"),
     }),

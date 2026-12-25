@@ -66,7 +66,7 @@ export default async function MediaPage({
         <SearchInput
           action="/admin/media"
           label="Search media"
-          placeholder="Search by name or description"
+          placeholder="Search by name, file name or description"
           defaultValue={params.searchTerm}
           preserve={{
             kind: params.kind,

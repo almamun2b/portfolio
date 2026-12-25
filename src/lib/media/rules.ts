@@ -70,6 +70,12 @@ export function mediaRule(name: string): MediaRule | null {
   return { extension, kind, mimeType, maxSize: MEDIA_LIMITS[kind] };
 }
 
+/** What the library calls a new file: "Designer.png" -> "Designer". */
+export function titleOf(name: string): string {
+  const title = mediaRule(name) ? name.replace(/\.[^.]+$/, "").trim() : name;
+  return title === "" ? name : title;
+}
+
 /** An `accept` list for the file dialog. */
 export function acceptFor(kinds: readonly MediaKind[] = MEDIA_KINDS): string {
   const extensions = Object.entries(TYPES)

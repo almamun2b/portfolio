@@ -5,8 +5,31 @@ import { wrapTables } from "@/lib/rich-text/tables";
 import {
   htmlToText,
   readingMinutes,
+  resizeMedia,
   sanitizePostHtml,
 } from "@/server/core/rich-text";
+
+describe("resizeMedia", () => {
+  const picture = (src: string, width: number, height: number) =>
+    `<img src="${src}" alt="A" width="${String(width)}" height="${String(height)}" style="width: ${String(width)}px; aspect-ratio: ${String(width)} / ${String(height)}" />`;
+
+  it("keeps the width an author chose and follows the new file's shape", () => {
+    const html = `${picture("/media/a.png", 600, 400)}<p>x</p>${picture("/media/b.png", 600, 400)}`;
+    const next = resizeMedia(html, "/media/a.png", { width: 800, height: 800 });
+    expect(next).toBe(
+      `${picture("/media/a.png", 600, 600)}<p>x</p>${picture("/media/b.png", 600, 400)}`,
+    );
+    // Still what the sanitizer would write.
+    expect(sanitizePostHtml(next)).toContain('height="600"');
+  });
+
+  it("leaves a picture without a size alone", () => {
+    const html = '<img src="/media/a.png" alt="A" />';
+    expect(resizeMedia(html, "/media/a.png", { width: 8, height: 4 })).toBe(
+      html,
+    );
+  });
+});
 
 describe("sanitizePostHtml", () => {
   it("keeps what the editor can produce", () => {

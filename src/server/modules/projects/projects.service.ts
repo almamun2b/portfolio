@@ -15,6 +15,7 @@ import { assertAdmin, requireAdmin } from "@/server/modules/auth/auth.guard";
 import { cacheLife, cacheTag } from "next/cache";
 import { QueryBuilder } from "query-builder-prisma";
 import "server-only";
+import { withCurrentAddresses } from "../media/media.addresses";
 import { isUniqueViolation } from "../project-categories/project-categories.model";
 import { PROJECT_SEARCHABLE_FIELDS } from "./projects.constants";
 import {
@@ -87,7 +88,7 @@ async function getProjectByIdCached(
 
 // ---- writes ----------------------------------------------------------------
 
-function toData(data: ProjectBody) {
+async function toData(data: ProjectBody) {
   const links: Record<string, string> = {};
   if (data.liveUrl) links.live = data.liveUrl;
   if (data.sourceUrl) links.source = data.sourceUrl;
@@ -111,13 +112,15 @@ function toData(data: ProjectBody) {
     myPart: data.myPart,
     links,
     coverArt: data.coverArt,
-    media: data.media.map((shot) => ({
-      src: shot.src,
-      alt: shot.alt,
-      device: shot.device,
-      width: shot.width ?? DEFAULT_SHOT_SIZE[shot.device].width,
-      height: shot.height ?? DEFAULT_SHOT_SIZE[shot.device].height,
-    })),
+    media: await Promise.all(
+      data.media.map(async (shot) => ({
+        src: await withCurrentAddresses(shot.src),
+        alt: shot.alt,
+        device: shot.device,
+        width: shot.width ?? DEFAULT_SHOT_SIZE[shot.device].width,
+        height: shot.height ?? DEFAULT_SHOT_SIZE[shot.device].height,
+      })),
+    ),
   };
 }
 
@@ -149,7 +152,7 @@ export async function createProject(
   const actor = await assertAdmin();
   const parsed = projectBodySchema.parse(input);
   await assertCategories(parsed.categoryIds);
-  const data = toData(parsed);
+  const data = await toData(parsed);
   const sortOrder = parsed.sortOrder ?? (await nextSortOrder());
   try {
     const row = await db.$transaction(async (tx) => {
@@ -195,7 +198,7 @@ export async function updateProject(
   });
   if (!before) throw gone();
   await assertCategories(parsed.categoryIds);
-  const data = toData(parsed);
+  const data = await toData(parsed);
   try {
     const row = await db.$transaction(async (tx) => {
       const updated = await tx.project.update({

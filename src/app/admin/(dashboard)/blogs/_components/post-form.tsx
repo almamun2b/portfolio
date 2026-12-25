@@ -23,8 +23,8 @@ import { CoverField } from "./cover-field";
 
 /**
  * One language of a post: its whole form, with its own save button. Without a
- * `postId` it creates that copy. The editor keeps the slug, because both
- * languages share it.
+ * `postId` it creates that copy. The editor keeps the slug and the
+ * categories, because both languages share them.
  */
 export function PostForm({
   language,
@@ -32,7 +32,8 @@ export function PostForm({
   post,
   slug,
   onSlugChange,
-  startCategories,
+  categoryIds,
+  onCategoriesChange,
   categories,
   onSaved,
   formRef,
@@ -43,8 +44,8 @@ export function PostForm({
   post: PostDTO | undefined;
   slug: string;
   onSlugChange: (slug: string) => void;
-  /** Categories a copy that isn't written yet starts with. */
-  startCategories: string[];
+  categoryIds: string[];
+  onCategoriesChange: (ids: string[]) => void;
   categories: { value: string; label: string }[];
   onSaved: (post: { id: string; slug: string }) => void;
   formRef: Ref<HTMLFormElement>;
@@ -96,13 +97,16 @@ export function PostForm({
       </Card>
       <Card className="flex flex-col gap-5 p-5 sm:p-6">
         <h2 className="text-lg font-semibold">Details</h2>
+        {/* So that "none" is sent as well, and not taken for "unchanged". */}
+        <input type="hidden" name="categoryIds" value="" />
         <MultiSelectField
           name="categoryIds"
           label="Blog categories"
-          hint="Optional. Manage them under Blog categories."
+          hint="Optional. Both languages share them, so a change here changes both."
           options={categories}
           placeholder="Search categories"
-          defaultValues={post?.categories.map((c) => c.id) ?? startCategories}
+          values={categoryIds}
+          onValuesChange={onCategoriesChange}
         />
         <CoverField url={post?.coverUrl ?? ""} alt={post?.coverAlt ?? ""} />
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">

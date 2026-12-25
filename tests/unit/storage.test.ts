@@ -56,6 +56,20 @@ describe("copying a file to another store", () => {
     expect(await copyFile(from, to, one, toKey)).toBe("present");
   });
 
+  it("never writes over another file that has the name", async () => {
+    const other = file("other-1");
+    await from.write(other.pathname, streamOf(PNG), other.mimeType);
+    const longer = new Uint8Array([...PNG, 0]);
+    const sameSize = PNG.map((byte, index) => (index === 40 ? 0 : byte));
+    for (const theirs of [longer, sameSize]) {
+      await to.write(other.pathname, streamOf(theirs), other.mimeType);
+      await expect(copyFile(from, to, other, other.pathname)).rejects.toThrow(
+        "another file has this name",
+      );
+      expect(await to.stat(other.pathname)).toBe(theirs.length);
+    }
+  });
+
   it("fails when the file is gone or only part of it arrives", async () => {
     await expect(
       copyFile(from, to, file("gone-1"), "public/2026/12/gone-1.png"),
@@ -65,6 +79,8 @@ describe("copying a file to another store", () => {
     await expect(copyFile(from, to, cut, cut.pathname)).rejects.toThrow(
       "bytes arrived",
     );
+    // What is left of it must not look like somebody else's file next time.
+    expect(await to.stat(cut.pathname)).toBeNull();
   });
 });
 

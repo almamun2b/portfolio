@@ -93,6 +93,7 @@ export function cleanPastedHtml(html: string) {
     figure.dataset.source = src;
     figure.dataset.src = src;
     figure.dataset.alt = img.getAttribute("alt") ?? "";
+    figure.dataset.name = img.dataset.name ?? "";
     const caption = img
       .closest("figure")
       ?.querySelector("figcaption")
