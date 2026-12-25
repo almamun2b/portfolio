@@ -167,7 +167,10 @@ export interface MediaDTO {
   kind: "IMAGE" | "VIDEO" | "AUDIO" | "DOCUMENT";
   /** PRIVATE files open only for signed-in admins and can't be placed on the site. */
   visibility: "PUBLIC" | "PRIVATE";
+  /** What the library calls it. */
   name: string;
+  /** The last part of its address: "designer.png". */
+  fileName: string;
   alt: string | null;
   url: string;
   /** Next's image optimizer may resize it: it is public and on this site. */
@@ -190,6 +193,19 @@ export interface MediaUsageDTO {
   id: string;
   title: string;
   status: PublishStatusDTO;
+}
+
+/** What a change to a file gives back. */
+export interface UpdatedMediaDTO extends MediaDTO {
+  /** It got another address, in every post and project that shows it. */
+  moved: boolean;
+}
+
+/** What came of deleting several files. */
+export interface DeletedMediaDTO {
+  deleted: number;
+  /** Files that are still there, for example because a post shows them. */
+  kept: { id: string; name: string; reason: string }[];
 }
 
 export interface MediaDetailDTO extends MediaDTO {

@@ -2,13 +2,21 @@ import { describe, expect, it } from "vitest";
 import { formatDuration } from "@/lib/format";
 import {
   buildTempKey,
+  fileNameOf,
+  freeName,
   isPrivateMediaUrl,
   keyUnder,
   mediaUrl,
   parseKey,
+  partsOf,
 } from "@/lib/media/pathname";
-import { checkMediaFile, mediaRule } from "@/lib/media/rules";
+import { checkMediaFile, mediaRule, titleOf } from "@/lib/media/rules";
 import { matchesSignature } from "@/lib/media/signature";
+import {
+  mediaBodySchema,
+  mediaIdsSchema,
+  replaceMediaSchema,
+} from "@/lib/schemas/media";
 import { updateStorageSchema } from "@/lib/schemas/settings";
 import {
   defaultDriver,
@@ -127,6 +135,97 @@ describe("names in the store", () => {
     expect(isPrivateMediaUrl(`https://me.test${hidden}`)).toBe(true);
     expect(isPrivateMediaUrl(mediaUrl("public/2026/02/a-1.png"))).toBe(false);
     expect(isPrivateMediaUrl("https://a.test/private/a.png")).toBe(false);
+  });
+});
+
+describe("file names", () => {
+  it.each([
+    ["Designer.png", "designer"],
+    ["My photo (1).JPG", "my-photo-1"],
+    ["Café – menu.pdf", "cafe-menu"],
+    ["team-photo", "team-photo"],
+    // Only an extension we know is one.
+    ["report.v2", "report-v2"],
+    ["Envelope আর header-এর তফাত.png", "envelope-header"],
+  ])("makes %j into %j", (name, expected) => {
+    expect(fileNameOf(name)).toBe(expected);
+  });
+
+  it("needs a letter or digit an address can hold", () => {
+    expect(fileNameOf("ছবি.png")).toBeNull();
+    expect(fileNameOf("---")).toBeNull();
+    expect(fileNameOf("x".repeat(300))).toHaveLength(60);
+  });
+
+  it("take the first number that is free", () => {
+    const free = (name: string, ...taken: string[]) =>
+      freeName(name, new Set(taken));
+    expect(free("designer")).toBe("designer");
+    expect(free("designer", "designer")).toBe("designer-1");
+    expect(free("designer", "designer", "designer-1")).toBe("designer-2");
+    // A gap is filled.
+    expect(free("designer", "designer", "designer-2")).toBe("designer-1");
+    // Another one of a numbered file goes on counting…
+    expect(free("designer-1", "designer", "designer-1")).toBe("designer-2");
+    // …even when the first one is not in the way, as when that is renamed…
+    expect(
+      freeName("a-1", new Set(["a-1", "a-2"]), new Set(["a", "a-1", "a-2"])),
+    ).toBe("a-3");
+    // …but a number that belongs to the name stays.
+    expect(free("iphone-15", "iphone-15")).toBe("iphone-15-1");
+    expect(free("team-2024", "team", "team-2024")).toBe("team-2024-1");
+  });
+
+  it("are the last part of an address", () => {
+    expect(partsOf("/media/public/2026/12/designer-1.png")).toEqual({
+      path: "public/2026/12/designer-1",
+      folder: "public/2026/12",
+      name: "designer-1",
+    });
+  });
+
+  it("give the library its title", () => {
+    expect(titleOf("Boxing Day offer.png")).toBe("Boxing Day offer");
+    expect(titleOf("ছবি.png")).toBe("ছবি");
+    expect(titleOf(".png")).toBe(".png");
+  });
+});
+
+describe("what a change to a file may say", () => {
+  const parse = (extra: object) =>
+    mediaBodySchema.safeParse({ name: "Designer", ...extra });
+
+  it("takes a file name, or leaves it as it is", () => {
+    expect(parse({}).success).toBe(true);
+    expect(parse({ fileName: "team photo" }).success).toBe(true);
+    const refused = parse({ fileName: "ছবি" });
+    expect(refused.success).toBe(false);
+    expect(refused.error?.issues[0]?.path).toEqual(["fileName"]);
+  });
+
+  it("replaces a file only with one that was sent", () => {
+    const upload = {
+      pathname: "tmp/public/2026/12/a-1.png",
+      driver: "disk",
+      name: "a.png",
+      fingerprint: `web:${"a".repeat(64)}`,
+    };
+    const replaces = (input: object) =>
+      replaceMediaSchema.safeParse({ id: "abc", ...input }).success;
+    expect(replaces({ upload })).toBe(true);
+    expect(replaces({})).toBe(false);
+    expect(replaces({ upload: { ...upload, fingerprint: "web:1" } })).toBe(
+      false,
+    );
+  });
+
+  it("deletes up to a page of files, each once", () => {
+    const parseIds = (ids: string[]) => mediaIdsSchema.safeParse({ ids });
+    expect(parseIds(["a", "b", "a"]).data?.ids).toEqual(["a", "b"]);
+    expect(parseIds([]).success).toBe(false);
+    expect(
+      parseIds(Array.from({ length: 101 }, (_, i) => `id${String(i)}`)).success,
+    ).toBe(false);
   });
 });
 

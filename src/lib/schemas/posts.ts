@@ -47,7 +47,8 @@ export const postBodySchema = z.object({
   publishedAt: dateField,
   seoTitle: optionalText(z.string().trim().max(70)),
   seoDescription: optionalText(z.string().trim().max(170)),
-  categoryIds: csvField(idSchema).default([]),
+  /** Shared by every language of the post. Left out, they stay as they are. */
+  categoryIds: csvField(idSchema).optional(),
 });
 export type PostInput = z.input<typeof postBodySchema>;
 

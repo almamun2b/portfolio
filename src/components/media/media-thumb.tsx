@@ -40,7 +40,7 @@ export function MediaThumb({
         />
       )}
       {!bare && media.visibility === "PRIVATE" ? (
-        <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full border border-border-strong bg-card-solid px-2 py-0.5 text-xs font-medium text-foreground">
+        <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full border border-border-strong bg-card-solid px-2 py-0.5 text-xs font-medium text-foreground">
           <Lock aria-hidden="true" className="size-3" /> Private
         </span>
       ) : null}

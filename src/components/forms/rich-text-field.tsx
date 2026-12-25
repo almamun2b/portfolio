@@ -2,7 +2,7 @@
 
 import { useCallback, useId, useState, type ReactNode } from "react";
 import { useMediaPicker } from "@/components/media/media-picker";
-import { sendFile } from "@/components/media/send-file";
+import { sendFileOnce } from "@/components/media/send-file";
 import { Label } from "@/components/ui/field";
 import { RichTextEditorLazy } from "@/components/ui/rich-text/lazy";
 import type { PickMedia, UploadMedia } from "@/components/ui/rich-text/nodes";
@@ -15,10 +15,10 @@ const toBlock = ({ id, url, alt }: Pick<MediaDTO, "id" | "url" | "alt">) => ({
   alt: alt ?? "",
 });
 
-/** Pasted and dropped files go into the media library too. */
+/** Pasted and dropped files go into the media library too, unless it has them already. */
 const uploadMedia: UploadMedia = async (file, kind, onProgress) => {
   try {
-    const media = await sendFile(file, {
+    const media = await sendFileOnce(file, {
       kinds: [kind],
       onProgress: (percent) => {
         onProgress(Math.round(percent));

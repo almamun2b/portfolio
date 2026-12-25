@@ -1,6 +1,7 @@
 import "server-only";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
+import type { UpdatedMediaDTO } from "@/lib/dto";
 import { mediaUrl, parseKey } from "@/lib/media/pathname";
 import {
   mediaBodySchema,
@@ -18,14 +19,11 @@ import {
   type MediaStorage,
 } from "@/server/core/storage";
 import { getAdmin } from "@/server/modules/auth/auth.guard";
+import { movedTo } from "./media.addresses";
 import { mediaTags } from "./media.constants";
-import {
-  findFile,
-  deleteMedia,
-  getMediaById,
-  listMedia,
-  updateMedia,
-} from "./media.service";
+import { deleteMedia } from "./media.delete";
+import { findFile, getMediaById, listMedia } from "./media.service";
+import { updateMedia } from "./media.update";
 
 export const listMediaRoute = apiRoute(
   { name: "media.list", auth: "admin", query: mediaListParamsSchema },
@@ -48,7 +46,8 @@ export const updateMediaRoute = apiRoute(
     params: mediaIdSchema,
     body: mediaBodySchema,
     message: "File details updated.",
-    tags: ({ params }) => mediaTags.update(params),
+    tags: ({ params }, media: UpdatedMediaDTO) =>
+      mediaTags.update(params, media),
   },
   ({ params, body }) => updateMedia({ id: params.id, ...body }),
 );
@@ -146,6 +145,16 @@ async function fileResponse(
   });
 }
 
+/** For a file that was renamed or replaced. Asked again each time, as a name may go back to what it was. */
+async function redirectToFile(url: string): Promise<Response> {
+  const now = await movedTo(url);
+  if (!now) return missingFile();
+  return new Response(null, {
+    status: 308,
+    headers: { Location: now, "Cache-Control": "no-cache" },
+  });
+}
+
 /**
  * One uploaded file, from the store its row names. A private one answers 404 to
  * anybody but a signed-in admin, so its address gives nothing away; so does
@@ -163,7 +172,7 @@ export async function readFileRoute(
   if (isPrivate && !(await getAdmin())) return missingFile();
   try {
     const file = await findFile(mediaUrl(path));
-    if (!file) return missingFile();
+    if (!file) return await redirectToFile(mediaUrl(path));
     const { driver, pathname } = file;
     const storage = await openStorage(driver);
     const { kind, mimeType } = key.rule;

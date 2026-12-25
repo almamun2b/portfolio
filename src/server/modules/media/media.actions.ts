@@ -2,15 +2,18 @@
 
 import {
   mediaIdSchema,
+  mediaIdsSchema,
   prepareUploadSchema,
+  replaceMediaSchema,
   saveUploadSchema,
   syncMediaSchema,
   updateMediaSchema,
 } from "@/lib/schemas/media";
 import { adminAction } from "@/server/core/action";
 import { mediaTags } from "./media.constants";
-import { deleteMedia, updateMedia } from "./media.service";
+import { deleteMedia, deleteMediaFiles } from "./media.delete";
 import { syncMedia } from "./media.sync";
+import { replaceMedia, updateMedia } from "./media.update";
 import { prepareUpload, saveUpload } from "./media.upload";
 
 export const prepareUploadAction = adminAction(
@@ -41,6 +44,13 @@ export const updateMediaAction = adminAction(
   { tags: mediaTags.update },
 );
 
+export const replaceMediaAction = adminAction(
+  "media.replace",
+  replaceMediaSchema,
+  (data) => replaceMedia(data),
+  { tags: mediaTags.update },
+);
+
 export const deleteMediaAction = adminAction(
   "media.delete",
   mediaIdSchema,
@@ -48,4 +58,11 @@ export const deleteMediaAction = adminAction(
     await deleteMedia(data.id);
   },
   { tags: mediaTags.remove },
+);
+
+export const deleteMediaFilesAction = adminAction(
+  "media.deleteMany",
+  mediaIdsSchema,
+  (data) => deleteMediaFiles(data.ids),
+  { tags: mediaTags.removeMany },
 );

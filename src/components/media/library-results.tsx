@@ -81,11 +81,11 @@ export function LibraryResults({
               <MediaThumb media={media} sizes="12rem" />
               <span
                 className={cn(
-                  "w-full truncate py-2.5 pl-2.5 text-xs font-medium",
+                  "flex w-full min-w-0 flex-col py-2 pl-2.5 text-xs",
                   onDescribe ? "pr-10" : "pr-2.5",
                 )}
               >
-                {media.name}
+                <span className="truncate font-medium">{media.name}</span>
               </span>
             </button>
             {onDescribe ? (

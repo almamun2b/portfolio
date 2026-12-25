@@ -42,7 +42,7 @@ describe("a post on its way to the editor", () => {
       'A\n\n![One](one.png)\n\n![Two](two.png "Caption")\n\n![No](gone.png)',
     );
     expect(html).toContain(
-      '<img src="data:image/png;base64,one.png" alt="One">',
+      '<img src="data:image/png;base64,one.png" alt="One" data-name="one.png">',
     );
     expect(html).toContain("<figcaption>Caption</figcaption></figure>");
     expect(missing).toEqual(["gone.png"]);

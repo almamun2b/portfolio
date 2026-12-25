@@ -1,25 +1,22 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect as baseExpect, test, type Page } from "@playwright/test";
-import { env } from "../../src/env-node";
+import { test } from "@playwright/test";
 import {
   DRIVER_LABELS,
   type MediaDriver,
 } from "../../src/lib/media/storage-config";
+import {
+  EMAIL,
+  expect,
+  expectAccessible,
+  openUpload,
+  PASSWORD,
+  PNG,
+  signIn,
+} from "./media-helpers";
 
 // The media library, end to end: upload, use a file in a post, and see that it
 // can't be deleted until the post lets go of it.
-const EMAIL = env.E2E_ADMIN_EMAIL;
-const PASSWORD = env.E2E_ADMIN_PASSWORD;
-
 test.describe.configure({ timeout: 90_000 });
-// Each step waits for the server to store something, not only for a render.
-const expect = baseExpect.configure({ timeout: 15_000 });
 test.skip(!EMAIL || !PASSWORD, "Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD.");
-
-const PNG = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-  "base64",
-);
 
 // Bigger than one piece of a download, as a cloud store is read back to check
 // it. Not a picture: the browser makes those smaller before it sends them.
@@ -34,45 +31,16 @@ const TALL_PNG = Buffer.from(
   "base64",
 );
 
-async function signIn(page: Page) {
-  await page.goto("/admin/sign-in");
-  await page.getByLabel(/^Email/).fill(EMAIL ?? "");
-  await page.getByLabel(/^Password/).fill(PASSWORD ?? "");
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/admin$/);
-}
-
-async function expectAccessible(page: Page) {
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-    .analyze();
-  expect(
-    violations
-      .filter((v) => v.impact === "serious" || v.impact === "critical")
-      .map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`),
-  ).toEqual([]);
-  // Nothing is wider than the screen.
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth,
-    ),
-  ).toBeLessThanOrEqual(0);
-}
-
 test("a file is uploaded, used, protected and deleted", async ({
   page,
 }, info) => {
   const stamp = `${info.project.name}-${Date.now().toString(36)}`;
-  const file = `e2e-${stamp}.png`;
+  const name = `e2e-${stamp}`;
+  const file = `${name}.png`;
   const title = `E2E media ${stamp}`;
   await signIn(page);
 
-  await page.goto("/admin/media");
-  const upload = page.getByRole("dialog", { name: "Upload files" });
-  await expect(async () => {
-    await page.getByRole("button", { name: "Upload files" }).click();
-    await expect(upload).toBeVisible({ timeout: 1000 });
-  }).toPass();
+  const upload = await openUpload(page);
   await upload.locator("input[type=file]").setInputFiles([
     { name: file, mimeType: "image/png", buffer: PNG },
     {
@@ -93,7 +61,9 @@ test("a file is uploaded, used, protected and deleted", async ({
     .getByRole("row", { name: file });
   await row.getByRole("button", { name: `Edit ${file}` }).click();
   const edit = page.getByRole("dialog", { name: "Edit file" });
-  await expect(edit.getByLabel(/^File name/)).toHaveValue(file);
+  // Two names: the library's own, and the one in the link. No random letters.
+  await expect(edit.getByLabel(/^Name/)).toHaveValue(name);
+  await expect(edit.getByLabel(/^File name/)).toHaveValue(name);
   await edit.getByLabel(/^Description/).fill("Written while uploading");
   await expectAccessible(page);
   await edit.getByRole("button", { name: "Save" }).click();
@@ -108,8 +78,8 @@ test("a file is uploaded, used, protected and deleted", async ({
   await expect(page.getByRole("list", { name: "Files" })).toBeVisible();
   await expect(page.getByRole("link", { name: /fake-/ })).toHaveCount(0);
   await expectAccessible(page);
-  await page.getByRole("link", { name: file }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(file);
+  await page.getByRole("link", { name }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
   const fileUrl = page.url();
   await page.getByLabel(/^Description/).fill("A tiny test picture");
   await page.getByRole("button", { name: "Save details" }).click();
@@ -132,14 +102,17 @@ test("a file is uploaded, used, protected and deleted", async ({
   await expectAccessible(page);
   const use = picker.getByRole("button", { name: "Use this image" });
   await expect(use).toBeDisabled();
-  const picture = picker.getByRole("button", { name: file, exact: true });
+  const picture = picker.getByRole("button", {
+    name,
+    exact: true,
+  });
   await picture.click();
   await expect(picture).toHaveAttribute("aria-pressed", "true");
   await expect(use).toBeEnabled();
 
   // The pencil beside the name opens the description over the window.
   await picker
-    .getByRole("button", { name: `Edit the description of ${file}` })
+    .getByRole("button", { name: `Edit the description of ${name}` })
     .click();
   const describe = page.getByRole("dialog", { name: "Describe the picture" });
   await expect(describe.getByLabel(/^Description/)).toHaveValue(
@@ -149,7 +122,7 @@ test("a file is uploaded, used, protected and deleted", async ({
   await expect(describe).toBeHidden();
   await expect(picker).toBeVisible();
   await picker
-    .getByRole("button", { name: `Edit the description of ${file}` })
+    .getByRole("button", { name: `Edit the description of ${name}` })
     .click();
   await expect(describe.getByLabel(/^Description/)).toBeFocused();
   await describe.getByLabel(/^Description/).fill("A picture for the test");
@@ -226,12 +199,7 @@ test("a private file opens only for a signed-in admin", async ({
 }, info) => {
   const stamp = `private-${info.project.name}-${Date.now().toString(36)}`;
   await signIn(page);
-  await page.goto("/admin/media");
-  const upload = page.getByRole("dialog", { name: "Upload files" });
-  await expect(async () => {
-    await page.getByRole("button", { name: "Upload files" }).click();
-    await expect(upload).toBeVisible({ timeout: 1000 });
-  }).toPass();
+  const upload = await openUpload(page);
   await upload.getByRole("radio", { name: /^Private/ }).check();
   await upload.locator("input[type=file]").setInputFiles({
     name: `${stamp}.png`,
@@ -269,12 +237,7 @@ test("an admin changes and removes their profile picture", async ({
   test.skip(info.project.name !== info.config.projects[0]?.name);
   const stamp = `profile-${Date.now().toString(36)}`;
   await signIn(page);
-  await page.goto("/admin/media");
-  const upload = page.getByRole("dialog", { name: "Upload files" });
-  await expect(async () => {
-    await page.getByRole("button", { name: "Upload files" }).click();
-    await expect(upload).toBeVisible({ timeout: 1000 });
-  }).toPass();
+  const upload = await openUpload(page);
   await upload.locator("input[type=file]").setInputFiles({
     name: `${stamp}.png`,
     mimeType: "image/png",
@@ -288,9 +251,7 @@ test("an admin changes and removes their profile picture", async ({
   await picture.click();
   const picker = page.getByRole("dialog", { name: "Choose an image" });
   await picker.getByRole("searchbox").fill(stamp);
-  await picker
-    .getByRole("button", { name: `${stamp}.png`, exact: true })
-    .dblclick();
+  await picker.getByRole("button", { name: stamp, exact: true }).dblclick();
   await expect(page.getByText("Profile picture saved.")).toBeVisible();
   // It really is drawn, inside the circle, and in the menu of the account too.
   await expect
@@ -368,12 +329,7 @@ test("an admin chooses where new files go, and old ones keep working", async ({
   try {
     for (const driver of drivers) {
       await save(driver);
-      await page.goto("/admin/media");
-      const upload = page.getByRole("dialog", { name: "Upload files" });
-      await expect(async () => {
-        await page.getByRole("button", { name: "Upload files" }).click();
-        await expect(upload).toBeVisible({ timeout: 1000 });
-      }).toPass();
+      const upload = await openUpload(page);
       const name = `${stamp}-${driver}.pdf`;
       await upload
         .locator("input[type=file]")

@@ -140,7 +140,12 @@ describe("post, category, and contact schemas", () => {
     });
     expect(post.coverUrl).toBeUndefined();
     expect(post.status).toBe("DRAFT");
-    expect(post.categoryIds).toEqual([]);
+    // Left out is "unchanged"; the form's empty field is "none".
+    expect(post.categoryIds).toBeUndefined();
+    const categories = (categoryIds: unknown) =>
+      postBodySchema.shape.categoryIds.parse(categoryIds);
+    expect(categories("")).toEqual([]);
+    expect(categories(["", "c1"])).toEqual(["c1"]);
   });
 
   it("defaults a project or blog category's order", () => {

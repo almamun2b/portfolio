@@ -330,11 +330,23 @@ function useObjectUrl(file: File | null) {
   return url;
 }
 
-function Thumb({ file }: { file: File }) {
+/** Small preview of a file that is still on this computer. */
+export function FileThumb({
+  file,
+  className,
+}: {
+  file: File;
+  className?: string;
+}) {
   const image = file.type.startsWith("image/");
   const url = useObjectUrl(image ? file : null);
   return (
-    <span className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl border border-border bg-muted text-muted-foreground">
+    <span
+      className={cn(
+        "grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl border border-border bg-muted text-muted-foreground",
+        className,
+      )}
+    >
       {url ? (
         // eslint-disable-next-line @next/next/no-img-element -- a local blob: preview
         <img src={url} alt="" className="size-full object-cover" />
@@ -391,7 +403,7 @@ export function UploadList({
             key={item.id}
             className="flex items-center gap-3 rounded-2xl border border-border-strong bg-card p-2.5 text-sm"
           >
-            <Thumb file={item.file} />
+            <FileThumb file={item.file} />
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <p className="flex items-center gap-2">
                 <span className="truncate font-medium">{item.file.name}</span>

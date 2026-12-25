@@ -6,14 +6,15 @@ import {
 } from "./rules";
 
 // Keys in the store:
-// `[<folder>/]<public|private>/<year>/<month>/<name>-<random>.<ext>`. The
-// folder is the project's (MEDIA_PREFIX, if set), as a cloud store may serve several.
-// A file is sent to the same key with `tmp/` after the folder first, and moves
-// out of there once the server has checked it.
+// `[<folder>/]<public|private>/<year>/<month>/<name>.<ext>`. The folder is the
+// project's (MEDIA_PREFIX, if set), as a cloud store may serve several. The
+// name is the file's own ("designer.png"); another file with that name gets
+// the next number ("designer-1.png"), as in WordPress.
 //
-// The address of a file is /media/ and its key without the folder. It never
-// changes, so a row's `pathname` (where the file is) may differ from its `url`:
-// Sync can bring the file to another store or folder.
+// A file is sent to `tmp/` (after the folder) first, under a name nobody else
+// has, and gets its own name once the server has checked it.
+//
+// The address of a file is /media/ and its key without the folder.
 
 const KEY =
   /^(?:(?!(?:tmp|public|private)\/)([a-z][a-z0-9-]*)\/)?(tmp\/)?((public|private)\/\d{4}\/\d{2}\/[a-z0-9-]{1,90}\.([a-z0-9]{2,5}))$/;
@@ -22,22 +23,43 @@ const KEY =
 export const MEDIA_ROUTE = "/media";
 export const mediaUrl = (path: string) => `${MEDIA_ROUTE}/${path}`;
 
-/** "My photo (1).JPG" -> "my-photo-1". */
-function slugOf(name: string): string {
-  const slug = name
-    .replace(/\.[^.]+$/, "")
+/** "My photo (1).JPG" -> "my-photo-1"; null when no letter or digit of an address is in it. */
+export function fileNameOf(name: string): string | null {
+  const slug = (mediaRule(name) ? name.replace(/\.[^.]+$/, "") : name)
     .normalize("NFKD")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 60)
     .replace(/-+$/, "");
-  return slug || "file";
+  return slug || null;
+}
+
+/** The name itself, or with the first number that is free: "a", "a-1", "a-2"; "a-1" goes on to "a-2" as well. */
+export function freeName(
+  name: string,
+  taken: ReadonlySet<string>,
+  /** Every name that is or was in use, which tells that "a-1" is another "a". */
+  known: ReadonlySet<string> = taken,
+): string {
+  if (!taken.has(name)) return name;
+  const root = /^(.+)-\d{1,3}$/.exec(name)?.[1];
+  const base = root !== undefined && known.has(root) ? root : name;
+  let number = 1;
+  while (taken.has(`${base}-${String(number)}`)) number += 1;
+  return `${base}-${String(number)}`;
+}
+
+/** An address in parts: "/media/public/2026/12/a.png" is `a` in `public/2026/12`. */
+export function partsOf(url: string) {
+  const path = url.replace(`${MEDIA_ROUTE}/`, "").replace(/\.[^./]+$/, "");
+  const slash = path.lastIndexOf("/");
+  return { path, folder: path.slice(0, slash), name: path.slice(slash + 1) };
 }
 
 const join = (...parts: string[]) => parts.filter(Boolean).join("/");
 
-/** Where a new file is sent. `parseKey(...).finalKey` is where it ends up. */
+/** Where a new file is sent. Its name there is only for the time being. */
 export function buildTempKey({
   prefix,
   visibility,
@@ -59,7 +81,7 @@ export function buildTempKey({
     visibility === "PRIVATE" ? "private" : "public",
     String(now.getUTCFullYear()),
     String(now.getUTCMonth() + 1).padStart(2, "0"),
-    `${slugOf(name)}-${random}.${extension}`,
+    `${fileNameOf(name) ?? "file"}-${random}.${extension}`,
   );
 }
 
@@ -67,7 +89,7 @@ export interface MediaKey {
   prefix: string;
   /** Still under `tmp/`: not checked yet, so nobody may open it. */
   temporary: boolean;
-  /** The key without `tmp/`. */
+  /** The key without `tmp/`. A new file gets its own name instead of the last part. */
   finalKey: string;
   /** The final key without the folder: the same in every store. */
   path: string;

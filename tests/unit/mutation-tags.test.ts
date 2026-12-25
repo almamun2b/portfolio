@@ -159,7 +159,7 @@ describe("content mutation tags reach the public site", () => {
 
   it("changing a media file refreshes the library, that file and the audit trail", () => {
     for (const tags of [
-      mediaTags.update({ id: "m1" }),
+      mediaTags.update({ id: "m1" }, { moved: false }),
       mediaTags.remove({ id: "m1" }),
     ])
       expect(tags).toEqual([
@@ -167,6 +167,16 @@ describe("content mutation tags reach the public site", () => {
         CACHE_TAGS.media("m1"),
         CACHE_TAGS.AUDIT,
       ]);
+    // Posts and projects hold the file's address.
+    const moved = mediaTags.update({ id: "m1" }, { moved: true });
+    expect(moved).toContain(CACHE_TAGS.POSTS);
+    expect(moved).toContain(CACHE_TAGS.PROJECTS);
+    expect(mediaTags.removeMany({ ids: ["m1", "m2"] })).toEqual([
+      CACHE_TAGS.MEDIA,
+      CACHE_TAGS.AUDIT,
+      CACHE_TAGS.media("m1"),
+      CACHE_TAGS.media("m2"),
+    ]);
     expect(mediaTags.create()).toContain(CACHE_TAGS.MEDIA);
     expect(mediaTags.sync(null, { moved: ["m1"] })).toEqual([
       CACHE_TAGS.MEDIA,

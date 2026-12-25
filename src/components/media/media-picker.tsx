@@ -101,7 +101,7 @@ function PickerBody({
           className="sm:w-72"
           before={<Search aria-hidden="true" />}
           aria-label={`Search ${noun}s`}
-          placeholder="Search by name or description"
+          placeholder="Search by name or file name"
           value={library.query}
           onChange={(event) => {
             library.search(event.target.value);

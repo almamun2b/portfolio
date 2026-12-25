@@ -13,7 +13,7 @@ export function optionalText<T extends z.ZodType>(schema: T) {
   );
 }
 
-/** "a, b" or ["a", "b"] -> string[] */
+/** "a, b" or ["a", "b"] -> string[]. An empty item only says that the field was there. */
 export function csvField<T extends z.ZodType>(item: T) {
   return z.preprocess(
     (v) =>
@@ -22,7 +22,9 @@ export function csvField<T extends z.ZodType>(item: T) {
             .split(",")
             .map((s) => s.trim())
             .filter(Boolean)
-        : v,
+        : Array.isArray(v)
+          ? v.filter((s) => s !== "")
+          : v,
     z.array(item),
   );
 }

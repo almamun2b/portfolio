@@ -16,7 +16,8 @@ import { usePostEditor } from "./use-post-editor";
 
 /**
  * One post in both languages. The switch in the header picks the form; each
- * language is a form of its own and saves only itself. A form stays mounted
+ * language is a form of its own and saves only itself, apart from the slug and
+ * the categories, which both share. A form stays mounted
  * once opened, so switching never loses what was typed.
  */
 export function PostEditor({
@@ -79,7 +80,8 @@ export function PostEditor({
               post={copies[value]}
               slug={editor.slug}
               onSlugChange={editor.setSlug}
-              startCategories={editor.startCategories}
+              categoryIds={editor.categoryIds}
+              onCategoriesChange={editor.setCategoryIds}
               categories={categories}
               onSaved={(result) => {
                 editor.onSaved(value, result);
