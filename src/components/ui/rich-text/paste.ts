@@ -62,6 +62,20 @@ export function handleDrop(view: EditorView, event: DragEvent, moved: boolean) {
   return insertFiles(view, files, at ?? view.state.selection.from);
 }
 
+/** The look of the page the text comes from, which would not fit this site. */
+const FOREIGN = ["color", "background", "background-color", "line-height"];
+
+/** Text copied in this editor keeps all of its styling; text from anywhere else leaves its colours and line heights behind. */
+export function dropForeignStyles(html: string) {
+  if (html.includes("data-pm-slice")) return html;
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  for (const element of doc.querySelectorAll<HTMLElement>("[style]")) {
+    for (const name of FOREIGN) element.style.removeProperty(name);
+    if (!element.getAttribute("style")) element.removeAttribute("style");
+  }
+  return doc.body.innerHTML;
+}
+
 const TRACKING = 3; // px: an image this small is a tracking pixel, not content
 
 /**

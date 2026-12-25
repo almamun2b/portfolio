@@ -88,6 +88,12 @@ export function renderPost(
         const attribute = known ? ` class="language-${escape(known)}"` : "";
         return `<pre><code${attribute}>${escape(text)}</code></pre>\n`;
       },
+      // Links to other sites open in a new window, as they always have.
+      link({ href, title, tokens }) {
+        const about = title ? ` title="${escape(title)}"` : "";
+        const target = /^https?:/i.test(href) ? ' target="_blank"' : "";
+        return `<a href="${escape(href)}"${about}${target}>${this.parser.parseInline(tokens)}</a>`;
+      },
       paragraph(token) {
         const alone = loneImage(token);
         if (!alone) return `<p>${this.parser.parseInline(token.tokens)}</p>\n`;

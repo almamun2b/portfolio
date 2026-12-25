@@ -612,6 +612,46 @@
 
 /* ── Rich text (blog posts and the admin editor) ─────────────────────────
    Token-based typography for sanitized post HTML and the Tiptap editor. */
+/* The colours an author can pick (src/lib/rich-text/colors.ts): --ink-* for
+   text, --mark-* behind it. They belong to the content, not to the brand, so
+   changing the palette leaves them alone. */
+:root,
+.dark {
+  --ink-gray: #b3adc4;
+  --ink-red: #f87171;
+  --ink-orange: #fb923c;
+  --ink-yellow: #facc15;
+  --ink-green: #4ade80;
+  --ink-blue: #60a5fa;
+  --ink-purple: #c084fc;
+  --ink-pink: #f472b6;
+  --mark-gray: #3f3b4d;
+  --mark-red: #7f1d1d;
+  --mark-orange: #7c2d12;
+  --mark-yellow: #5f4a06;
+  --mark-green: #14532d;
+  --mark-blue: #1e3a8a;
+  --mark-purple: #581c87;
+  --mark-pink: #831843;
+}
+.light {
+  --ink-gray: #5f5a6e;
+  --ink-red: #b91c1c;
+  --ink-orange: #b93c0a;
+  --ink-yellow: #854d0e;
+  --ink-green: #166534;
+  --ink-blue: #1d4ed8;
+  --ink-purple: #7e22ce;
+  --ink-pink: #be185d;
+  --mark-gray: #e2dfea;
+  --mark-red: #fecaca;
+  --mark-orange: #fed7aa;
+  --mark-yellow: #fef08a;
+  --mark-green: #bbf7d0;
+  --mark-blue: #bfdbfe;
+  --mark-purple: #e9d5ff;
+  --mark-pink: #fbcfe8;
+}
 .rich-text {
   color: var(--foreground);
   font-size: 1.05rem;
@@ -646,10 +686,41 @@
 }
 .rich-text ul,
 .rich-text ol {
-  padding-left: 1.4em;
+  padding-inline-start: 1.4em;
 }
 .rich-text ul {
   list-style: disc;
+}
+.rich-text :is(ul, ol) ul {
+  list-style: circle;
+}
+.rich-text :is(ul, ol) :is(ul, ol) ul {
+  list-style: square;
+}
+.rich-text li > :is(ul, ol) {
+  margin-top: 0.35em;
+}
+/* Paragraphs moved in by the author, in smaller steps on a phone. */
+.rich-text [data-indent] {
+  margin-inline-start: calc(var(--steps) * clamp(1rem, 4vw, 2.5rem));
+}
+.rich-text [data-indent="1"] {
+  --steps: 1;
+}
+.rich-text [data-indent="2"] {
+  --steps: 2;
+}
+.rich-text [data-indent="3"] {
+  --steps: 3;
+}
+.rich-text [data-indent="4"] {
+  --steps: 4;
+}
+.rich-text [data-indent="5"] {
+  --steps: 5;
+}
+.rich-text [data-indent="6"] {
+  --steps: 6;
 }
 .rich-text ol {
   list-style: decimal;
@@ -658,9 +729,9 @@
   margin-top: 0.35em;
 }
 .rich-text blockquote {
-  border-left: 3px solid var(--primary);
+  border-inline-start: 3px solid var(--primary);
   color: var(--muted-foreground);
-  padding-left: 1em;
+  padding-inline-start: 1em;
 }
 .rich-text code {
   background: var(--muted);
@@ -782,7 +853,7 @@
 }
 .rich-text ul[data-type="taskList"] {
   list-style: none;
-  padding-left: 0;
+  padding-inline-start: 0;
 }
 .rich-text ul[data-type="taskList"] li {
   display: flex;

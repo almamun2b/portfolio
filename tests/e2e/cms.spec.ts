@@ -139,8 +139,14 @@ test("the contact form stores a message the admin can read", async ({
 /** Searches a multi-select and picks one option with the keyboard-free path. */
 async function choose(page: Page, label: string, option: string) {
   const box = page.getByRole("combobox", { name: label });
-  await box.fill(option);
-  await page.getByRole("option", { name: option, exact: true }).click();
+  // The editor takes the focus back a moment after one of its windows closes,
+  // which shuts a list that a script has already opened.
+  await expect(async () => {
+    await box.fill(option);
+    await page
+      .getByRole("option", { name: option, exact: true })
+      .click({ timeout: 2000 });
+  }).toPass({ timeout: 15_000 });
   await expect(
     page.getByRole("button", { name: `Remove ${option}`, exact: true }),
   ).toBeVisible();
@@ -244,6 +250,19 @@ test("separate project and blog categories, a project, and a post go from draft 
   await page.keyboard.type("Hello from the editor");
   await page.getByRole("button", { name: "Bold" }).click();
   await page.keyboard.type(" and bold text");
+  // What the newer tools write has to come through the server unchanged.
+  const styled = [
+    '<ol style="list-style-type: lower-roman;"><li><p>Roman</p></li></ol>',
+    '<p data-indent="2" style="line-height: 1.75; text-align: justify;">In</p>',
+    '<p><span style="color: var(--ink-blue);">Blue</span> <mark style="background-color: var(--mark-green);">green</mark></p>',
+  ];
+  await page.getByRole("button", { name: "Insert and more tools" }).click();
+  await page.getByRole("menuitem", { name: "Source code" }).click();
+  const source = page.getByRole("textbox", { name: "HTML" });
+  await source.fill(`${await source.inputValue()}${styled.join("")}`);
+  await page.getByRole("button", { name: "Apply" }).click();
+  await expect(source).toBeHidden();
+  await expect(editor).toBeFocused();
   await choose(page, "Blog categories", blogCategory.name);
   await field(page, "Status").selectOption("PUBLISHED");
   await page.getByRole("button", { name: "Create English post" }).click();
@@ -254,6 +273,11 @@ test("separate project and blog categories, a project, and a post go from draft 
   const article = await (await page.request.get(`/blog/${post.slug}`)).text();
   expect(article).toContain("Hello from the editor");
   expect(article).toContain("<strong>");
+  expect(article).toMatch(/<ol style="list-style-type: ?lower-roman/);
+  expect(article).toMatch(/<p[^>]*data-indent="2"/);
+  expect(article).toMatch(/line-height: ?1\.75/);
+  expect(article).toMatch(/color: ?var\(--ink-blue\)/);
+  expect(article).toMatch(/background-color: ?var\(--mark-green\)/);
   // In the page itself, not in a hidden part that a script shows later.
   expect(article).not.toContain('<div hidden id="S:');
   const nav = await (await page.request.get("/")).text();

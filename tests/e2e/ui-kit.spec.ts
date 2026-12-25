@@ -165,6 +165,43 @@ test("a list can be sorted by dragging", async () => {
   await expect(list.getByRole("listitem").nth(2)).toContainText("Discover");
 });
 
+test("emoji and special characters go in at the cursor of a field", async () => {
+  await open("/content");
+  const message = page.getByRole("textbox", { name: "Message" });
+  await message.fill("Hi you");
+  for (let step = 0; step < 3; step += 1) await message.press("ArrowLeft");
+  await button("Add an emoji").click();
+  const emoji = page.getByRole("dialog", { name: "Add an emoji" });
+  const search = emoji.getByRole("textbox", { name: "Search emoji" });
+  await expect(search).toBeFocused();
+  await expect(emoji).toBeInViewport({ ratio: 1 });
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(violations.map(({ id }) => id)).toEqual([]);
+  await search.fill("rocket");
+  await page.keyboard.press("Enter");
+  await expect(emoji).toBeHidden();
+  await expect(message).toHaveValue("Hi 🚀you");
+  await expect(message).toBeFocused();
+
+  // A button of its own shows the choice.
+  await button(/^Mood/).click();
+  const mood = page.getByRole("dialog", { name: "Choose a mood" });
+  // The one used before is offered first.
+  await expect(mood.getByRole("button", { name: "Recent" })).toBeVisible();
+  await mood.getByRole("textbox").fill("grinning face");
+  await page.keyboard.press("Enter");
+  await expect(button(/^Mood/)).toHaveText(/😀/);
+
+  const price = page.getByRole("textbox", { name: "Price" });
+  await price.press("End");
+  await button("Add a special character").click();
+  await page.getByRole("textbox", { name: "Search characters" }).fill("taka");
+  await page.keyboard.press("Enter");
+  await expect(price).toHaveValue(/৳$/);
+});
+
 test("menus work by keyboard and Escape closes one layer at a time", async () => {
   await open("/overlays");
   await button("Size md").click();
@@ -316,13 +353,17 @@ test("the toolbar aligns a picture, which starts in the middle", async () => {
         : [];
     });
   const align = async (label: string) => {
-    // A narrow bar keeps these in the `+` menu.
-    const tool = page.getByRole("button", { name: label, exact: true });
+    // A narrow bar keeps the list in the `+` menu.
+    const tool = page.getByRole("button", { name: "Alignment" });
     if (await tool.isVisible()) await tool.click();
     else {
       await button("Insert and more tools").click();
-      await page.getByRole("menuitem", { name: label }).click();
+      await page.getByRole("menuitem", { name: "Align", exact: true }).click();
     }
+    await page
+      .getByRole("menuitem", { name: label })
+      .filter({ visible: true })
+      .click();
   };
   const [left, right] = await gaps();
   expect(Math.abs((left ?? 0) - (right ?? 9))).toBeLessThanOrEqual(1);

@@ -22,8 +22,16 @@ function renderMenu() {
         editor: start.editor,
         props: props(start),
       });
+      list.element.classList.add("rte-slash");
       list.element.style.zIndex = "60";
-      unmount = start.mount(list.element);
+      // Inside the editor, which can lie over the whole page (full screen).
+      const { element } = list;
+      start.editor.view.dom.closest(".rte")?.append(element);
+      const release = start.mount(element);
+      unmount = () => {
+        release();
+        element.remove();
+      };
     },
     onUpdate: (next: Props) => list?.updateProps(props(next)),
     onKeyDown: ({ event }: { event: KeyboardEvent }) => {

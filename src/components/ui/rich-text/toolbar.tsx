@@ -1,39 +1,72 @@
 "use client";
 
-import type { Editor } from "@tiptap/core";
 import { Fragment, useRef } from "react";
 
 import { BlockSelect } from "./block-select";
-import type { BlockCommand } from "./commands";
+import { ColorChoices } from "./color-control";
 import { FontFamilyControl } from "./font-family";
 import { FontSizeControl } from "./font-size";
 import { InsertMenu } from "./insert-menu";
-import { LinkControl } from "./link-control";
-import { ToolbarButton, ToolbarDivider } from "./toolbar-button";
-import { buildTools } from "./toolbar-items";
-import type { EditorFlags } from "./use-editor-flags";
+import { BarTool } from "./split-button";
+import { TableGrid } from "./table-grid";
+import { ToolbarDivider } from "./toolbar-button";
+import { buildTools, type ToolContext, type ToolPanel } from "./toolbar-items";
 import { isCompact, splitTools, useBarWidth } from "./use-toolbar-overflow";
 import { useToolbarKeys } from "./use-toolbar-keys";
 
 export function Toolbar({
-  editor,
-  flags,
-  commands,
+  context,
   label,
+  onInk,
+  onMark,
 }: {
-  editor: Editor;
-  flags: EditorFlags;
-  commands: BlockCommand[];
+  context: ToolContext;
   label: string;
+  /** Remembers the colour last used, so its button puts it on again. */
+  onInk: (color: string) => void;
+  onMark: (color: string | null) => void;
 }) {
+  const { editor, flags, commands } = context;
   const ref = useRef<HTMLDivElement>(null);
   const onKeyDown = useToolbarKeys(ref);
   const width = useBarWidth(ref);
   const compact = isCompact(width);
-  const { shown, hidden } = splitTools(
-    buildTools(editor, flags, commands),
-    width,
-  );
+  const { shown, end, hidden } = splitTools(buildTools(context), width);
+
+  const panelOf = (name: ToolPanel) => {
+    if (name === "table") return <TableGrid editor={editor} />;
+    if (name === "ink")
+      return (
+        <ColorChoices
+          use="ink"
+          value={flags.ink}
+          onPick={(color) => {
+            const chain = editor.chain().focus();
+            if (color === null) {
+              chain.unsetColor().run();
+              return;
+            }
+            onInk(color);
+            chain.setColor(color).run();
+          }}
+        />
+      );
+    return (
+      <ColorChoices
+        use="mark"
+        value={flags.mark ?? (flags.highlight ? "" : null)}
+        onPick={(color) => {
+          const chain = editor.chain().focus();
+          if (color === null) {
+            chain.unsetHighlight().run();
+            return;
+          }
+          onMark(color || null);
+          chain.setMark("highlight", { color: color || null }).run();
+        }}
+      />
+    );
+  };
 
   return (
     <div
@@ -60,29 +93,23 @@ export function Toolbar({
           {i === 0 || shown[i - 1]?.group !== tool.group ? (
             <ToolbarDivider />
           ) : null}
-          {tool.custom === "link" ? (
-            <LinkControl editor={editor} active={flags.link} />
-          ) : (
-            <ToolbarButton
-              icon={tool.icon}
-              label={tool.label}
-              active={tool.active}
-              disabled={tool.disabled}
-              title={
-                tool.disabled && tool.reason
-                  ? `${tool.label}: ${tool.reason}`
-                  : tool.label
-              }
-              onClick={tool.run}
-            />
-          )}
+          <BarTool
+            tool={tool}
+            panel={tool.panel ? panelOf(tool.panel.name) : null}
+          />
         </Fragment>
+      ))}
+      <span className="flex-1" />
+      {end.length ? <ToolbarDivider /> : null}
+      {end.map((tool) => (
+        <BarTool key={tool.id} tool={tool} panel={null} />
       ))}
       <InsertMenu
         tools={hidden}
         editor={editor}
         flags={flags}
         showTextStyle={compact}
+        panelOf={panelOf}
       />
     </div>
   );

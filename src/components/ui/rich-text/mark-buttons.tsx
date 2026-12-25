@@ -15,11 +15,12 @@ export function MarkButtons({
   only?: readonly string[];
 }) {
   return MARKS.filter(([mark]) => !only || only.includes(mark)).map(
-    ([mark, label, icon]) => (
+    ([mark, label, icon, shortcut]) => (
       <ToolbarButton
         key={mark}
         icon={icon}
         label={label}
+        shortcut={shortcut}
         active={flags[mark]}
         onClick={() => editor.chain().focus().toggleMark(mark).run()}
       />

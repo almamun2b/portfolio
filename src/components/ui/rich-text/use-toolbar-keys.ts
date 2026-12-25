@@ -4,9 +4,15 @@ const ITEMS = "button:not(:disabled), select:not(:disabled)";
 
 /** The toolbar is one tab stop; arrows, Home and End move inside it (WAI-ARIA toolbar pattern). */
 export function useToolbarKeys(ref: RefObject<HTMLDivElement | null>) {
-  const items = () => [
-    ...(ref.current?.querySelectorAll<HTMLElement>(ITEMS) ?? []),
-  ];
+  const items = () => {
+    const bar = ref.current;
+    if (!bar) return [];
+    // The open menus lie inside the bar too, but have keys of their own.
+    return [...bar.querySelectorAll<HTMLElement>(ITEMS)].filter((item) => {
+      const panel = item.closest("[popover]");
+      return !panel || !bar.contains(panel);
+    });
+  };
 
   useEffect(() => {
     const all = items();

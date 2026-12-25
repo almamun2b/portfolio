@@ -92,9 +92,16 @@ export function MediaCard({ media }: { media: MediaDTO }) {
           </span>
         </span>
       </Link>
-      <span className="absolute top-2 left-2 grid size-8 place-items-center rounded-xl border border-border-strong bg-card-solid">
-        <SelectRow id={media.id} label={media.fileName} />
-      </span>
+      {/* A label, so a press just beside the small box ticks it instead of opening the file. */}
+      <label
+        className="absolute top-2 left-2 grid size-8 cursor-pointer place-items-center"
+        onMouseDown={(event) => {
+          // Shift takes a range of cards; without this it would mark their text.
+          if (event.shiftKey) event.preventDefault();
+        }}
+      >
+        <SelectRow id={media.id} label={media.fileName} solid />
+      </label>
       <div className="absolute top-2 right-2 flex gap-1.5">
         <IconButton
           size="icon-sm"

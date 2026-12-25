@@ -65,6 +65,17 @@
   .rte .prose th p {
     margin: 0;
   }
+  .rte .rte-found {
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--warning) 32%, transparent);
+  }
+  .rte .rte-found-current {
+    outline: 2px solid var(--warning);
+    background: color-mix(in srgb, var(--warning) 55%, transparent);
+  }
+  .rte .prose[data-painting] {
+    cursor: copy;
+  }
   .rte .prose .selectedCell::after {
     content: "";
     position: absolute;
@@ -74,7 +85,7 @@
   }
   .rte .prose ul[data-type="taskList"] {
     list-style: none;
-    padding-left: 0;
+    padding-inline-start: 0;
   }
   .rte .prose ul[data-type="taskList"] li {
     display: flex;

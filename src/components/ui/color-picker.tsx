@@ -129,7 +129,8 @@ function EyeDropperButton({ onPick }: { onPick: (hex: string) => void }) {
   );
 }
 
-function Panel({
+/** The picker itself, for places that open it in a panel of their own. */
+export function ColorPanel({
   value,
   alpha,
   swatches,
@@ -329,7 +330,7 @@ export function ColorPicker({
           </button>
         </PopoverTrigger>
         <PopoverContent aria-label={label} className="w-72 p-4">
-          <Panel
+          <ColorPanel
             value={value}
             alpha={alpha}
             swatches={swatches}

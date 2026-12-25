@@ -59,10 +59,25 @@ describe("sanitizePostHtml", () => {
     expect(out).not.toMatch(/javascript:|data:|http:\/\/insecure/);
   });
 
-  it("opens external links safely", () => {
-    const out = sanitizePostHtml('<a href="https://example.com">x</a>');
-    expect(out).toContain('target="_blank"');
-    expect(out).toContain('rel="noopener noreferrer"');
+  it("opens a link in a new window only when the author chose that", () => {
+    const here = sanitizePostHtml('<a href="https://example.com">x</a>');
+    expect(here).not.toContain("target");
+    expect(here).toContain('rel="noopener noreferrer"');
+    const away = sanitizePostHtml(
+      '<a href="https://example.com" target="_blank" title=" Docs ">x</a>',
+    );
+    expect(away).toContain('target="_blank"');
+    expect(away).toContain('title="Docs"');
+    expect(away).toContain('rel="noopener noreferrer"');
+    expect(
+      sanitizePostHtml('<a href="/contact" target="evil" title=" ">x</a>'),
+    ).toBe('<a href="/contact" rel="noopener">x</a>');
+  });
+
+  it("keeps a phone link", () => {
+    expect(sanitizePostHtml('<a href="tel:+8801">x</a>')).toContain(
+      'href="tel:+8801"',
+    );
   });
 
   it("is stable: sanitizing twice changes nothing", () => {
@@ -355,5 +370,41 @@ describe("the font of a piece of text", () => {
     expect(deviceFont("Georgia")?.stack).toBe("'Georgia', serif");
     expect(deviceFont("Fira Code")?.stack).toMatch(/monospace$/);
     expect(deviceFont("Noto Sans")?.stack).toMatch(/sans-serif$/);
+  });
+});
+
+describe("styles of the editor's own", () => {
+  const keeps = [
+    '<p style="line-height:1.5">a</p>',
+    '<p style="text-align:justify;line-height:2">a</p>',
+    '<h2 data-indent="3">a</h2>',
+    '<p dir="rtl">a</p>',
+    '<ol style="list-style-type:lower-greek" start="4"><li>a</li></ol>',
+    '<ol style="list-style-type:bengali"><li>a</li></ol>',
+    '<ul style="list-style-type:square"><li>a</li></ul>',
+    '<p><span style="color:var(--ink-red)">a</span></p>',
+    '<p><span style="color:#12ab9f">a</span></p>',
+    // What the browser makes of a hex colour.
+    '<p><span style="color:rgb(18, 171, 159)">a</span></p>',
+    '<p><mark style="background-color:var(--mark-yellow)">a</mark></p>',
+    '<p><mark style="background-color:#ffff00;color:#000000">a</mark></p>',
+  ];
+  it.each(keeps)("keeps %s", (html) => {
+    expect(sanitizePostHtml(html)).toBe(html);
+  });
+
+  it.each([
+    '<p style="line-height:99">a</p>',
+    '<p style="color:#123456">a</p>',
+    '<p data-indent="7" dir="auto">a</p>',
+    '<ol style="list-style-type:url(x)" type="a"><li>a</li></ol>',
+    '<ul style="list-style-type:decimal"><li>a</li></ul>',
+    '<p><span style="color:var(--background)">a</span></p>',
+    '<p><span style="color:rgba(1,2,3,0.1);position:fixed">a</span></p>',
+    '<p><mark style="background-color:red;color:#123456">a</mark></p>',
+  ])("drops what is not on its list: %s", (html) => {
+    expect(sanitizePostHtml(html)).not.toMatch(
+      /style|data-indent="|dir="|type=/,
+    );
   });
 });

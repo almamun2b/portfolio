@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { colorOf } from "./colors";
 import { fontOf } from "./fonts";
 
 /** The stored shape of an article: a TipTap (ProseMirror) document with an allow-list of nodes and marks. */
@@ -35,7 +36,6 @@ const SIMPLE_MARKS = [
   "underline",
   "strike",
   "code",
-  "highlight",
   "subscript",
   "superscript",
 ] as const;
@@ -67,7 +67,22 @@ const mark = z.union([
         .string()
         .refine((v) => fontOf(v) !== null, "Choose a font from the list.")
         .nullish(),
+      color: z
+        .string()
+        .refine((v) => colorOf("ink", v) !== null, "Choose a colour.")
+        .nullish(),
     }),
+  }),
+  z.object({
+    type: z.literal("highlight"),
+    attrs: z
+      .looseObject({
+        color: z
+          .string()
+          .refine((v) => colorOf("mark", v) !== null, "Choose a colour.")
+          .nullish(),
+      })
+      .optional(),
   }),
   z.object({
     type: z.literal("link"),

@@ -1,20 +1,32 @@
 import type { Editor } from "@tiptap/core";
-import {
-  AlignCenter,
-  AlignLeft,
-  AlignRight,
-  ArrowDown,
-  ArrowUp,
-  Link2,
-  type LucideIcon,
-  Redo2,
-  Undo2,
-} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
-import { setAlign, SIDES } from "./align";
-import { moveBlock, type BlockCommand } from "./commands";
-import { MARKS } from "./marks";
+import type { TextSide } from "./align";
+import type { BlockCommand } from "./commands";
+import { blockTools, insertTools } from "./tools-blocks";
+import { colorTools, textMenuTools, textTools } from "./tools-text";
+import { paragraphTools } from "./tools-paragraph";
+import { historyTools, moveTools, workTools } from "./tools-work";
 import type { EditorFlags } from "./use-editor-flags";
+
+/** The headings of the `+` menu, in order. */
+export const SECTIONS = ["Insert", "Text", "Paragraph", "Tools"] as const;
+export type Section = (typeof SECTIONS)[number];
+
+/** One choice behind a tool's ▾. */
+export interface ToolOption {
+  id: string;
+  label: string;
+  icon?: LucideIcon;
+  /** Drawn before the name: "i, ii, iii". */
+  sample?: string;
+  active?: boolean;
+  shortcut?: string;
+  run: () => void;
+}
+
+/** Tools whose ▾ opens a panel of its own. */
+export type ToolPanel = "ink" | "mark" | "table";
 
 /**
  * One tool of the editor. The bar and the `+` menu both read this list, so a tool is defined once and shows up
@@ -24,152 +36,70 @@ export interface ToolItem {
   id: string;
   /** Tools of one group sit together; a divider separates groups. */
   group: string;
+  /** Its heading in the `+` menu. */
+  section: Section;
   label: string;
+  /** What its button in the bar does, when that is only one of its choices. */
+  barLabel?: string;
   icon: LucideIcon;
   run: () => void;
   active?: boolean;
   disabled?: boolean;
   /** Why it is disabled, shown as its tooltip. */
   reason?: string;
+  /** "Mod+Shift+L"; Mod is Ctrl, or ⌘ on a Mac. */
+  shortcut?: string;
+  /** What ▾ lists. */
+  options?: { label: string; list: ToolOption[] };
+  /** What ▾ opens instead of a list. */
+  panel?: { label: string; name: ToolPanel };
+  /** The button does nothing by itself: all of it opens the list. */
+  listOnly?: boolean;
+  /** The colour drawn under the icon. */
+  color?: string;
   /** Never leaves the bar (the most used tools). */
   pinned?: boolean;
-  /** Brings its own control to the bar (the link popover), so it never goes into the menu. */
-  custom?: "link";
-  /** Only ever in the `+` menu: it is a rare block. */
+  /** At the right end of the bar. */
+  end?: boolean;
+  /** Only ever in the `+` menu: it is a rare tool. */
   menuOnly?: boolean;
 }
 
-/** The group of the tools that take a web address; the `+` menu lists them under their own heading. */
-export const WEB_GROUP = "web";
+export type DialogName =
+  "link" | "characters" | "emoji" | "source" | "preview" | "check";
 
-export function buildTools(
-  editor: Editor,
-  flags: EditorFlags,
-  commands: BlockCommand[],
-): ToolItem[] {
-  const chain = () => editor.chain().focus();
-  const block = (
-    title: string,
-    group: string,
-    active: boolean,
-    extra: Partial<ToolItem> = {},
-  ): ToolItem[] => {
-    const command = commands.find((c) => c.title === title);
-    if (!command) return [];
-    return [
-      {
-        id: title,
-        group,
-        label: title,
-        icon: command.icon,
-        active,
-        run: () => {
-          command.run(editor);
-        },
-        ...(command.disabled
-          ? {
-              disabled: true,
-              reason: "The media library is not connected here",
-            }
-          : {}),
-        ...extra,
-      },
-    ];
-  };
-  const marks = MARKS.map(([mark, label, icon]): ToolItem => ({
-    id: mark,
-    group: "text",
-    label,
-    icon,
-    active: flags[mark],
-    run: () => chain().toggleMark(mark).run(),
-    pinned: mark === "bold" || mark === "italic",
-  }));
-  const [bold, italic, ...otherMarks] = marks;
-  const link: ToolItem = {
-    id: "link",
-    group: "text",
-    label: "Link",
-    icon: Link2,
-    active: flags.link,
-    run: () => {
-      // Never called: `custom: "link"` renders the link popover instead of a button.
-    },
-    pinned: true,
-    custom: "link",
-  };
-  const align = SIDES.map((side, i): ToolItem => ({
-    id: `align-${side}`,
-    group: "align",
-    label: `Align ${side}`,
-    icon: [AlignLeft, AlignCenter, AlignRight][i] ?? AlignLeft,
-    active: flags[side],
-    run: () => setAlign(editor, side),
-  }));
-  const undoRedo: ToolItem[] = [
-    {
-      id: "undo",
-      group: "history",
-      label: "Undo",
-      icon: Undo2,
-      disabled: !flags.canUndo,
-      run: () => chain().undo().run(),
-    },
-    {
-      id: "redo",
-      group: "history",
-      label: "Redo",
-      icon: Redo2,
-      disabled: !flags.canRedo,
-      run: () => chain().redo().run(),
-    },
-  ];
-  const moveBlockTools: ToolItem[] = [
-    {
-      id: "up",
-      group: "move",
-      label: "Move block up",
-      icon: ArrowUp,
-      run: () => {
-        moveBlock(editor, -1);
-      },
-    },
-    {
-      id: "down",
-      group: "move",
-      label: "Move block down",
-      icon: ArrowDown,
-      run: () => {
-        moveBlock(editor, 1);
-      },
-    },
-  ];
+/** What the tools need besides the document. */
+export interface ToolContext {
+  editor: Editor;
+  flags: EditorFlags;
+  commands: BlockCommand[];
+  /** The colours the two colour buttons put on; null is the site's own highlight. */
+  ink: string;
+  mark: string | null;
+  /** The side the align button puts text on: the last one chosen. */
+  side: TextSide;
+  setSide: (side: TextSide) => void;
+  open: (dialog: DialogName) => void;
+  /** Without it there is no preview. */
+  canPreview: boolean;
+  finding: boolean;
+  toggleFind: () => void;
+  full: boolean;
+  toggleFull: () => void;
+  spelling: boolean;
+  toggleSpelling: () => void;
+}
 
+export function buildTools(context: ToolContext): ToolItem[] {
   return [
-    // First, so Undo and Redo stay in the bar and only the least used tools go into the `+` menu.
-    ...undoRedo,
-    ...(bold && italic ? [bold, italic] : []),
-    link,
-    // The code block sits right after inline code, so the two code tools are side by side.
-    ...otherMarks.flatMap((tool) =>
-      tool.id === "code"
-        ? [tool, ...block("Code", "text", flags.codeLanguage !== null)]
-        : [tool],
-    ),
-    ...align,
-    ...block("Bulleted list", "lists", flags.bulletList),
-    ...block("Numbered list", "lists", flags.orderedList),
-    ...block("Checklist", "lists", flags.taskList),
-    ...block("Quote", "lists", flags.blockquote),
-    ...block("Image", "insert", false),
-    ...block("Video", "insert", false),
-    ...block("Table", "insert", flags.table),
-    ...moveBlockTools,
-    ...block("Callout", "more", false, { menuOnly: true }),
-    ...block("Divider", "more", false, { menuOnly: true }),
-    // Last in the `+` menu, in a section of their own: they need no media library.
-    ...block("Image from URL", WEB_GROUP, false, { menuOnly: true }),
-    ...block("Video from URL", WEB_GROUP, false, { menuOnly: true }),
-    ...block("Audio from URL", WEB_GROUP, false, { menuOnly: true }),
+    ...historyTools(context),
+    ...textTools(context),
+    ...colorTools(context),
+    ...paragraphTools(context),
+    ...insertTools(context),
+    ...blockTools(context),
+    ...moveTools(context),
+    ...textMenuTools(context),
+    ...workTools(context),
   ];
 }
