@@ -216,7 +216,7 @@ test("separate project and blog categories, a project, and a post go from draft 
   await expect(page.getByText("Project saved.")).toBeVisible();
   await dismissToasts(page);
   // Coming back to the form must not announce the old save again.
-  await page.getByRole("link", { name: "Back to projects" }).click();
+  await page.getByRole("link", { name: "Back to projects" }).first().click();
   await expect(page).toHaveURL(/\/admin\/projects$/);
   await page.goBack();
   await expect(field(page, "Title")).toBeVisible();

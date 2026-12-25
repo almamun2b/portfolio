@@ -2,12 +2,15 @@ import { Card } from "@/components/ui/card";
 import { TableSkeleton } from "@/components/ui/data-table";
 import { Skeleton } from "@/components/ui/misc";
 
-/** Matches PageHeader, so the title doesn't jump when content arrives. */
-export function HeaderSkeleton() {
+/** Matches PageHeader, so the title doesn't jump when content arrives. `back` keeps room for its arrow. */
+export function HeaderSkeleton({ back = false }: { back?: boolean }) {
   return (
-    <div role="status" className="flex flex-col gap-2">
-      <Skeleton className="h-8 w-56" />
-      <Skeleton className="h-4 w-80 max-w-full" />
+    <div role="status" className="flex items-start gap-3">
+      {back ? <Skeleton className="size-9 shrink-0 rounded-full" /> : null}
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <Skeleton className="h-8 w-56 max-w-full" />
+        <Skeleton className="h-4 w-80 max-w-full" />
+      </div>
       <span className="sr-only">Loading</span>
     </div>
   );
@@ -89,10 +92,10 @@ export function ActivitySkeleton() {
  * re-renders below their shared layout, so the dashboard-level boundary can't
  * cover it and every page needs a boundary of its own to navigate instantly.
  */
-export function PageSkeleton() {
+export function PageSkeleton({ back = false }: { back?: boolean }) {
   return (
     <div className="flex flex-col gap-8">
-      <HeaderSkeleton />
+      <HeaderSkeleton back={back} />
       <Card role="status" className="flex flex-col gap-4 p-6">
         <span className="sr-only">Loading</span>
         <Skeleton className="h-6 w-48" />

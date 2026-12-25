@@ -23,6 +23,7 @@ export default async function MessagePage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
+        back={{ href: "/admin/messages", label: "Back to inbox" }}
         title={message.subject ?? `Message from ${message.name}`}
         description={
           <>
@@ -46,14 +47,11 @@ export default async function MessagePage({
           </div>
         </dl>
         <p className="leading-relaxed whitespace-pre-wrap">{message.body}</p>
-        <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="flex">
           <ButtonLink
             href={`mailto:${message.email}?subject=${encodeURIComponent(`Re: ${subject}`)}`}
           >
             <Mail aria-hidden="true" /> Reply by email
-          </ButtonLink>
-          <ButtonLink href="/admin/messages" variant="outline">
-            Back to inbox
           </ButtonLink>
         </div>
       </Card>

@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { env } from "../../src/env-node";
+import { expectAccessible } from "./media-helpers";
 
 // The UI kit shows every component, so it is where they are tested: each page
 // is checked with axe, and the custom controls are worked by keyboard.
@@ -521,4 +522,35 @@ test("a pretend upload shows progress, fails, and can be retried", async () => {
   ).toBeVisible();
   await inputs.nth(2).setInputFiles(file);
   await expect(page.getByText(/file type isn't allowed/)).toBeVisible();
+});
+
+// Here because this file is signed in already, and signing in is rate limited.
+test("the back arrow leads to the list as it was left", async () => {
+  const main = page.getByRole("main");
+
+  // Opened directly: the plain list, by keyboard.
+  await page.goto("/admin/projects/new");
+  const toProjects = main
+    .getByRole("link", { name: "Back to projects" })
+    .first();
+  await expect(toProjects).toHaveAttribute("href", "/admin/projects");
+  await expectAccessible(page);
+  await toProjects.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/admin\/projects$/);
+  await expect(main.getByRole("link", { name: /^Back to/ })).toHaveCount(0);
+
+  // From a list with a filter: that filter comes back.
+  await page.goto("/admin/projects?limit=20&status=PUBLISHED");
+  await main.getByRole("link", { name: "Add project" }).click();
+  await expect(page).toHaveURL(/\/admin\/projects\/new$/);
+  await toProjects.click();
+  await expect(page).toHaveURL(/\/admin\/projects\?limit=20&status=PUBLISHED$/);
+
+  // By way of another part of the admin: the plain list again.
+  await page.goto("/admin/settings");
+  await page.goto("/admin/blogs/new");
+  await expect(
+    main.getByRole("link", { name: "Back to posts" }).first(),
+  ).toHaveAttribute("href", "/admin/blogs");
 });

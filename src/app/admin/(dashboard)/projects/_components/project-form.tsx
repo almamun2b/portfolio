@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ActionForm } from "@/components/forms/action-form";
 import { SelectField } from "@/components/forms/form-fields";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { ButtonLink } from "@/components/ui/button-link";
+import { BackLink } from "@/components/ui/back-link";
 import { Card } from "@/components/ui/card";
 import type { ProjectAdminDTO } from "@/lib/dto";
 import {
@@ -64,9 +64,7 @@ export function ProjectForm({
           />
         </div>
         <div className="flex flex-col-reverse gap-3 sm:flex-row">
-          <ButtonLink href="/admin/projects" variant="outline">
-            Back to projects
-          </ButtonLink>
+          <BackLink href="/admin/projects" label="Back to projects" text />
           <SubmitButton pendingLabel="Saving">
             <Save aria-hidden="true" />{" "}
             {project ? "Save project" : "Create project"}

@@ -4,6 +4,8 @@ import { PageSkeleton } from "@/components/admin/skeletons";
 
 export default function Template({ children }: { children: ReactNode }) {
   return (
-    <LoadingBoundary fallback={<PageSkeleton />}>{children}</LoadingBoundary>
+    <LoadingBoundary fallback={<PageSkeleton back />}>
+      {children}
+    </LoadingBoundary>
   );
 }

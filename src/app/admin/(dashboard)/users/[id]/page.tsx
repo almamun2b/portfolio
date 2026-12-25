@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { AuditList } from "@/components/admin/audit-list";
 import { SessionList } from "@/components/admin/session-list";
 import { Avatar } from "@/components/ui/avatar";
+import { BackLink } from "@/components/ui/back-link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDateTime } from "@/lib/format";
@@ -50,7 +51,8 @@ export default async function UserDetailPage({
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 items-center gap-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <BackLink href="/admin/users" label="Back to users" />
           <Avatar
             name={user.name}
             email={user.email}
