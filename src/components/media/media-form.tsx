@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { ActionForm } from "@/components/forms/action-form";
 import {
   TextareaField,
@@ -10,11 +10,8 @@ import {
 import { Field } from "@/components/ui/field";
 import { InputGroup } from "@/components/ui/input-group";
 import { toast } from "@/components/ui/toast";
-import type { ActionResult } from "@/lib/action-result";
 import type { MediaDTO, UpdatedMediaDTO } from "@/lib/dto";
 import { updateMediaAction } from "@/server/modules/media/media.actions";
-import { ReplaceField } from "./replace-field";
-import { sendReplacement } from "./send-file";
 
 const NAME_HINT =
   "The end of its link. If another file has the name, a number is added.";
@@ -40,9 +37,9 @@ function FileNameField({ fileName }: { fileName: string }) {
 }
 
 /**
- * The one form for a library file: what it is called, its name in the link, its
- * description, and another file in its place. Used on the file's page and in
- * the window that opens from the library and after an upload.
+ * The one form for a library file: what it is called, its name in the link and
+ * its description. Used on the file's page and in the window that opens from
+ * the library and after an upload.
  */
 export function MediaForm({
   media,
@@ -56,39 +53,10 @@ export function MediaForm({
   /** The row of buttons. */
   children: ReactNode;
 }) {
-  const [file, setFile] = useState<File | null>(null);
-  const [percent, setPercent] = useState<number | null>(null);
-
-  const saveWithFile = async (
-    before: ActionResult<UpdatedMediaDTO> | null,
-    data: FormData,
-  ): Promise<ActionResult<UpdatedMediaDTO>> => {
-    if (!file) return updateMediaAction(before, data);
-    setPercent(0);
-    try {
-      const sent = await sendReplacement(file, {
-        kinds: [media.kind],
-        visibility: media.visibility,
-        onProgress: setPercent,
-      });
-      data.set("replacement", JSON.stringify(sent));
-      return await updateMediaAction(before, data);
-    } catch (error) {
-      return {
-        ok: false,
-        error: error instanceof Error ? error.message : "The upload failed.",
-      };
-    } finally {
-      setPercent(null);
-    }
-  };
-
   return (
     <ActionForm<UpdatedMediaDTO>
-      // Without a file the action itself, which also works before the page's scripts do.
-      action={file ? saveWithFile : updateMediaAction}
+      action={updateMediaAction}
       onSuccess={(saved) => {
-        setFile(null);
         // The name can differ from the one that was typed.
         toast.success(
           saved.moved ? `Saved as ${saved.fileName}.` : "File details saved.",
@@ -124,12 +92,6 @@ export function MediaForm({
           className="min-h-0"
         />
       )}
-      <ReplaceField
-        media={media}
-        file={file}
-        onChange={setFile}
-        percent={percent}
-      />
       {children}
     </ActionForm>
   );

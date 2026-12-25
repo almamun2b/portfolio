@@ -4,6 +4,7 @@ import {
   mediaIdSchema,
   mediaIdsSchema,
   prepareUploadSchema,
+  replaceMediaSchema,
   saveUploadSchema,
   syncMediaSchema,
   updateMediaSchema,
@@ -12,7 +13,7 @@ import { adminAction } from "@/server/core/action";
 import { mediaTags } from "./media.constants";
 import { deleteMedia, deleteMediaFiles } from "./media.delete";
 import { syncMedia } from "./media.sync";
-import { updateMedia } from "./media.update";
+import { replaceMedia, updateMedia } from "./media.update";
 import { prepareUpload, saveUpload } from "./media.upload";
 
 export const prepareUploadAction = adminAction(
@@ -40,6 +41,13 @@ export const updateMediaAction = adminAction(
   "media.update",
   updateMediaSchema,
   (data) => updateMedia(data),
+  { tags: mediaTags.update },
+);
+
+export const replaceMediaAction = adminAction(
+  "media.replace",
+  replaceMediaSchema,
+  (data) => replaceMedia(data),
   { tags: mediaTags.update },
 );
 

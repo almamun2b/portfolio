@@ -42,16 +42,17 @@ export function BulkDelete() {
 
   return (
     <>
-      <SelectionBar noun="file">
+      <SelectionBar noun="file" inline>
         <Button
           variant="outline"
           size="sm"
-          className="text-error"
+          className="text-error max-sm:px-2.5"
           onClick={() => {
             setConfirming(true);
           }}
         >
-          <Trash2 aria-hidden="true" /> Delete
+          <Trash2 aria-hidden="true" />
+          <span className="max-sm:sr-only">Delete</span>
         </Button>
       </SelectionBar>
       <ConfirmDialog

@@ -132,7 +132,7 @@ test("a file is renamed, replaced everywhere, and deleted with others", async ({
   await edit.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText(`Saved as ${name}-3.png.`)).toBeVisible();
   await expect(edit).toBeHidden();
-  await expect(list.getByText("টিমের ছবি")).toBeVisible();
+  await expect(list.getByRole("link", { name: "টিমের ছবি" })).toBeVisible();
   const [renamed] = await find(request, `${name}-3`);
   expect(renamed).toMatchObject({ id: third.id, name: "টিমের ছবি" });
   await check(renamed?.url ?? "", 600);
@@ -143,17 +143,21 @@ test("a file is renamed, replaced everywhere, and deleted with others", async ({
   expect(old.status()).toBe(308);
   expect(old.headers().location).toBe(renamed?.url);
 
-  // Replace the picture on the file's own page.
+  // Replace the picture from the file's own page: choose, confirm, done.
   await page.goto(`/admin/media/${third.id}`);
-  await page.locator("form input[type=file]").setInputFiles({
+  await page.getByRole("main").locator("input[type=file]").setInputFiles({
     name: "another.png",
     mimeType: "image/png",
     buffer: TALL_PNG,
   });
-  await expect(page.getByText(/takes its place in 2 places/)).toBeVisible();
+  const replace = page.getByRole("dialog", { name: "Replace this image?" });
+  await expect(replace).toContainText("takes its place in 2 places");
   await expectAccessible(page);
-  await page.getByRole("button", { name: "Save details" }).click();
-  await expect(page.getByText(`Saved as ${name}-4.png.`)).toBeVisible();
+  // Nothing happens before the confirmation.
+  expect((await find(request, `${name}-3`))[0]?.url).toBe(renamed?.url);
+  await replace.getByRole("button", { name: "Replace image" }).click();
+  await expect(page.getByText("Image replaced.")).toBeVisible();
+  await expect(replace).toBeHidden();
   await expect(page.getByText("20 × 60 px")).toBeVisible();
   await expect(page.getByLabel(/^File name/)).toHaveValue(`${name}-4`);
   const [replaced] = await find(request, `${name}-4`);
@@ -183,8 +187,13 @@ test("a file is renamed, replaced everywhere, and deleted with others", async ({
 
   // Delete them together: the one the posts show stays.
   await page.goto(`/admin/media?searchTerm=${name}`);
+  const top = async () => (await list.boundingBox())?.y;
+  await expect(list.getByRole("listitem")).toHaveCount(3);
+  const before = await top();
   await page.getByRole("checkbox", { name: /^Select all/ }).check();
-  await expect(page.getByText("3 files selected")).toBeVisible();
+  await expect(page.getByRole("toolbar")).toContainText(/3 (files )?selected/);
+  // The bar comes into the row that is there, so no card moves.
+  expect(await top()).toBe(before);
   await expectAccessible(page);
   await page
     .getByRole("toolbar", { name: /selected/ })
@@ -340,9 +349,7 @@ test("a cover's description is the post's own", async ({ page }, info) => {
   await page.getByRole("button", { name: /^Choose cover image/ }).click();
   const picker = page.getByRole("dialog", { name: "Choose an image" });
   await picker.getByRole("searchbox").fill(name);
-  await picker
-    .getByRole("button", { name: `${name} ${name}.png`, exact: true })
-    .dblclick();
+  await picker.getByRole("button", { name, exact: true }).dblclick();
   const alt = page.getByLabel(/^Description \(alt text\)/);
   await expect(alt).toHaveValue("From the library");
   await alt.fill("Only for this post");

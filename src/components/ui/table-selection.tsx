@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import { X } from "lucide-react";
+import { Eraser } from "lucide-react";
 import { createContext, use, useRef, useState, type ReactNode } from "react";
 import { Checkbox } from "./checkbox";
 import { IconButton } from "./button";
@@ -101,11 +101,14 @@ export function SelectRow({ id, label }: { id: string; label: string }) {
 /** Shows once a row is selected: the count, the caller's actions, and a clear button. */
 export function SelectionBar({
   noun = "row",
+  inline = false,
   children,
   className,
 }: {
   /** Singular; an "s" is added for more than one. */
   noun?: string;
+  /** In the row of the "Select all" box, at its end, in place of a row of its own. */
+  inline?: boolean;
   children: ReactNode;
   className?: string;
 }) {
@@ -121,12 +124,19 @@ export function SelectionBar({
           role="toolbar"
           aria-label="Actions for the selected rows"
           className={cn(
-            "flex flex-wrap items-center gap-2 border-b border-border-strong bg-primary/10 px-4 py-2 text-sm",
+            "flex items-center gap-2 text-sm",
+            inline
+              ? "ml-auto whitespace-nowrap"
+              : "flex-wrap border-b border-border-strong bg-primary/10 px-4 py-2",
             className,
           )}
         >
-          <span className="mr-auto font-medium">
-            {count} {count === 1 ? noun : `${noun}s`} selected
+          <span className={cn("font-medium", inline ? "mr-1" : "mr-auto")}>
+            {count}{" "}
+            <span className={cn(inline && "max-sm:hidden")}>
+              {count === 1 ? noun : `${noun}s`}{" "}
+            </span>
+            selected
           </span>
           {children}
           <IconButton
@@ -136,7 +146,7 @@ export function SelectionBar({
               setSelected([]);
             }}
           >
-            <X aria-hidden="true" />
+            <Eraser aria-hidden="true" />
           </IconButton>
         </div>
       ) : null}

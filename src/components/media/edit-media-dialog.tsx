@@ -7,6 +7,7 @@ import { Dialog } from "@/components/ui/dialog";
 import type { MediaDTO } from "@/lib/dto";
 import { MediaForm } from "./media-form";
 import { MediaThumb } from "./media-thumb";
+import { ReplaceMedia } from "./replace-media";
 
 /** The form for one file in a window of its own. */
 export function EditMediaDialog({
@@ -15,6 +16,7 @@ export function EditMediaDialog({
   onClose,
 }: {
   media: MediaDTO;
+  /** After a save, which closes the window, and after the file was replaced, which doesn't. */
   onSaved?: (media: MediaDTO) => void;
   onClose: () => void;
 }) {
@@ -30,8 +32,11 @@ export function EditMediaDialog({
       <MediaThumb
         media={media}
         sizes="24rem"
-        className="mb-4 aspect-video rounded-2xl border border-border-strong"
+        className="aspect-video rounded-2xl border border-border-strong"
       />
+      <div className="mt-3 mb-4">
+        <ReplaceMedia media={media} size="sm" onReplaced={onSaved} />
+      </div>
       <MediaForm
         media={media}
         onSaved={(saved) => {

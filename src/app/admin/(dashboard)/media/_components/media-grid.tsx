@@ -48,10 +48,13 @@ export function MediaGrid({
   return (
     <Card className="flex min-h-0 flex-1 flex-col">
       <TableSelection ids={data.data.map(({ id }) => id)}>
-        <div className="border-b border-border-strong px-4 py-2.5">
-          <SelectAllRows>Select all on this page</SelectAllRows>
+        {/* One row of a fixed height, so the files stay where they are when one is ticked. */}
+        <div className="flex h-13 shrink-0 items-center gap-3 border-b border-border-strong px-4 transition-colors has-[[role=toolbar]]:bg-primary/10">
+          <SelectAllRows>
+            Select all<span className="max-sm:sr-only"> on this page</span>
+          </SelectAllRows>
+          <BulkDelete />
         </div>
-        <BulkDelete />
         {/* Only the files scroll; the page links stay at the bottom, as under a table. */}
         <ul
           aria-label="Files"

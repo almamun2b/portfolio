@@ -2,7 +2,7 @@ import "server-only";
 import type { UpdatedMediaDTO } from "@/lib/dto";
 import { fileNameOf, parseKey, partsOf } from "@/lib/media/pathname";
 import { ownsFile } from "@/lib/media/storage-config";
-import type { UpdateMediaInput } from "@/lib/schemas/media";
+import type { ReplaceMediaInput, UpdateMediaInput } from "@/lib/schemas/media";
 import { writeAudit } from "@/server/core/audit";
 import { db } from "@/server/core/db";
 import { AppError } from "@/server/core/errors/app-error";
@@ -45,7 +45,7 @@ type Columns = Partial<
 /** Saves the row and, when it got another address, everything that names the old one. */
 async function saveChange(
   before: Target,
-  { name, alt }: Pick<UpdateMediaInput, "name" | "alt">,
+  { name, alt }: { name: string; alt?: string | null | undefined },
   actorId: string,
   moved?: {
     path: string;
@@ -157,30 +157,46 @@ async function removeReplaced({ pathname, driver, environment }: Target) {
   }
 }
 
-/**
- * Puts another file in its place, wherever it is shown. It gets the next free
- * name: under the old one, browsers would show the old picture for a day.
- */
-async function replace(
-  before: Target,
-  name: string,
-  input: UpdateMediaInput & {
-    replacement: NonNullable<UpdateMediaInput["replacement"]>;
-  },
-  actorId: string,
+export async function updateMedia(
+  input: UpdateMediaInput,
 ): Promise<UpdatedMediaDTO> {
-  const { width, height, duration, fingerprint, ...sent } = input.replacement;
+  const actor = await assertAdmin();
+  const before = await findTarget(input.id);
+  if (!before) throw gone();
+  const current = partsOf(before.url).name;
+  // One that wasn't touched stays, even if it is longer than a new one may be.
+  const { fileName = current } = input;
+  const name = [current, before.fileName].includes(fileName)
+    ? current
+    : (fileNameOf(fileName) ?? current);
+  if (name !== current) return rename(before, name, input, actor.id);
+  return saveChange(before, input, actor.id);
+}
+
+/**
+ * Puts another file in its place, wherever it is shown; its name and
+ * description stay. It gets the next free file name: under the old one,
+ * browsers would show the old picture for a day.
+ */
+export async function replaceMedia({
+  id,
+  upload,
+}: ReplaceMediaInput): Promise<UpdatedMediaDTO> {
+  const actor = await assertAdmin();
+  const before = await findTarget(id);
+  if (!before) throw gone();
+  const { width, height, duration, fingerprint, ...sent } = upload;
   const file = await checkArrived(sent);
   if (file.rule.kind !== before.kind || file.visibility !== before.visibility)
     throw AppError.badRequest(
       "Replace a file with one of the same kind, sent for the same visibility.",
     );
-  const { folder } = partsOf(before.url);
+  const { folder, name } = partsOf(before.url);
   const saved = await keepArrived(
     { ...file, folder },
     name,
     ({ path }, columns) =>
-      saveChange(before, input, actorId, {
+      saveChange(before, before, actor.id, {
         path,
         columns: {
           ...columns,
@@ -195,23 +211,4 @@ async function replace(
   );
   await removeReplaced(before);
   return saved;
-}
-
-export async function updateMedia(
-  input: UpdateMediaInput,
-): Promise<UpdatedMediaDTO> {
-  const actor = await assertAdmin();
-  const before = await findTarget(input.id);
-  if (!before) throw gone();
-  const current = partsOf(before.url).name;
-  // One that wasn't touched stays, even if it is longer than a new one may be.
-  const { fileName = current } = input;
-  const name = [current, before.fileName].includes(fileName)
-    ? current
-    : (fileNameOf(fileName) ?? current);
-  const { replacement } = input;
-  if (replacement)
-    return replace(before, name, { ...input, replacement }, actor.id);
-  if (name !== current) return rename(before, name, input, actor.id);
-  return saveChange(before, input, actor.id);
 }

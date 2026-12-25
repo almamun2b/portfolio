@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import { Pencil, Trash2 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -7,21 +8,22 @@ import { useState } from "react";
 import { useConfirmAction } from "@/components/forms/use-confirm-action";
 import { EditMediaDialog } from "@/components/media/edit-media-dialog";
 import { MediaThumb } from "@/components/media/media-thumb";
-import { Button, IconButton } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { SelectRow } from "@/components/ui/table-selection";
 import type { MediaDTO } from "@/lib/dto";
 import { formatBytes } from "@/lib/files";
-import { KIND_LABELS } from "@/lib/media/rules";
 import { deleteMediaAction } from "@/server/modules/media/media.actions";
 
-/** "Image, 1200 × 800, 240 KB" */
-function summary(media: MediaDTO): string {
+/** A button that stays readable on any picture: the usual hover colour is see-through. */
+const ON_PICTURE =
+  "size-8 rounded-xl border border-border-strong bg-card-solid hover:bg-card-solid";
+
+/** "1200 × 800, 240 KB" */
+function summary({ width, height, size }: MediaDTO): string {
   const pixels =
-    media.width && media.height
-      ? `${String(media.width)} × ${String(media.height)}, `
-      : "";
-  return `${KIND_LABELS[media.kind]}, ${pixels}${formatBytes(media.size)}`;
+    width && height ? `${String(width)} × ${String(height)}, ` : "";
+  return `${pixels}${formatBytes(size)}`;
 }
 
 /** The server refuses while a post or project still shows the file, and the window says which. */
@@ -39,7 +41,7 @@ function DeleteFile({ media }: { media: MediaDTO }) {
       <IconButton
         size="icon-sm"
         label={`Delete ${media.fileName}`}
-        className="text-error"
+        className={cn(ON_PICTURE, "text-error hover:border-error")}
         onClick={() => {
           setConfirming(true);
         }}
@@ -81,35 +83,32 @@ export function MediaCard({ media }: { media: MediaDTO }) {
         className="group flex flex-1 flex-col rounded-2xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
         <MediaThumb media={media} />
-        <span className="flex min-w-0 flex-col gap-0.5 px-3 pt-3">
+        <span className="flex min-w-0 flex-col gap-0.5 px-3 py-2.5">
           <span className="truncate text-sm font-medium group-hover:text-primary-strong">
             {media.name}
-          </span>
-          <span
-            className="truncate text-xs text-muted-foreground"
-            title={media.fileName}
-          >
-            {media.fileName}
           </span>
           <span className="truncate text-xs text-muted-foreground">
             {summary(media)}
           </span>
         </span>
       </Link>
-      <span className="absolute top-2 right-2 grid size-8 place-items-center rounded-xl border border-border-strong bg-card-solid">
+      <span className="absolute top-2 left-2 grid size-8 place-items-center rounded-xl border border-border-strong bg-card-solid">
         <SelectRow id={media.id} label={media.fileName} />
       </span>
-      <div className="flex items-center justify-between gap-2 p-2 pt-1.5">
-        <Button
-          size="xs"
-          variant="ghost"
-          aria-label={`Edit ${media.fileName}`}
+      <div className="absolute top-2 right-2 flex gap-1.5">
+        <IconButton
+          size="icon-sm"
+          label={`Edit ${media.fileName}`}
+          className={cn(
+            ON_PICTURE,
+            "hover:border-primary hover:text-primary-strong",
+          )}
           onClick={() => {
             setEditing(true);
           }}
         >
-          <Pencil aria-hidden="true" /> Edit
-        </Button>
+          <Pencil aria-hidden="true" />
+        </IconButton>
         <DeleteFile media={media} />
       </div>
       {editing ? (

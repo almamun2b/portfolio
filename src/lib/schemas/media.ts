@@ -3,7 +3,7 @@ import { MEDIA_KINDS, MEDIA_VISIBILITIES } from "@/lib/media/rules";
 import { MEDIA_DRIVERS } from "@/lib/media/storage-config";
 import { idSchema, listBase, sortByParam, sortOrder } from "./common";
 import { fileNameOf } from "@/lib/media/pathname";
-import { jsonField, optionalText } from "./form-helpers";
+import { optionalText } from "./form-helpers";
 
 export const MEDIA_SORT_KEYS = ["createdAt", "name", "size"] as const;
 
@@ -75,8 +75,6 @@ export const mediaBodySchema = z.object({
     )
     .optional(),
   alt: optionalText(z.string().trim().max(300)),
-  /** An upload that takes the place of the file. */
-  replacement: optionalText(jsonField(saveUploadSchema)),
 });
 /** The files ticked on one page of the library (a page holds at most 100). */
 export const mediaIdsSchema = z.object({
@@ -87,4 +85,10 @@ export const mediaIdsSchema = z.object({
     .transform((ids) => [...new Set(ids)]),
 });
 export const updateMediaSchema = mediaBodySchema.extend({ id: idSchema });
+/** `upload`: the file that was sent and takes the place of this one. */
+export const replaceMediaSchema = z.object({
+  id: idSchema,
+  upload: saveUploadSchema,
+});
+export type ReplaceMediaInput = z.output<typeof replaceMediaSchema>;
 export type UpdateMediaInput = z.output<typeof updateMediaSchema>;

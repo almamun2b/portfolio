@@ -12,7 +12,11 @@ import {
 } from "@/lib/media/pathname";
 import { checkMediaFile, mediaRule, titleOf } from "@/lib/media/rules";
 import { matchesSignature } from "@/lib/media/signature";
-import { mediaBodySchema, mediaIdsSchema } from "@/lib/schemas/media";
+import {
+  mediaBodySchema,
+  mediaIdsSchema,
+  replaceMediaSchema,
+} from "@/lib/schemas/media";
 import { updateStorageSchema } from "@/lib/schemas/settings";
 import {
   defaultDriver,
@@ -199,20 +203,20 @@ describe("what a change to a file may say", () => {
     expect(refused.error?.issues[0]?.path).toEqual(["fileName"]);
   });
 
-  it("takes a replacement as a form sends it", () => {
-    const sent = {
+  it("replaces a file only with one that was sent", () => {
+    const upload = {
       pathname: "tmp/public/2026/12/a-1.png",
       driver: "disk",
       name: "a.png",
       fingerprint: `web:${"a".repeat(64)}`,
     };
-    expect(parse({ replacement: JSON.stringify(sent) }).data).toMatchObject({
-      replacement: sent,
-    });
-    expect(parse({ replacement: "" }).data?.replacement).toBeUndefined();
-    expect(parse({ replacement: "{" }).success).toBe(false);
-    const forged = { ...sent, fingerprint: "web:1" };
-    expect(parse({ replacement: forged }).success).toBe(false);
+    const replaces = (input: object) =>
+      replaceMediaSchema.safeParse({ id: "abc", ...input }).success;
+    expect(replaces({ upload })).toBe(true);
+    expect(replaces({})).toBe(false);
+    expect(replaces({ upload: { ...upload, fingerprint: "web:1" } })).toBe(
+      false,
+    );
   });
 
   it("deletes up to a page of files, each once", () => {

@@ -165,7 +165,7 @@ export async function sendFileOnce(
   return sending;
 }
 
-/** Sends a file that will take the place of another. Saving that one (updateMediaAction) puts it there. */
+/** Sends a file that will take the place of another. replaceMediaAction puts it there. */
 export async function sendReplacement(
   original: File,
   options: SendOptions,

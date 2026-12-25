@@ -2,6 +2,7 @@ import { ExternalLink } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ReplaceMedia } from "@/components/media/replace-media";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Card } from "@/components/ui/card";
@@ -104,6 +105,7 @@ export default async function MediaDetailPage({
               <ExternalLink aria-hidden="true" /> Open
               <span className="sr-only"> in a new tab</span>
             </a>
+            <ReplaceMedia media={media} />
           </>
         }
       />

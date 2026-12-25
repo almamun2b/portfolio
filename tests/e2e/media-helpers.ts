@@ -14,12 +14,26 @@ export const PNG = Buffer.from(
   "base64",
 );
 
+type Cookies = Awaited<ReturnType<ReturnType<Page["context"]>["cookies"]>>;
+let session: Cookies | null = null;
+
+/**
+ * Signs in once per worker and uses that session again: the site allows 30
+ * sign-ins in 15 minutes from one address, and the whole suite runs from one.
+ */
 export async function signIn(page: Page) {
+  if (session) {
+    await page.context().addCookies(session);
+    await page.goto("/admin");
+    await expect(page).toHaveURL(/\/admin$/);
+    return;
+  }
   await page.goto("/admin/sign-in");
   await page.getByLabel(/^Email/).fill(EMAIL ?? "");
   await page.getByLabel(/^Password/).fill(PASSWORD ?? "");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/admin$/);
+  session = await page.context().cookies();
 }
 
 export async function expectAccessible(page: Page) {

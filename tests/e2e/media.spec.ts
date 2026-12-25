@@ -78,7 +78,7 @@ test("a file is uploaded, used, protected and deleted", async ({
   await expect(page.getByRole("list", { name: "Files" })).toBeVisible();
   await expect(page.getByRole("link", { name: /fake-/ })).toHaveCount(0);
   await expectAccessible(page);
-  await page.getByRole("link", { name: file }).click();
+  await page.getByRole("link", { name }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
   const fileUrl = page.url();
   await page.getByLabel(/^Description/).fill("A tiny test picture");
@@ -103,7 +103,7 @@ test("a file is uploaded, used, protected and deleted", async ({
   const use = picker.getByRole("button", { name: "Use this image" });
   await expect(use).toBeDisabled();
   const picture = picker.getByRole("button", {
-    name: `${name} ${file}`,
+    name,
     exact: true,
   });
   await picture.click();
@@ -251,9 +251,7 @@ test("an admin changes and removes their profile picture", async ({
   await picture.click();
   const picker = page.getByRole("dialog", { name: "Choose an image" });
   await picker.getByRole("searchbox").fill(stamp);
-  await picker
-    .getByRole("button", { name: `${stamp} ${stamp}.png`, exact: true })
-    .dblclick();
+  await picker.getByRole("button", { name: stamp, exact: true }).dblclick();
   await expect(page.getByText("Profile picture saved.")).toBeVisible();
   // It really is drawn, inside the circle, and in the menu of the account too.
   await expect

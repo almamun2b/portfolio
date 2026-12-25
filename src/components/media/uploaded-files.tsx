@@ -119,7 +119,10 @@ export function UploadedFiles({
       {editing ? (
         <EditMediaDialog
           media={editing}
-          onSaved={onChange}
+          onSaved={(saved) => {
+            onChange(saved);
+            setEditing(saved);
+          }}
           onClose={() => {
             setEditing(null);
           }}
