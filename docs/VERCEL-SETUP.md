@@ -154,7 +154,7 @@ Build table বানায়, কিন্তু admin user বা project ব
 2. Table বানান:
 
    ```bash
-   (set -a; . ./.env.vercel; set +a; pnpm db:migrate:deploy)
+   (set -a; . ./.env.vercel; set +a; pnpm db:deploy)
    ```
 
    শুরুতে database-এর নাম ও ঠিকানা দেখায়। `localhost` দেখালে থামুন, file-এর মান ঠিক নেই।
