@@ -2,7 +2,7 @@
 
 import { EditorContent, useEditor } from "@tiptap/react";
 import type { Editor } from "@tiptap/core";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import type { RichDoc } from "@/lib/rich-text/schema";
 import { cn } from "cn";
@@ -13,14 +13,23 @@ import {
   type UrlMediaKind,
 } from "./commands";
 import { editorExtensions } from "./extensions";
+import { FindPanel } from "./find-panel";
 import { SelectionMenus } from "./menus";
 import { cleanDoc } from "./clean-doc";
 import type { ImportImage, PickMedia, UploadMedia } from "./nodes";
-import { cleanPastedHtml, handleDrop, handlePaste } from "./paste";
+import {
+  cleanPastedHtml,
+  dropForeignStyles,
+  handleDrop,
+  handlePaste,
+} from "./paste";
+import type { RenderPreview } from "./preview-dialog";
 import { StillEditor } from "./still";
+import { ToolDialogs } from "./tool-dialogs";
 import { Toolbar } from "./toolbar";
 import { UrlMediaDialog } from "./url-media-dialog";
 import { useEditorFlags } from "./use-editor-flags";
+import { useEditorTools } from "./use-editor-tools";
 import { useMediaUpload } from "./use-media-upload";
 
 import "./editor.css";
@@ -38,6 +47,8 @@ export interface RichTextEditorProps {
   uploadMedia?: UploadMedia;
   /** Stores pictures of a pasted web page, which the server fetches. */
   importImage?: ImportImage;
+  /** Cleans the HTML the way saving does; without it there is no preview. */
+  renderPreview?: RenderPreview;
 }
 
 const WORDS_PER_MINUTE = 220;
@@ -47,8 +58,10 @@ function Surface({
   commands,
   label,
   invalid,
+  pickMedia,
   uploadMedia,
   importImage,
+  renderPreview,
   urlKind,
   onCloseUrl,
 }: {
@@ -56,39 +69,94 @@ function Surface({
   commands: BlockCommand[];
   label: string;
   invalid?: boolean;
+  pickMedia?: PickMedia | undefined;
   uploadMedia?: UploadMedia | undefined;
   importImage?: ImportImage | undefined;
+  renderPreview?: RenderPreview | undefined;
   urlKind: UrlMediaKind | null;
   onCloseUrl: () => void;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
   const flags = useEditorFlags(editor);
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
+  const tools = useEditorTools({
+    ref,
+    editor,
+    flags,
+    commands,
+    canPreview: renderPreview !== undefined,
+  });
+  const { full, finding, open } = tools.context;
   useMediaUpload(editor, uploadMedia, importImage);
   return (
     <div
+      ref={ref}
+      {...(full
+        ? {
+            popover: "manual" as const,
+            role: "dialog",
+            "aria-modal": true,
+            "aria-label": `${label}: full screen`,
+          }
+        : {})}
+      onKeyDown={tools.onKeyDown}
+      onKeyDownCapture={tools.onEscape}
       className={cn(
-        "rte relative rounded-2xl border border-input bg-card transition-[border-color,box-shadow] focus-within:border-primary focus-within:shadow-focus",
+        "rte relative rounded-2xl border border-input bg-card text-foreground transition-[border-color,box-shadow] focus-within:border-primary focus-within:shadow-focus",
         invalid && "border-error",
+        full &&
+          "fixed inset-0 m-0 flex h-dvh max-h-none w-full max-w-none flex-col overflow-hidden rounded-none border-0 bg-background p-0 focus-within:shadow-none",
       )}
     >
       <Toolbar
-        editor={editor}
-        flags={flags}
-        commands={commands}
+        context={tools.context}
         label={label}
+        onInk={tools.setInk}
+        onMark={tools.setMark}
       />
+      {finding ? <FindPanel editor={editor} onClose={tools.closeFind} /> : null}
       {/* `rich-text` gives the text the same type as the published article. */}
-      <div ref={setScroller} className="rich-text max-h-[70vh] overflow-y-auto">
-        <EditorContent editor={editor} className="relative" />
+      <div
+        ref={setScroller}
+        className={cn(
+          "rich-text overflow-y-auto",
+          full ? "min-h-0 flex-1" : "max-h-[70vh]",
+        )}
+      >
+        <EditorContent
+          editor={editor}
+          className={cn("relative", full && "mx-auto max-w-[54rem]")}
+        />
       </div>
       {scroller ? (
-        <SelectionMenus editor={editor} flags={flags} scroller={scroller} />
+        <SelectionMenus
+          editor={editor}
+          flags={flags}
+          scroller={scroller}
+          pickMedia={pickMedia}
+          onLink={() => {
+            open("link");
+          }}
+        />
       ) : null}
       <UrlMediaDialog editor={editor} kind={urlKind} onClose={onCloseUrl} />
-      <p className="rounded-b-[15px] border-t border-border px-3 py-1.5 text-right text-xs text-muted-foreground">
-        {flags.words} words ·{" "}
-        {Math.max(1, Math.round(flags.words / WORDS_PER_MINUTE))} min read
-      </p>
+      <ToolDialogs
+        editor={editor}
+        name={tools.dialog}
+        renderPreview={renderPreview}
+        onClose={tools.closeDialog}
+      />
+      <div className="flex items-center justify-between gap-4 rounded-b-[15px] border-t border-border px-3 py-1.5 text-xs text-muted-foreground">
+        <p role="status" className="min-w-0 truncate">
+          {flags.painting
+            ? "Select the text to give this formatting to. Esc cancels."
+            : ""}
+        </p>
+        <p className="shrink-0">
+          {flags.words} words ·{" "}
+          {Math.max(1, Math.round(flags.words / WORDS_PER_MINUTE))} min read
+        </p>
+      </div>
     </div>
   );
 }
@@ -103,6 +171,7 @@ export function RichTextEditor({
   pickMedia,
   uploadMedia,
   importImage,
+  renderPreview,
 }: RichTextEditorProps) {
   const [urlKind, setUrlKind] = useState<UrlMediaKind | null>(null);
   const [commands] = useState(() => blockCommands(pickMedia, setUrlKind));
@@ -122,9 +191,10 @@ export function RichTextEditor({
             handlePaste: (view, event) => handlePaste(view, event),
             handleDrop: (view, event, _slice, moved) =>
               handleDrop(view, event, moved),
-            transformPastedHTML: cleanPastedHtml,
+            transformPastedHTML: (html) =>
+              cleanPastedHtml(dropForeignStyles(html)),
           }
-        : {}),
+        : { transformPastedHTML: dropForeignStyles }),
     },
     onUpdate: ({ editor: current }) => {
       onChange?.(cleanDoc(current.getJSON() as RichDoc));
@@ -138,8 +208,10 @@ export function RichTextEditor({
       editor={editor}
       commands={commands}
       label={label}
+      pickMedia={pickMedia}
       uploadMedia={uploadMedia}
       importImage={importImage}
+      renderPreview={renderPreview}
       urlKind={urlKind}
       onCloseUrl={() => {
         setUrlKind(null);

@@ -5,7 +5,7 @@ import { CardGridSkeleton, HeaderSkeleton } from "@/components/admin/skeletons";
 function Loading() {
   return (
     <div className="flex flex-col gap-8">
-      <HeaderSkeleton />
+      <HeaderSkeleton back />
       <CardGridSkeleton count={2} />
     </div>
   );

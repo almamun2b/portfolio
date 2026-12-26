@@ -6,7 +6,9 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
 import type { Paginated, ProjectCategoryDTO } from "@/lib/dto";
 import type { ProjectCategoryListParams } from "@/lib/schemas/project-categories";
+import { reorderOffReason } from "@/lib/reorder";
 import type { SearchParamsInput } from "@/lib/url-state";
+import { reorderProjectCategoriesAction } from "@/server/modules/project-categories/project-categories.actions";
 import { AddProjectCategoryButton } from "./add-project-category-button";
 import { ProjectCategoryRowActions } from "./project-category-row-actions";
 
@@ -94,6 +96,11 @@ export function ProjectCategoriesTable({
             searchParams={searchParams}
             sortBy={params.sortBy}
             sortOrder={params.sortOrder}
+            reorder={{
+              action: reorderProjectCategoriesAction,
+              getLabel: (c) => c.name,
+              off: reorderOffReason(params),
+            }}
           />
           <Pagination
             pathname={PATH}

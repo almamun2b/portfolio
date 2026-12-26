@@ -2,30 +2,40 @@
 
 import type { Editor } from "@tiptap/core";
 import { NodeSelection } from "@tiptap/pm/state";
+import { CellSelection } from "@tiptap/pm/tables";
 import { useEditorState } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 
+import { Link2, RemoveFormatting } from "lucide-react";
+
+import { selectedMedia } from "./align";
+import { clearFormat } from "./clear-format";
 import { CodeLanguage } from "./code-language";
-import { LinkControl } from "./link-control";
 import { MarkButtons } from "./mark-buttons";
-import { isAudio, isMedia } from "./media-element";
+import { isAudio } from "./media-element";
 import { MediaSizeFields } from "./media-size-fields";
+import { MediaSource } from "./media-source";
+import type { PickMedia } from "./nodes";
 import { TableButtons } from "./table-buttons";
+import { ToolbarButton } from "./toolbar-button";
 import type { EditorFlags } from "./use-editor-flags";
 
-const SHORT_MARKS = ["bold", "italic", "underline", "highlight"];
+const SHORT_MARKS = [
+  "bold",
+  "italic",
+  "underline",
+  "strike",
+  "code",
+  "highlight",
+];
 const BOX =
   "z-30 flex items-center gap-1 rounded-xl border border-border-strong bg-popover p-1 shadow-card backdrop-blur-xl";
 
-const selectedMedia = (editor: Editor) => {
-  const { selection } = editor.state;
-  return selection instanceof NodeSelection && isMedia(selection.node.type.name)
-    ? selection.node
-    : null;
-};
+const inCells = (editor: Editor) =>
+  editor.state.selection instanceof CellSelection;
 
 /** The selected picture or player itself: its block is as wide as the text. */
 const mediaBox = (editor: Editor) => {
@@ -43,16 +53,18 @@ const tableAt = (editor: Editor) => {
 };
 
 type MediaText = "alt" | "title" | "caption" | "failed";
-type SelectedMedia = Record<MediaText | "type", string> &
+type SelectedMedia = Record<MediaText | "type" | "src" | "pending", string> &
   Record<"width" | "height", number | null> & { pos: number };
 
 function MediaFields({
   editor,
   media,
+  pickMedia,
   set,
 }: {
   editor: Editor;
   media: SelectedMedia | null;
+  pickMedia: PickMedia | undefined;
   set: (name: MediaText, value: string) => void;
 }) {
   if (!media) return null;
@@ -79,8 +91,20 @@ function MediaFields({
           </Button>
         </div>
       ) : null}
+      {/* Not while a pasted picture is on its way to the library. */}
+      {media.pending && !media.failed ? null : (
+        <MediaSource
+          key={`${String(media.pos)} ${media.src}`}
+          editor={editor}
+          pos={media.pos}
+          type={media.type}
+          src={media.src}
+          pickMedia={pickMedia}
+        />
+      )}
       {media.type === "mediaImage" ? (
         <Input
+          size="sm"
           aria-label="Image description for screen readers"
           placeholder="Describe the image"
           value={media.alt}
@@ -91,6 +115,7 @@ function MediaFields({
       ) : null}
       {media.type === "videoEmbed" || media.type === "audioFile" ? (
         <Input
+          size="sm"
           aria-label={`${media.type === "audioFile" ? "Audio" : "Video"} title for screen readers`}
           placeholder={`Title of the ${media.type === "audioFile" ? "audio" : "video"}`}
           value={media.title}
@@ -100,6 +125,7 @@ function MediaFields({
         />
       ) : null}
       <Input
+        size="sm"
         aria-label="Caption"
         placeholder="Caption (optional)"
         value={media.caption}
@@ -121,16 +147,20 @@ function MediaFields({
   );
 }
 
-/** Over selected text: the common marks. Over an image or video: its description, caption and size. */
+/** Over selected text: the common marks. Over an image or video: its address, description, caption and size. */
 export function SelectionMenus({
   editor,
   flags,
   scroller,
+  pickMedia,
+  onLink,
 }: {
   editor: Editor;
   flags: EditorFlags;
   /** The part of the editor that scrolls. */
   scroller: HTMLElement;
+  pickMedia: PickMedia | undefined;
+  onLink: () => void;
 }) {
   // Beside the scrolling part, not in it, so its edge can't cut a menu off. The
   // menus still keep to that part where they fit, and leave with their target.
@@ -142,7 +172,7 @@ export function SelectionMenus({
     placement: "top",
     offset: 8,
     flip: { boundary: scroller },
-    shift: { padding: 8 },
+    shift: { padding: 8, boundary: scroller },
     hide: { boundary: scroller },
     scrollTarget: scroller,
   } as const;
@@ -154,6 +184,8 @@ export function SelectionMenus({
         ? {
             type: node.type.name,
             pos: e.state.selection.from,
+            src: String(node.attrs.src ?? ""),
+            pending: String(node.attrs.pending ?? ""),
             width: (node.attrs.width ?? null) as number | null,
             height: (node.attrs.height ?? null) as number | null,
             alt: String(node.attrs.alt ?? ""),
@@ -181,21 +213,36 @@ export function SelectionMenus({
         className={BOX}
         options={position}
         shouldShow={({ editor: e, from, to }) =>
-          from !== to && !selectedMedia(e) && !e.isActive("codeBlock")
+          from !== to &&
+          !selectedMedia(e) &&
+          !inCells(e) &&
+          !e.isActive("codeBlock")
         }
       >
         <MarkButtons editor={editor} flags={flags} only={SHORT_MARKS} />
-        <LinkControl editor={editor} active={flags.link} />
+        <ToolbarButton
+          icon={Link2}
+          label="Link"
+          shortcut="Mod+K"
+          active={flags.link}
+          onClick={onLink}
+        />
+        <ToolbarButton
+          icon={RemoveFormatting}
+          label="Clear formatting"
+          shortcut="Mod+\\"
+          onClick={() => clearFormat(editor)}
+        />
       </BubbleMenu>
       <BubbleMenu
         {...outside}
         pluginKey="table-menu"
-        className={BOX}
+        className={`${BOX} max-w-[min(28rem,calc(100vw-6rem))] flex-wrap`}
         // On the table's top edge, so it never hides what is in the cells.
         getReferencedVirtualElement={() => tableAt(editor)}
         options={{ ...position, placement: "top-end", offset: 6 }}
         shouldShow={({ editor: e, from, to }) =>
-          from === to && e.isActive("table")
+          (from === to || inCells(e)) && e.isActive("table")
         }
       >
         <TableButtons editor={editor} />
@@ -219,10 +266,15 @@ export function SelectionMenus({
         // Above the picture or video; it drops below only when there is no room above.
         getReferencedVirtualElement={() => mediaBox(editor)}
         options={{ ...position, offset: 14 }}
-        className={`${BOX} max-w-[min(21rem,calc(100vw-2rem))] flex-col items-stretch gap-2 p-2`}
+        className={`${BOX} max-w-[min(21rem,calc(100vw-6rem))] flex-col items-stretch gap-2 p-2`}
         shouldShow={({ editor: e }) => Boolean(selectedMedia(e))}
       >
-        <MediaFields editor={editor} media={media} set={set} />
+        <MediaFields
+          editor={editor}
+          media={media}
+          pickMedia={pickMedia}
+          set={set}
+        />
       </BubbleMenu>
     </>
   );

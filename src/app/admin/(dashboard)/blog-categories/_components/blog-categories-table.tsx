@@ -6,7 +6,9 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
 import type { BlogCategoryDTO, Paginated } from "@/lib/dto";
 import type { BlogCategoryListParams } from "@/lib/schemas/blog-categories";
+import { reorderOffReason } from "@/lib/reorder";
 import type { SearchParamsInput } from "@/lib/url-state";
+import { reorderBlogCategoriesAction } from "@/server/modules/blog-categories/blog-categories.actions";
 import { AddBlogCategoryButton } from "./add-blog-category-button";
 import { BlogCategoryRowActions } from "./blog-category-row-actions";
 
@@ -92,6 +94,11 @@ export function BlogCategoriesTable({
             searchParams={searchParams}
             sortBy={params.sortBy}
             sortOrder={params.sortOrder}
+            reorder={{
+              action: reorderBlogCategoriesAction,
+              getLabel: (c) => c.name,
+              off: reorderOffReason(params),
+            }}
           />
           <Pagination
             pathname={PATH}

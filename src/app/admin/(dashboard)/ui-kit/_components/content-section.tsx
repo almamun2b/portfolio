@@ -4,6 +4,7 @@ import { DescriptionList } from "@/components/ui/description-list";
 import { Timeline, TimelineItem } from "@/components/ui/timeline";
 import { Example, KitGrid, KitGroup } from "./kit";
 import { SortableDemo } from "./sortable-demo";
+import { SymbolDemo } from "./symbol-demo";
 import { VisualDemo } from "./visual-demo";
 
 const ENTRIES = [
@@ -32,6 +33,11 @@ export function ContentSection() {
       <KitGroup title="Picture choices">
         <KitGrid>
           <VisualDemo />
+        </KitGrid>
+      </KitGroup>
+      <KitGroup title="Emoji and special characters">
+        <KitGrid>
+          <SymbolDemo />
         </KitGrid>
       </KitGroup>
       <KitGroup title="Showing content">

@@ -9,7 +9,7 @@ import { MediaForm } from "./media-form";
 import { MediaThumb } from "./media-thumb";
 import { ReplaceMedia } from "./replace-media";
 
-/** The form for one file in a window of its own. */
+/** One file in a window of its own: the picture at the left, the form beside it; stacked on a phone. */
 export function EditMediaDialog({
   media,
   onSaved,
@@ -23,37 +23,40 @@ export function EditMediaDialog({
   return (
     <Dialog
       open
-      size="sm"
+      // One column on a phone, as wide as before.
+      className="w-[min(100%-2rem,26rem)] md:w-[min(100%-2rem,48rem)]"
       title="Edit file"
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
     >
-      <MediaThumb
-        media={media}
-        sizes="24rem"
-        className="aspect-video rounded-2xl border border-border-strong"
-      />
-      <div className="mt-3 mb-4">
-        <ReplaceMedia media={media} size="sm" onReplaced={onSaved} />
-      </div>
-      <MediaForm
-        media={media}
-        onSaved={(saved) => {
-          onSaved?.(saved);
-          onClose();
-        }}
-        className="flex flex-col gap-4"
-      >
-        <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          <SubmitButton>
-            <Save aria-hidden="true" /> Save
-          </SubmitButton>
+      <div className="grid gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-6">
+        <div className="flex flex-col gap-3">
+          <MediaThumb
+            media={media}
+            sizes="24rem"
+            className="aspect-video rounded-2xl border border-border-strong md:aspect-[4/3]"
+          />
+          <ReplaceMedia media={media} size="sm" onReplaced={onSaved} />
         </div>
-      </MediaForm>
+        <MediaForm
+          media={media}
+          onSaved={(saved) => {
+            onSaved?.(saved);
+            onClose();
+          }}
+          className="flex flex-col gap-4"
+        >
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <SubmitButton>
+              <Save aria-hidden="true" /> Save
+            </SubmitButton>
+          </div>
+        </MediaForm>
+      </div>
     </Dialog>
   );
 }

@@ -1,27 +1,15 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { env } from "../../src/env-node";
+import {
+  EMAIL,
+  PASSWORD,
+  expectNoSeriousA11yIssues,
+  signIn as signInAsAdmin,
+} from "./helpers";
 
 // Admin console flows. They need a seeded admin and a database, so they run
 // only when E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD are set (CI seeds them).
-const EMAIL = env.E2E_ADMIN_EMAIL;
-const PASSWORD = env.E2E_ADMIN_PASSWORD;
 
 test.describe.configure({ mode: "serial", timeout: 90_000 });
-
-async function expectNoSeriousA11yIssues(page: Page) {
-  // The title streams in with the page, a moment after the address changes.
-  await expect(page).toHaveTitle(/\S/);
-  const axe = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-    .analyze();
-  const serious = axe.violations.filter(
-    (v) => v.impact === "serious" || v.impact === "critical",
-  );
-  expect(
-    serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`),
-  ).toEqual([]);
-}
 
 // Label locators also match hidden nodes, and React briefly keeps a hidden copy
 // of any content it streams in. Ask for the visible field so a page that
@@ -226,8 +214,7 @@ test.describe("signed in", () => {
   });
 
   test("rows per page is a dropdown that updates the URL", async ({ page }) => {
-    await signIn(page, EMAIL ?? "", PASSWORD ?? "");
-    await expect(page).toHaveURL(/\/admin$/);
+    await signInAsAdmin(page);
     await page.goto("/admin/audit-log");
     const rows = page.getByLabel("Rows per page");
     await expect(rows.locator("option")).toHaveText([
@@ -246,8 +233,7 @@ test.describe("signed in", () => {
   });
 
   test("coming-soon modules and the audit log render", async ({ page }) => {
-    await signIn(page, EMAIL ?? "", PASSWORD ?? "");
-    await expect(page).toHaveURL(/\/admin$/);
+    await signInAsAdmin(page);
     await page.goto("/admin/professions");
     // By role: React streams the page through a hidden segment that briefly
     // coexists with the swapped-in copy, which a text locator would also match.
@@ -265,8 +251,7 @@ test.describe("signed in", () => {
   test("a page arrives finished, with nothing filled in later", async ({
     page,
   }) => {
-    await signIn(page, EMAIL ?? "", PASSWORD ?? "");
-    await expect(page).toHaveURL(/\/admin$/);
+    await signInAsAdmin(page);
     for (const [path, text] of [
       ["/admin", "Recent activity"],
       ["/admin/users", "Users"],
@@ -298,8 +283,7 @@ test.describe("signed in", () => {
         scriptWarnings.push(message.text());
       }
     });
-    await signIn(page, EMAIL ?? "", PASSWORD ?? "");
-    await expect(page).toHaveURL(/\/admin$/);
+    await signInAsAdmin(page);
     const sidebar = page.locator("#admin-sidebar");
     await page.getByRole("button", { name: "Collapse sidebar" }).click();
     await expect(sidebar).toHaveCSS("width", "72px");

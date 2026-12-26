@@ -82,7 +82,7 @@ export function BlockSelect({
   const CurrentIcon = current.icon;
 
   return (
-    <div className={compact ? "w-28 shrink-0" : "w-44 shrink-0"}>
+    <div className={compact ? "w-28 shrink-0" : "w-36 shrink-0"}>
       <DropdownMenu align="start">
         <DropdownMenuTrigger className="w-full">
           <button

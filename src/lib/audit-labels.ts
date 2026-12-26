@@ -17,6 +17,8 @@ const LABELS: Record<string, string> = {
   "category.create": "Created a category",
   "category.update": "Updated a category",
   "category.delete": "Deleted a category",
+  "projectCategory.reorder": "Reordered the project categories",
+  "blogCategory.reorder": "Reordered the blog categories",
   "project.create": "Created a project",
   "project.update": "Updated a project",
   "project.delete": "Deleted a project",

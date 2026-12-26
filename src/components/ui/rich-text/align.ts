@@ -5,29 +5,35 @@ import { isMedia } from "./media-element";
 
 export const SIDES = ["left", "center", "right"] as const;
 export type AlignSide = (typeof SIDES)[number];
+/** Text can also fill the line from edge to edge; a picture can't. */
+export type TextSide = AlignSide | "justify";
 
-const selectedMedia = (editor: Editor) => {
+export const selectedMedia = (editor: Editor) => {
   const { selection } = editor.state;
   return selection instanceof NodeSelection && isMedia(selection.node.type.name)
     ? selection.node
     : null;
 };
 
-/** Media sits in the middle until it is given a side. */
-export function isAligned(editor: Editor, side: AlignSide) {
+/** The side of the block at the cursor. Media sits in the middle until it is given one. */
+export function currentSide(editor: Editor): TextSide | null {
   const media = selectedMedia(editor);
-  return media
-    ? (media.attrs.align ?? "center") === side
-    : editor.isActive({ textAlign: side });
+  if (media) return (media.attrs.align as AlignSide | null) ?? "center";
+  return (
+    ([...SIDES, "justify"] as const).find((side) =>
+      editor.isActive({ textAlign: side }),
+    ) ?? null
+  );
 }
 
 /** Aligns the text, pictures and players in the selection, as one step to undo. */
-export function setAlign(editor: Editor, side: AlignSide) {
+export function setAlign(editor: Editor, side: TextSide) {
   return editor
     .chain()
     .focus()
     .setTextAlign(side)
     .command(({ tr }) => {
+      if (side === "justify") return true;
       const { from, to } = tr.selection;
       tr.doc.nodesBetween(from, to, (node, pos) => {
         if (isMedia(node.type.name))

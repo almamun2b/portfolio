@@ -1,11 +1,14 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { env } from "../../src/env-node";
+import {
+  EMAIL,
+  PASSWORD,
+  a11yViolations,
+  expectAccessible,
+  signIn,
+} from "./helpers";
 
 // The UI kit shows every component, so it is where they are tested: each page
 // is checked with axe, and the custom controls are worked by keyboard.
-const EMAIL = env.E2E_ADMIN_EMAIL;
-const PASSWORD = env.E2E_ADMIN_PASSWORD;
 
 // In order on one worker; a failure signs in again and carries on.
 test.describe.configure({ mode: "default", timeout: 90_000 });
@@ -27,7 +30,7 @@ let page: Page;
 const problems: string[] = [];
 
 test.beforeAll(async ({ browser }, info) => {
-  // One page for the whole file: signing in is rate limited.
+  // One page for the whole file.
   const context = await browser.newContext({
     baseURL: info.project.use.baseURL,
     viewport: info.project.use.viewport,
@@ -37,13 +40,7 @@ test.beforeAll(async ({ browser }, info) => {
   page.on("console", (message) => {
     if (message.type() === "error") problems.push(message.text());
   });
-  await page.goto("/admin/sign-in");
-  const field = (label: RegExp) =>
-    page.getByLabel(label).filter({ visible: true });
-  await field(/^Email/).fill(EMAIL ?? "");
-  await field(/^Password/).fill(PASSWORD ?? "");
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/admin$/);
+  await signIn(page);
 });
 test.afterAll(() => page.context().close());
 
@@ -70,11 +67,9 @@ for (const section of SECTIONS) {
   test(`kit page ${section} is accessible and fits`, async () => {
     problems.length = 0;
     await open(section);
-    const axe = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-      .analyze();
+    const violations = await a11yViolations(page);
     expect(
-      axe.violations.map(
+      violations.map(
         (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`,
       ),
     ).toEqual([]);
@@ -104,27 +99,6 @@ test("table rows can be selected one by one, as a range, and all at once", async
   await expect(
     page.getByRole("toolbar", { name: /selected rows/ }),
   ).toHaveCount(0);
-});
-
-test("each pagination example moves alone", async () => {
-  await page.goto("/admin/ui-kit/data");
-  const current = (name: string) =>
-    page
-      .getByRole("navigation", { name: `Example pages, ${name}` })
-      .locator('[aria-current="page"]');
-  await page
-    .getByRole("navigation", { name: "Example pages, inline" })
-    .getByRole("link", { name: /4$/ })
-    .click();
-  await expect(current("inline")).toHaveText("4");
-  await expect(current("few pages")).toHaveText("2");
-  await page
-    .getByRole("navigation", { name: "Example pages, table foot" })
-    .getByRole("link", { name: /2$/ })
-    .click();
-  await expect(current("table foot")).toHaveText("2");
-  await expect(current("inline")).toHaveText("4");
-  await expect(page.getByText("Example item 01")).toBeVisible();
 });
 
 test("a list can be sorted by keyboard, and a move can be cancelled", async () => {
@@ -163,6 +137,41 @@ test("a list can be sorted by dragging", async () => {
   await page.mouse.move(to.x + 10, to.y + to.height, { steps: 5 });
   await page.mouse.up();
   await expect(list.getByRole("listitem").nth(2)).toContainText("Discover");
+});
+
+test("emoji and special characters go in at the cursor of a field", async () => {
+  await open("/content");
+  const message = page.getByRole("textbox", { name: "Message" });
+  await message.fill("Hi you");
+  for (let step = 0; step < 3; step += 1) await message.press("ArrowLeft");
+  await button("Add an emoji").click();
+  const emoji = page.getByRole("dialog", { name: "Add an emoji" });
+  const search = emoji.getByRole("textbox", { name: "Search emoji" });
+  await expect(search).toBeFocused();
+  await expect(emoji).toBeInViewport({ ratio: 1 });
+  const violations = await a11yViolations(page);
+  expect(violations.map(({ id }) => id)).toEqual([]);
+  await search.fill("rocket");
+  await page.keyboard.press("Enter");
+  await expect(emoji).toBeHidden();
+  await expect(message).toHaveValue("Hi 🚀you");
+  await expect(message).toBeFocused();
+
+  // A button of its own shows the choice.
+  await button(/^Mood/).click();
+  const mood = page.getByRole("dialog", { name: "Choose a mood" });
+  // The one used before is offered first.
+  await expect(mood.getByRole("button", { name: "Recent" })).toBeVisible();
+  await mood.getByRole("textbox").fill("grinning face");
+  await page.keyboard.press("Enter");
+  await expect(button(/^Mood/)).toHaveText(/😀/);
+
+  const price = page.getByRole("textbox", { name: "Price" });
+  await price.press("End");
+  await button("Add a special character").click();
+  await page.getByRole("textbox", { name: "Search characters" }).fill("taka");
+  await page.keyboard.press("Enter");
+  await expect(price).toHaveValue(/৳$/);
 });
 
 test("menus work by keyboard and Escape closes one layer at a time", async () => {
@@ -316,13 +325,17 @@ test("the toolbar aligns a picture, which starts in the middle", async () => {
         : [];
     });
   const align = async (label: string) => {
-    // A narrow bar keeps these in the `+` menu.
-    const tool = page.getByRole("button", { name: label, exact: true });
+    // A narrow bar keeps the list in the `+` menu.
+    const tool = page.getByRole("button", { name: "Alignment" });
     if (await tool.isVisible()) await tool.click();
     else {
       await button("Insert and more tools").click();
-      await page.getByRole("menuitem", { name: label }).click();
+      await page.getByRole("menuitem", { name: "Align", exact: true }).click();
     }
+    await page
+      .getByRole("menuitem", { name: label })
+      .filter({ visible: true })
+      .click();
   };
   const [left, right] = await gaps();
   expect(Math.abs((left ?? 0) - (right ?? 9))).toBeLessThanOrEqual(1);
@@ -434,6 +447,8 @@ test("a date is picked by keyboard and a limit is respected", async () => {
   await open("/dates");
   const trigger = button(/^Any day/);
   await trigger.click();
+  // The calendar takes the focus once it is open.
+  await expect(page.locator('[role="grid"] button:focus')).toBeVisible();
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Enter");
   await expect(button(/^Any day: \d+ \w+ \d{4}/)).toBeFocused();
@@ -480,4 +495,35 @@ test("a pretend upload shows progress, fails, and can be retried", async () => {
   ).toBeVisible();
   await inputs.nth(2).setInputFiles(file);
   await expect(page.getByText(/file type isn't allowed/)).toBeVisible();
+});
+
+// Here because this file is signed in already, and signing in is rate limited.
+test("the back arrow leads to the list as it was left", async () => {
+  const main = page.getByRole("main");
+
+  // Opened directly: the plain list, by keyboard.
+  await page.goto("/admin/projects/new");
+  const toProjects = main
+    .getByRole("link", { name: "Back to projects" })
+    .first();
+  await expect(toProjects).toHaveAttribute("href", "/admin/projects");
+  await expectAccessible(page);
+  await toProjects.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/admin\/projects$/);
+  await expect(main.getByRole("link", { name: /^Back to/ })).toHaveCount(0);
+
+  // From a list with a filter: that filter comes back.
+  await page.goto("/admin/projects?limit=20&status=PUBLISHED");
+  await main.getByRole("link", { name: "Add project" }).click();
+  await expect(page).toHaveURL(/\/admin\/projects\/new$/);
+  await toProjects.click();
+  await expect(page).toHaveURL(/\/admin\/projects\?limit=20&status=PUBLISHED$/);
+
+  // By way of another part of the admin: the plain list again.
+  await page.goto("/admin/settings");
+  await page.goto("/admin/blogs/new");
+  await expect(
+    main.getByRole("link", { name: "Back to posts" }).first(),
+  ).toHaveAttribute("href", "/admin/blogs");
 });

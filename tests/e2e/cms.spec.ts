@@ -1,11 +1,8 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { env } from "../../src/env-node";
+import { EMAIL, PASSWORD, expectNoSeriousA11yIssues, signIn } from "./helpers";
 
 // CMS flows: contact messages, project/blog categories, projects, blog posts,
 // settings. They need a seeded admin and a database, like admin.spec.ts.
-const EMAIL = env.E2E_ADMIN_EMAIL;
-const PASSWORD = env.E2E_ADMIN_PASSWORD;
 
 test.describe.configure({ mode: "serial", timeout: 90_000 });
 test.skip(!EMAIL || !PASSWORD, "Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD.");
@@ -24,27 +21,6 @@ const post = { title: `E2E Post ${stamp}`, slug: `e2e-post-${stamp}` };
 
 const field = (page: Page, label: RegExp | string) =>
   page.getByLabel(label).filter({ visible: true });
-
-async function expectNoSeriousA11yIssues(page: Page) {
-  // The title streams in with the page, a moment after the address changes.
-  await expect(page).toHaveTitle(/\S/);
-  const axe = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-    .analyze();
-  expect(
-    axe.violations
-      .filter((v) => v.impact === "serious" || v.impact === "critical")
-      .map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`),
-  ).toEqual([]);
-}
-
-async function signIn(page: Page) {
-  await page.goto("/admin/sign-in");
-  await field(page, /^Email/).fill(EMAIL ?? "");
-  await field(page, /^Password/).fill(PASSWORD ?? "");
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/admin$/);
-}
 
 /** One closes and the next moves under the pointer, where it would wait; so all of them go. */
 async function dismissToasts(page: Page) {
@@ -139,8 +115,14 @@ test("the contact form stores a message the admin can read", async ({
 /** Searches a multi-select and picks one option with the keyboard-free path. */
 async function choose(page: Page, label: string, option: string) {
   const box = page.getByRole("combobox", { name: label });
-  await box.fill(option);
-  await page.getByRole("option", { name: option, exact: true }).click();
+  // The editor takes the focus back a moment after one of its windows closes,
+  // which shuts a list that a script has already opened.
+  await expect(async () => {
+    await box.fill(option);
+    await page
+      .getByRole("option", { name: option, exact: true })
+      .click({ timeout: 2000 });
+  }).toPass({ timeout: 15_000 });
   await expect(
     page.getByRole("button", { name: `Remove ${option}`, exact: true }),
   ).toBeVisible();
@@ -210,7 +192,7 @@ test("separate project and blog categories, a project, and a post go from draft 
   await expect(page.getByText("Project saved.")).toBeVisible();
   await dismissToasts(page);
   // Coming back to the form must not announce the old save again.
-  await page.getByRole("link", { name: "Back to projects" }).click();
+  await page.getByRole("link", { name: "Back to projects" }).first().click();
   await expect(page).toHaveURL(/\/admin\/projects$/);
   await page.goBack();
   await expect(field(page, "Title")).toBeVisible();
@@ -244,6 +226,19 @@ test("separate project and blog categories, a project, and a post go from draft 
   await page.keyboard.type("Hello from the editor");
   await page.getByRole("button", { name: "Bold" }).click();
   await page.keyboard.type(" and bold text");
+  // What the newer tools write has to come through the server unchanged.
+  const styled = [
+    '<ol style="list-style-type: lower-roman;"><li><p>Roman</p></li></ol>',
+    '<p data-indent="2" style="line-height: 1.75; text-align: justify;">In</p>',
+    '<p><span style="color: var(--ink-blue);">Blue</span> <mark style="background-color: var(--mark-green);">green</mark></p>',
+  ];
+  await page.getByRole("button", { name: "Insert and more tools" }).click();
+  await page.getByRole("menuitem", { name: "Source code" }).click();
+  const source = page.getByRole("textbox", { name: "HTML" });
+  await source.fill(`${await source.inputValue()}${styled.join("")}`);
+  await page.getByRole("button", { name: "Apply" }).click();
+  await expect(source).toBeHidden();
+  await expect(editor).toBeFocused();
   await choose(page, "Blog categories", blogCategory.name);
   await field(page, "Status").selectOption("PUBLISHED");
   await page.getByRole("button", { name: "Create English post" }).click();
@@ -254,6 +249,11 @@ test("separate project and blog categories, a project, and a post go from draft 
   const article = await (await page.request.get(`/blog/${post.slug}`)).text();
   expect(article).toContain("Hello from the editor");
   expect(article).toContain("<strong>");
+  expect(article).toMatch(/<ol style="list-style-type: ?lower-roman/);
+  expect(article).toMatch(/<p[^>]*data-indent="2"/);
+  expect(article).toMatch(/line-height: ?1\.75/);
+  expect(article).toMatch(/color: ?var\(--ink-blue\)/);
+  expect(article).toMatch(/background-color: ?var\(--mark-green\)/);
   // In the page itself, not in a hidden part that a script shows later.
   expect(article).not.toContain('<div hidden id="S:');
   const nav = await (await page.request.get("/")).text();

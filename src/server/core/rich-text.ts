@@ -1,6 +1,8 @@
 import "server-only";
 import sanitizeHtml from "sanitize-html";
 
+import { INDENT_VALUES, LINE_HEIGHT_VALUES } from "@/lib/rich-text/block-style";
+import { COLOR_VALUES } from "@/lib/rich-text/colors";
 import { FONT_STACKS } from "@/lib/rich-text/fonts";
 import {
   audioWidth,
@@ -9,6 +11,7 @@ import {
   mediaSizeAttrs,
   sideFor,
 } from "@/lib/rich-text/media-size";
+import { LIST_STYLE_VALUES } from "@/lib/rich-text/list-styles";
 import { EMBED_HOSTS } from "@/lib/rich-text/media-url";
 
 // The blog editor (Tiptap) produces HTML. Nothing it sends is trusted: every
@@ -20,6 +23,11 @@ const SIZE_STYLE = {
   width: [/^\d{2,4}px$/],
   "aspect-ratio": [/^\d{2,4} \/ \d{2,4}$/],
 };
+
+const DIR = { name: "dir", values: ["ltr", "rtl"] };
+const INDENT = { name: "data-indent", values: INDENT_VALUES };
+/** What every paragraph and heading can carry. */
+const BLOCK = ["style", DIR, INDENT];
 
 const OPTIONS: sanitizeHtml.IOptions = {
   allowedTags: [
@@ -92,13 +100,16 @@ const OPTIONS: sanitizeHtml.IOptions = {
     pre: ["tabindex"],
     code: ["class"],
     span: ["class", "style"],
-    p: ["class", "style"],
-    h1: ["style"],
-    h2: ["style"],
-    h3: ["style"],
-    h4: ["style"],
+    mark: ["style"],
+    p: ["class", ...BLOCK],
+    h1: BLOCK,
+    h2: BLOCK,
+    h3: BLOCK,
+    h4: BLOCK,
+    blockquote: [DIR],
     div: ["class", "data-icon"],
-    ul: ["data-type"],
+    ul: ["data-type", "style", DIR],
+    ol: ["start", "style", DIR],
     li: ["data-type", "data-checked"],
     input: ["type", "disabled", "checked", "aria-label"],
     th: ["colspan", "rowspan"],
@@ -113,8 +124,17 @@ const OPTIONS: sanitizeHtml.IOptions = {
   allowedStyles: {
     "*": {
       "text-align": [/^(left|center|right|justify)$/],
+      "line-height": LINE_HEIGHT_VALUES,
+    },
+    ul: { "list-style-type": LIST_STYLE_VALUES.bulletList },
+    ol: { "list-style-type": LIST_STYLE_VALUES.orderedList },
+    mark: {
+      "background-color": COLOR_VALUES.mark,
+      // Black or white, written with a colour of the author's own (see `textOn`).
+      color: [/^(?:#(?:000000|ffffff)|rgb\((?:0, 0, 0|255, 255, 255)\))$/],
     },
     span: {
+      color: COLOR_VALUES.ink,
       "font-size": [/^\d{1,2}(?:\.\d)?px$/],
       "font-family": FONT_STACKS,
     },
@@ -123,7 +143,7 @@ const OPTIONS: sanitizeHtml.IOptions = {
     iframe: SIZE_STYLE,
     audio: { width: SIZE_STYLE.width },
   },
-  allowedSchemes: ["https", "http", "mailto"],
+  allowedSchemes: ["https", "http", "mailto", "tel"],
   allowedSchemesByTag: {
     img: ["https"],
     iframe: ["https"],
@@ -191,19 +211,18 @@ const OPTIONS: sanitizeHtml.IOptions = {
         ...audioWidthAttrs(audioWidth(attribs.style)),
       },
     }),
-    a: (tagName, attribs) => {
-      const href = attribs.href ?? "";
-      const external = /^https?:/i.test(href);
-      return {
-        tagName,
-        attribs: {
-          ...attribs,
-          ...(external
-            ? { target: "_blank", rel: "noopener noreferrer" }
-            : { rel: "noopener" }),
-        },
-      };
-    },
+    // The author chooses whether a link opens in a new window.
+    a: (tagName, { target, title, ...attribs }) => ({
+      tagName,
+      attribs: {
+        ...attribs,
+        ...(title?.trim() ? { title: title.trim() } : {}),
+        ...(target === "_blank" ? { target } : {}),
+        rel: /^https?:/i.test(attribs.href ?? "")
+          ? "noopener noreferrer"
+          : "noopener",
+      },
+    }),
   },
 };
 

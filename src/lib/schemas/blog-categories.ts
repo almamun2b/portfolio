@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { idSchema, listBase, sortByParam } from "./common";
+import { idSchema, listBase, orderedIdsSchema, sortByParam } from "./common";
 import { optionalText, slugSchema, sortOrderField } from "./form-helpers";
 
 export const BLOG_CATEGORY_SORT_KEYS = [
@@ -22,7 +22,8 @@ export const blogCategoryBodySchema = z.object({
   name: z.string().trim().min(2, "Enter a name.").max(60),
   slug: slugSchema,
   description: optionalText(z.string().trim().max(300)),
-  sortOrder: sortOrderField.default(0),
+  // Left empty: last when creating, unchanged when editing.
+  sortOrder: optionalText(sortOrderField),
 });
 export type BlogCategoryInput = z.input<typeof blogCategoryBodySchema>;
 
@@ -33,3 +34,6 @@ export const updateBlogCategorySchema = blogCategoryBodySchema.extend({
 });
 export type UpdateBlogCategoryInput = z.input<typeof updateBlogCategorySchema>;
 export const blogCategoryIdSchema = z.object({ id: idSchema });
+export const reorderBlogCategoriesSchema = z.object({
+  ids: orderedIdsSchema,
+});

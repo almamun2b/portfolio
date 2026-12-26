@@ -11,7 +11,7 @@ import {
   PASSWORD,
   PNG,
   signIn,
-} from "./media-helpers";
+} from "./helpers";
 
 // The media library, end to end: upload, use a file in a post, and see that it
 // can't be deleted until the post lets go of it.

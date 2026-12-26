@@ -15,6 +15,7 @@ export default async function NewProjectPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
+        back={{ href: "/admin/projects", label: "Back to projects" }}
         title="Add project"
         description="Save it as a draft first, then publish when the case study reads well."
       />

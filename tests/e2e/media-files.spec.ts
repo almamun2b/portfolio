@@ -7,7 +7,7 @@ import {
   PASSWORD,
   PNG,
   signIn,
-} from "./media-helpers";
+} from "./helpers";
 
 // Names, replacing and deleting files in the library, and what the editor and
 // the two languages of a post do with them.
@@ -361,5 +361,48 @@ test("a cover's description is the post's own", async ({ page }, info) => {
   expect(post?.coverAlt).toBe("Only for this post");
   expect((await find(request, name))[0]?.alt).toBe("From the library");
   await request.delete(`/api/posts/${post?.id ?? ""}`);
+  await request.delete(`/api/media/${file.id}`);
+});
+
+test("a picture in a post is changed for one from the library", async ({
+  page,
+}, info) => {
+  const { request } = page;
+  const name = `swap-${info.project.name}-${Date.now().toString(36)}`;
+  await signIn(page);
+  await uploadCopies(page, name, 1);
+  const [file] = await find(request, name);
+  if (!file) throw new Error("One file expected.");
+  await dataOf(
+    await request.patch(`/api/media/${file.id}`, {
+      data: { name: file.name, alt: "From the library" },
+    }),
+  );
+  const { id } = await createPost(request, {
+    title: `Swap ${name}`,
+    slug: name,
+    language: "EN",
+    body: '<figure data-kind="mediaImage" data-align="right"><img src="/projects/library-management-system/desktop-1.jpg" alt="Old words" width="240" height="150"><figcaption>Note</figcaption></figure><p>Text</p>',
+  });
+  await page.goto(`/admin/blogs/${id}`);
+  const editor = page.getByRole("textbox", { name: "Post", exact: true });
+  await editor.locator("figure img").click();
+  await page.getByRole("button", { name: "Choose from media library" }).click();
+  const picker = page.getByRole("dialog", { name: "Choose an image" });
+  await picker.getByRole("searchbox").fill(name);
+  await picker.getByRole("button", { name, exact: true }).dblclick();
+  await expect(page.getByRole("textbox", { name: "Image link" })).toHaveValue(
+    file.url,
+  );
+  await page.getByRole("button", { name: "Save English post" }).click();
+  await expect(page.getByText(/post saved\./)).toBeVisible();
+  const { body } = await getPost(request, id);
+  expect(body).toContain(`src="${file.url}"`);
+  expect(body).toContain('alt="From the library"');
+  expect(body).toContain('data-align="right"');
+  expect(body).toContain('width="240"');
+  expect(body).toContain("<figcaption>Note</figcaption>");
+  expect(body).not.toContain("desktop-1.jpg");
+  await request.delete(`/api/posts/${id}`);
   await request.delete(`/api/media/${file.id}`);
 });

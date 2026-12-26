@@ -8,6 +8,7 @@ import { RichTextEditorLazy } from "@/components/ui/rich-text/lazy";
 import type { PickMedia, UploadMedia } from "@/components/ui/rich-text/nodes";
 import type { MediaDTO } from "@/lib/dto";
 import { useFormState } from "./form-state";
+import { renderPreview } from "./render-preview";
 
 const toBlock = ({ id, url, alt }: Pick<MediaDTO, "id" | "url" | "alt">) => ({
   id,
@@ -74,6 +75,7 @@ export function RichTextField({
         onHtmlChange={setHtml}
         pickMedia={pickMedia}
         uploadMedia={uploadMedia}
+        renderPreview={renderPreview}
         label={typeof label === "string" ? label : "Post content"}
         invalid={Boolean(error)}
       />

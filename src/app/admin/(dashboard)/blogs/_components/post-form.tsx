@@ -11,7 +11,7 @@ import {
 import { MultiSelectField } from "@/components/forms/multi-select-field";
 import { RichTextField } from "@/components/forms/rich-text-field";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { ButtonLink } from "@/components/ui/button-link";
+import { BackLink } from "@/components/ui/back-link";
 import { Card } from "@/components/ui/card";
 import type { PostDTO } from "@/lib/dto";
 import { POST_LANGUAGE, type PostLanguage } from "@/lib/post-language";
@@ -138,9 +138,7 @@ export function PostForm({
           />
         </div>
         <div className="flex flex-col-reverse gap-3 sm:flex-row">
-          <ButtonLink href="/admin/blogs" variant="outline">
-            Back to posts
-          </ButtonLink>
+          <BackLink href="/admin/blogs" label="Back to posts" text />
           <SubmitButton pendingLabel="Saving">
             <Save aria-hidden="true" /> {postId ? "Save" : "Create"} {name} post
           </SubmitButton>

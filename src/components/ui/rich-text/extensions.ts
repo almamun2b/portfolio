@@ -1,6 +1,5 @@
 import { CodeBlockLowlight } from "@tiptap/extension-code-block-lowlight";
-import { Highlight } from "@tiptap/extension-highlight";
-import { TaskItem, TaskList } from "@tiptap/extension-list";
+import { TaskList } from "@tiptap/extension-list";
 import { Subscript } from "@tiptap/extension-subscript";
 import { Superscript } from "@tiptap/extension-superscript";
 import { TableKit } from "@tiptap/extension-table";
@@ -16,8 +15,13 @@ import { SAFE_HREF } from "@/lib/rich-text/schema";
 
 import { MediaAlign } from "./align";
 import { BackspaceToText } from "./backspace";
+import { BlockFormat } from "./block-format";
 import type { BlockCommand } from "./commands";
 import { DragHandle } from "./drag-handle";
+import { FindReplace } from "./find-replace";
+import { FormatPainter } from "./format-painter";
+import { Bullets, Numbers, Tasks } from "./lists";
+import { MediaClick } from "./media-click";
 import { MediaResize } from "./media-resize";
 import {
   AudioFile,
@@ -28,22 +32,28 @@ import {
   VideoEmbed,
 } from "./nodes";
 import { slashCommand } from "./slash-command";
+import { TextColor, TextHighlight } from "./text-colors";
 
 export const editorExtensions = (commands: BlockCommand[]) => [
   StarterKit.configure({
     heading: { levels: [1, 2, 3, 4] },
     codeBlock: false,
+    bulletList: false,
+    orderedList: false,
     link: {
       openOnClick: false,
       defaultProtocol: "https",
       isAllowedUri: (url) => SAFE_HREF.test(url),
+      // A link opens in the same window unless the author chooses otherwise.
+      HTMLAttributes: { target: null, rel: null },
     },
   }),
   // Without a language nothing is guessed, matching the published page.
   CodeBlockLowlight.configure({ lowlight, defaultLanguage: "plaintext" }),
   TextAlign.configure({ types: ["heading", "paragraph", "lede"] }),
-  Highlight,
+  TextHighlight,
   TextStyle,
+  TextColor,
   FontSize,
   // Only fonts picked here: one pasted from another page or document is left behind.
   FontFamily.extend({
@@ -73,13 +83,18 @@ export const editorExtensions = (commands: BlockCommand[]) => [
   Subscript,
   Superscript,
   TaskList,
-  TaskItem.configure({ nested: false }),
+  Tasks,
+  Bullets,
+  Numbers,
   // Fixed column widths: the site lays tables out itself.
   TableKit.configure({ table: { resizable: false } }),
   Typography,
   CharacterCount,
   Placeholder.configure({ placeholder: "Write, or type / to add a block" }),
   BackspaceToText,
+  BlockFormat,
+  FormatPainter,
+  FindReplace,
   Lede,
   Callout,
   MediaImage,
@@ -90,4 +105,5 @@ export const editorExtensions = (commands: BlockCommand[]) => [
   DragHandle,
   MediaResize,
   MediaAlign,
+  MediaClick,
 ];

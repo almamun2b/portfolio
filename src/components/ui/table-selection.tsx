@@ -80,12 +80,22 @@ export function SelectAllRows({ children }: { children?: ReactNode }) {
   );
 }
 
-export function SelectRow({ id, label }: { id: string; label: string }) {
+export function SelectRow({
+  id,
+  label,
+  solid = false,
+}: {
+  id: string;
+  label: string;
+  /** On a picture: filled, so it shows on any colour. */
+  solid?: boolean;
+}) {
   const { selected, toggle } = useTableSelection();
   const shift = useRef(false);
   return (
     <Checkbox
       data-select-row=""
+      className={solid ? "rounded-[0.35em] bg-card-solid" : undefined}
       aria-label={`Select ${label}`}
       checked={selected.includes(id)}
       onClick={(event) => {

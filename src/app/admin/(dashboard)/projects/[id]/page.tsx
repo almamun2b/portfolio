@@ -27,6 +27,7 @@ export default async function EditProjectPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
+        back={{ href: "/admin/projects", label: "Back to projects" }}
         title={project.title}
         description={`/projects/${project.slug}`}
         actions={

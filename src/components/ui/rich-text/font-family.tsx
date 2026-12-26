@@ -52,7 +52,7 @@ export function FontFamilyControl({
           type="button"
           aria-label={`Font: ${current?.name ?? "default"}`}
           title="Font"
-          className="flex h-8 w-32 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-input bg-card px-2.5 text-left text-xs font-medium text-foreground transition-colors hover:border-primary/70 focus-visible:outline-2 focus-visible:outline-ring"
+          className="flex h-8 w-27 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-input bg-card px-2.5 text-left text-xs font-medium text-foreground transition-colors hover:border-primary/70 focus-visible:outline-2 focus-visible:outline-ring"
         >
           <span
             className="min-w-0 flex-1 truncate data-[empty=true]:text-muted-foreground"

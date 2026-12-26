@@ -6,6 +6,7 @@ import type {
   PostGroupDTO,
 } from "@/lib/dto";
 import { EDITOR_LANGUAGES } from "@/lib/post-language";
+import { wrapTables } from "@/lib/rich-text/tables";
 import {
   postBodySchema,
   type PostInput,
@@ -38,6 +39,12 @@ const slugTaken = () =>
 const gone = () => AppError.notFound("That post no longer exists.");
 
 // ---- reads -----------------------------------------------------------------
+
+/** The article as the site would show it, cleaned the way saving does. */
+export async function previewPost(body: string): Promise<string> {
+  await assertAdmin();
+  return wrapTables(await withCurrentAddresses(sanitizePostHtml(body)));
+}
 
 export async function listPosts(
   params: PostListParams,

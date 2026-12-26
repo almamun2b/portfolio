@@ -92,6 +92,7 @@ export default async function MediaDetailPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
+        back={{ href: "/admin/media", label: "Back to media" }}
         title={<span className="[overflow-wrap:anywhere]">{media.name}</span>}
         actions={
           <>

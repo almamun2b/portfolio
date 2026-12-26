@@ -28,4 +28,6 @@ export const blogCategoryTags = {
     ...publicLists,
     CACHE_TAGS.AUDIT,
   ],
+  // The public filters list categories in this order.
+  reorder: () => [CACHE_TAGS.BLOG_CATEGORIES, ...publicLists, CACHE_TAGS.AUDIT],
 } satisfies MutationTags;

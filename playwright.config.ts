@@ -5,6 +5,12 @@ import { env } from "./src/env-node";
 const port = 3100;
 const external = env.E2E_BASE_URL;
 
+const desktop = devices["Desktop Chrome"];
+const mobile = devices["Pixel 7"];
+// Works on the whole list of categories, which other tests add to and delete
+// from, so it runs after them. Alone: add `--no-deps`.
+const ORDER = "**/category-order.spec.ts";
+
 export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: true,
@@ -18,8 +24,16 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
-    { name: "mobile", use: { ...devices["Pixel 7"] } },
+    { name: "desktop", testIgnore: ORDER, use: desktop },
+    { name: "mobile", testIgnore: ORDER, use: mobile },
+    ...[
+      { name: "order-desktop", use: desktop },
+      { name: "order-mobile", use: mobile },
+    ].map((project) => ({
+      ...project,
+      testMatch: ORDER,
+      dependencies: ["desktop", "mobile"],
+    })),
   ],
   ...(external
     ? {}

@@ -52,6 +52,9 @@ export const postBodySchema = z.object({
 });
 export type PostInput = z.input<typeof postBodySchema>;
 
+/** An empty article has an empty preview. */
+export const previewPostSchema = z.object({ body: z.string().max(200_000) });
+
 export const createPostSchema = postBodySchema;
 export const updatePostSchema = postBodySchema.extend({ id: idSchema });
 export type UpdatePostInput = z.input<typeof updatePostSchema>;

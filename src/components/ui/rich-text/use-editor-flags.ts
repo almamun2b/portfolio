@@ -1,9 +1,13 @@
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 
+import { colorOf } from "@/lib/rich-text/colors";
 import { fontSizeOf } from "@/lib/rich-text/schema";
 
-import { isAligned } from "./align";
+import { currentSide } from "./align";
+import { blockFormat } from "./block-format";
+import { isPainting } from "./format-painter";
+import { currentList } from "./lists";
 
 /** The size, in px, the text at the cursor is drawn at (what the block's own style gives it). */
 function blockFontSize(e: Editor): number | null {
@@ -17,6 +21,16 @@ function blockFontSize(e: Editor): number | null {
   } catch {
     return null;
   }
+}
+
+/** A picture or video is still on its way in. */
+function hasPending(e: Editor) {
+  let found = false;
+  e.state.doc.descendants((node) => {
+    if (node.attrs.pending) found = true;
+    return !found && !node.isTextblock;
+  });
+  return found;
 }
 
 /** What the toolbar needs to know about the cursor; re-renders only when one of these changes. */
@@ -41,17 +55,19 @@ export function useEditorFlags(editor: Editor) {
         fontSize: fontSizeOf(e.getAttributes("textStyle").fontSize),
         fontSizeAuto: blockFontSize(e),
         fontFamily: e.getAttributes("textStyle").fontFamily as string | null,
-        left: isAligned(e, "left"),
-        center: isAligned(e, "center"),
-        right: isAligned(e, "right"),
-        bulletList: e.isActive("bulletList"),
-        orderedList: e.isActive("orderedList"),
-        taskList: e.isActive("taskList"),
+        ink: colorOf("ink", e.getAttributes("textStyle").color),
+        mark: colorOf("mark", e.getAttributes("highlight").color),
+        side: currentSide(e),
+        ...blockFormat(e.state),
+        ...currentList(e.state),
         blockquote: e.isActive("blockquote"),
         table: e.isActive("table"),
         codeLanguage: e.isActive("codeBlock")
           ? ((e.getAttributes("codeBlock").language as string | null) ?? "")
           : null,
+        selected: !e.state.selection.empty,
+        painting: isPainting(e),
+        uploading: hasPending(e),
         canUndo: e.can().undo(),
         canRedo: e.can().redo(),
         words: e.storage.characterCount.words(),

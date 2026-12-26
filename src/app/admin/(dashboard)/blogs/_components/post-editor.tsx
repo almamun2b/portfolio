@@ -50,6 +50,7 @@ export function PostEditor({
       className="flex flex-col gap-6"
     >
       <PageHeader
+        back={{ href: "/admin/blogs", label: "Back to posts" }}
         title={post?.title ?? other?.title ?? "New post"}
         description={description}
         actions={

@@ -6,7 +6,12 @@ import { useRef, useState } from "react";
 import { useConfirmAction } from "@/components/forms/use-confirm-action";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Drawer } from "@/components/ui/drawer";
-import { Dropdown, DropdownItem } from "@/components/ui/dropdown";
+import {
+  Dropdown,
+  DropdownItem,
+  DropdownSeparator,
+} from "@/components/ui/dropdown";
+import { ReorderItems } from "@/components/ui/table-reorder";
 import type { ProjectCategoryDTO } from "@/lib/dto";
 import { deleteProjectCategoryAction } from "@/server/modules/project-categories/project-categories.actions";
 import { ProjectCategoryForm } from "./project-category-form";
@@ -50,6 +55,8 @@ export function ProjectCategoryRowActions({
         >
           Edit
         </DropdownItem>
+        <ReorderItems id={category.id} />
+        <DropdownSeparator />
         <DropdownItem
           icon={<Trash2 aria-hidden="true" />}
           disabledReason={
