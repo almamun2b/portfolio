@@ -76,6 +76,7 @@ export default async function ProjectsPage() {
                   project={project}
                   headingLevel={2}
                   priority={index === 0}
+                  inView={index < 3}
                   className="h-full"
                 />
               </li>

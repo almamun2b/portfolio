@@ -57,6 +57,8 @@ export function PortraitOrbit({
           fill
           preload
           fetchPriority="high"
+          // Drawn together with the text, not a moment after it.
+          decoding="sync"
           sizes="(min-width: 1024px) 22rem, (min-width: 640px) 18rem, 13rem"
           className="object-cover object-top"
         />

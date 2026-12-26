@@ -120,3 +120,19 @@ test("the light theme passes the same accessibility check", async ({
     await expectNoSeriousA11yIssues(page, route);
   }
 });
+
+test("a page is drawn whole, with its first pictures", async ({ request }) => {
+  for (const [path, pictures] of [
+    ["/", 1],
+    ["/about", 1],
+    ["/projects", 3],
+    ["/blog", 0],
+  ] as const) {
+    const html = await (await request.get(path)).text();
+    const [head = "", body = ""] = html.split("</head>");
+    expect(head, path).toMatch(/<link rel="expect" href="#page-end"/);
+    expect(body, path).toMatch(/id="page-end"/);
+    const sync = body.match(/<img [^>]*decoding="sync"/g) ?? [];
+    expect(sync.length, path).toBeGreaterThanOrEqual(pictures);
+  }
+});

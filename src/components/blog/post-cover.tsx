@@ -60,6 +60,7 @@ export function PostCover({
   alt,
   sizes,
   priority = false,
+  inView = priority,
   whole = false,
   className,
 }: {
@@ -68,6 +69,8 @@ export function PostCover({
   alt: string | null;
   sizes: string;
   priority?: boolean;
+  /** Seen as the page opens: drawn together with the text, not a moment after it. */
+  inView?: boolean;
   /** Never cut the picture: it is shown entire, and its
    * edge colours fill the frame on both sides. */
   whole?: boolean;
@@ -93,6 +96,7 @@ export function PostCover({
             fill
             sizes={sizes}
             preload={priority}
+            decoding={inView ? "sync" : "async"}
             fetchPriority={priority ? "high" : undefined}
             unoptimized={!isOwnImage(src)}
             className={

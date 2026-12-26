@@ -140,7 +140,7 @@ Always follow these, together with the architecture rules above, in every change
 - Every admin segment gets `template.tsx` with a `LoadingBoundary` (layout-stable skeleton) and `error.tsx`; independent widgets load behind their own `LoadingBoundary` and `WidgetBoundary` (`catchError`). The first server render shows no loader: spinners and dimming appear only while navigating (`PendingMark`/`useUrlState` → `ListRegion`) and mutating (`SubmitButton`). Mutations show pending, success, and error states, and destructive ones need confirmation.
 - List, filter, and pagination state lives in `searchParams` (`page`, `limit`, `searchTerm`, `sortBy`, `sortOrder`, plus filters), so URLs are shareable and agent-navigable. Rows per page is a dropdown (`PerPageSelect`, 10/20/30/40/50/100).
 - Admin pages must be fully usable at 375px, 768px and 1280px: never hide a column or trap content in a box that can't scroll. Fixed-height layouts use the `admin-list:` variant (DESIGN.md).
-- Images use `next/image` with `sizes`; fonts use `next/font`; third-party scripts use `next/script`. Respect `prefers-reduced-motion`.
+- Images use `next/image` with `sizes`, and `decoding="sync"` when they are seen as the page opens; fonts use `next/font`; third-party scripts use `next/script`. Respect `prefers-reduced-motion`.
 
 ## Code size limits
 

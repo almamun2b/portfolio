@@ -31,6 +31,7 @@ export function FeaturedPost({
         sizes="(min-width: 1024px) 38rem, 92vw"
         // Only one of two copies is seen, and the browser would fetch both.
         priority={!translated}
+        inView
       />
       <div className="flex flex-col gap-4 px-2.5 pb-4 lg:px-0 lg:py-5 lg:pr-8">
         <PostMeta post={post}>
