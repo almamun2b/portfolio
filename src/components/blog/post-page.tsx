@@ -11,6 +11,7 @@ import {
 import { relatedPosts } from "@/lib/post-list";
 import {
   getPostBySlug,
+  getPostImageSizes,
   getPostLanguages,
   getPosts,
 } from "@/server/modules/content/posts.service";
@@ -83,8 +84,10 @@ export async function PostPage(address: Address) {
     requirePost(address),
     getPosts(),
   ]);
+  const imageSizes = await getPostImageSizes(post.body);
   return (
     <PostArticle
+      imageSizes={imageSizes}
       post={post}
       languages={languages}
       related={relatedPosts(posts, post)}

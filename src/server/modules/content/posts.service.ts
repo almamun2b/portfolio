@@ -2,6 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import "server-only";
 import type { PostDTO } from "@/lib/dto";
 import type { PostLanguage } from "@/lib/post-language";
+import { ownImages, type ImageSizes } from "@/lib/rich-text/images";
 import { CACHE_TAGS } from "@/server/core/cache";
 import { db } from "@/server/core/db";
 import {
@@ -51,6 +52,32 @@ export async function getPostBySlug(
     select: postSelect,
   });
   return row ? toPostDTO(row) : null;
+}
+
+/**
+ * The sizes of the library's pictures in a post, so each keeps its place while
+ * it loads. Read when the post is shown, not stored with it: a picture can be
+ * replaced by one of another shape.
+ */
+export async function getPostImageSizes(html: string): Promise<ImageSizes> {
+  const urls = ownImages(html);
+  if (!urls.length) return {};
+  return readImageSizes(urls);
+}
+
+async function readImageSizes(urls: string[]): Promise<ImageSizes> {
+  "use cache";
+  cacheTag(CACHE_TAGS.MEDIA, CACHE_TAGS.POSTS);
+  cacheLife("days");
+  const rows = await db.mediaAsset.findMany({
+    where: { url: { in: urls } },
+    select: { url: true, width: true, height: true },
+  });
+  return Object.fromEntries(
+    rows.flatMap(({ url, width, height }) =>
+      width && height ? [[url, { width, height }]] : [],
+    ),
+  );
 }
 
 /** The languages a post is published in, English first. */
