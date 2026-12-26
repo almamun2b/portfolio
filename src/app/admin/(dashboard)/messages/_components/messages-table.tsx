@@ -38,7 +38,6 @@ const columns: Column<MessageDTO>[] = [
   {
     id: "preview",
     header: "Message",
-    hideBelow: "md",
     cell: (m) => (
       <span className="line-clamp-2 max-w-md text-muted-foreground">
         {m.subject ? (
@@ -52,7 +51,6 @@ const columns: Column<MessageDTO>[] = [
     id: "status",
     header: "Status",
     sortKey: "status",
-    hideBelow: "sm",
     cell: (m) => <MessageStatusBadge status={m.status} />,
   },
   {

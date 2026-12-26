@@ -55,7 +55,6 @@ const columns: Column<AuditLogDTO>[] = [
   {
     id: "detail",
     header: "Detail",
-    hideBelow: "md",
     cell: (log) => (
       <span className="block max-w-64 truncate text-muted-foreground">
         {typeof log.metadata?.email === "string"
@@ -67,7 +66,6 @@ const columns: Column<AuditLogDTO>[] = [
   {
     id: "ip",
     header: "IP",
-    hideBelow: "lg",
     cell: (log) => (
       <span className="font-mono text-xs text-muted-foreground">
         {log.ip ?? "—"}
@@ -96,7 +94,7 @@ export default async function AuditLogPage({
         title="Audit log"
         description="Sign-ins and every change made in this console, newest first."
       />
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="flex flex-wrap gap-3 sm:items-center lg:flex-nowrap">
         <SearchInput
           action={PATH}
           label="Search the audit log"

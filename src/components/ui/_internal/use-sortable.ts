@@ -48,7 +48,7 @@ export function useSortable<
   onReorder: (items: Item[]) => void;
   onDrop?: (items: Item[]) => void;
   onCancel?: () => void;
-  /** The box that scrolls when a row is dragged near its edge; else the window. */
+  /** The box the rows are in. It scrolls when a row is dragged near its edge if it can, else the window does. */
   getScroller?: (container: Container) => HTMLElement | null | undefined;
 }) {
   const container = useRef<Container>(null);
@@ -94,7 +94,11 @@ export function useSortable<
 
   const box = () =>
     container.current ? (getScroller?.(container.current) ?? null) : null;
-  const scrolled = () => box()?.scrollTop ?? window.scrollY;
+  const scrollBox = () => {
+    const around = box();
+    return around && around.scrollHeight > around.clientHeight ? around : null;
+  };
+  const scrolled = () => scrollBox()?.scrollTop ?? window.scrollY;
 
   const follow = (from: number) => {
     const { y, start, min, max, middles } = pointer.current;
@@ -113,7 +117,7 @@ export function useSortable<
   /** Keeps a box scrolling while the pointer rests near its top or bottom. */
   const watchEdges = (from: number) => {
     frame.current = requestAnimationFrame(() => {
-      const scroller = box();
+      const scroller = scrollBox();
       if (!scroller) return;
       const { y, from: startY } = pointer.current;
       const rect = scroller.getBoundingClientRect();
@@ -140,7 +144,7 @@ export function useSortable<
     // A row still picked up by keyboard has a move nobody has saved yet.
     if (disabled || event.button !== 0 || (held && onDrop)) return;
     event.currentTarget.setPointerCapture(event.pointerId);
-    const scroller = box();
+    const around = box();
     const y = event.clientY;
     const top = scrolled();
     const all = [...(container.current?.children ?? [])].map((row) =>
@@ -152,18 +156,18 @@ export function useSortable<
       from: y,
       start: y + top,
       // In a box the row stays among the others, or the box would grow.
-      min: scroller && own ? (all[0]?.top ?? 0) - own.top : -Infinity,
-      max: scroller && own ? (all.at(-1)?.bottom ?? 0) - own.bottom : Infinity,
+      min: around && own ? (all[0]?.top ?? 0) - own.top : -Infinity,
+      max: around && own ? (all.at(-1)?.bottom ?? 0) - own.bottom : Infinity,
       middles: all.map((rect) => rect.top + rect.height / 2 + top),
     };
     setDrag({ id, from, to: from, offset: 0, height: own?.height ?? 0 });
-    if (scroller) watchEdges(from);
+    if (scrollBox()) watchEdges(from);
   };
 
   const onPointerMove = (event: PointerEvent<HTMLButtonElement>) => {
     if (!drag) return;
     pointer.current.y = event.clientY;
-    if (!box()) {
+    if (!scrollBox()) {
       // Near the top or bottom of the window the page follows along.
       if (event.clientY < EDGE) window.scrollBy(0, -12);
       else if (event.clientY > window.innerHeight - EDGE)

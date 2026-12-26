@@ -49,14 +49,12 @@ function columns(currentUserId: string): Column<UserDTO>[] {
       id: "status",
       header: "Status",
       sortKey: "status",
-      hideBelow: "sm",
       cell: (u) => <UserStatusBadge status={u.status} />,
     },
     {
       id: "lastLoginAt",
       header: "Last sign-in",
       sortKey: "lastLoginAt",
-      hideBelow: "md",
       cell: (user) =>
         user.lastLoginAt ? (
           <time
@@ -74,7 +72,6 @@ function columns(currentUserId: string): Column<UserDTO>[] {
       id: "createdAt",
       header: "Created",
       sortKey: "createdAt",
-      hideBelow: "lg",
       cell: (user) => (
         <time dateTime={user.createdAt} className="text-muted-foreground">
           {formatDateTime(user.createdAt)}

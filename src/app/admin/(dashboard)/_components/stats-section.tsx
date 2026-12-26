@@ -16,7 +16,7 @@ export async function StatsSection() {
   return (
     <section
       aria-label="Key numbers"
-      className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4"
     >
       <StatCard label="Total users" value={stats.totalUsers} icon={Users} />
       <StatCard

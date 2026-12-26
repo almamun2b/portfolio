@@ -12,6 +12,16 @@ import {
   THead,
   TRow,
 } from "./table";
+import {
+  CARD_ACTIONS,
+  CARD_FIELD,
+  CARD_HEAD,
+  CARD_LEAD,
+  CARD_ROW,
+  CARD_TITLE,
+  CARDS,
+  SORT_CHIP,
+} from "./table-cards";
 import { ReorderRows, TableReorder, type ReorderAction } from "./table-reorder";
 import { SelectAllRows, SelectRow } from "./table-selection";
 
@@ -21,18 +31,10 @@ export interface Column<Row> {
   cell: (row: Row) => ReactNode;
   /** Query value for ?sort=; omit for columns that can't sort. */
   sortKey?: string;
-  /** Hide below this breakpoint so phones keep only the essentials. */
-  hideBelow?: "sm" | "md" | "lg";
   align?: "left" | "right";
   /** Visually hidden header (row actions). */
   srOnlyHeader?: boolean;
 }
-
-const HIDE = {
-  sm: "hidden sm:table-cell",
-  md: "hidden md:table-cell",
-  lg: "hidden lg:table-cell",
-} as const;
 
 /** Lets the rows be dragged into another order, which is saved on drop. */
 export interface RowReorder<Row> {
@@ -46,7 +48,9 @@ export interface RowReorder<Row> {
 /**
  * Server-rendered table: sorting is links, so state lives in the URL and the
  * view is shareable. Pair with <Pagination> and a toolbar. `caption` names the
- * table for screen readers.
+ * table for screen readers. Below `lg` the same table is laid out as cards
+ * (table-cards.ts), so every column can be read without scrolling sideways:
+ * the first column is the card's title, the others are fields with their name.
  */
 export function DataTable<Row>({
   caption,
@@ -76,38 +80,72 @@ export function DataTable<Row>({
   className?: string;
 }) {
   const cells = (row: Row) =>
-    columns.map((column) => (
-      <TD
-        key={column.id}
-        className={cn(
-          column.hideBelow && HIDE[column.hideBelow],
-          column.align === "right" && "text-right",
-        )}
-      >
-        {column.cell(row)}
-      </TD>
-    ));
+    columns.map((column, index) => {
+      const field = index > 0 && !column.srOnlyHeader;
+      return (
+        <TD
+          key={column.id}
+          className={cn(
+            "lg:max-xl:px-3",
+            column.align === "right" && "text-right",
+            index === 0
+              ? CARD_TITLE
+              : column.srOnlyHeader
+                ? CARD_ACTIONS
+                : CARD_FIELD,
+          )}
+        >
+          {field ? (
+            // The column header already names the cell for screen readers.
+            <span
+              aria-hidden="true"
+              className="text-xs text-muted-foreground lg:hidden"
+            >
+              {column.header}
+            </span>
+          ) : null}
+          {field ? (
+            <div className="min-w-0 lg:contents">{column.cell(row)}</div>
+          ) : (
+            column.cell(row)
+          )}
+        </TD>
+      );
+    });
+  const sortable = columns.some((column) => column.sortKey);
   const table = (
-    <TableScroll className={className}>
-      <Table>
+    <TableScroll className={cn("max-lg:overflow-visible", className)}>
+      <Table className="max-lg:block">
         <caption className="sr-only">{caption}</caption>
-        <THead>
-          <tr>
+        <THead
+          className={cn(
+            "max-lg:static max-lg:block max-lg:rounded-t-[inherit]",
+            !sortable && !getRowLabel && "max-lg:sr-only",
+          )}
+        >
+          <tr
+            role="row"
+            className={cn(
+              CARD_HEAD,
+              sortable && "max-lg:before:content-['Sort_by']",
+            )}
+          >
             {getRowLabel ? (
-              <TH className="w-12 pr-0">
-                <SelectAllRows />
+              <TH className="w-12 pr-0 max-lg:order-first max-lg:h-auto max-lg:w-full max-lg:px-0 max-lg:py-1.5">
+                <SelectAllRows>
+                  <span className="lg:sr-only">
+                    Select all
+                    <span className="sr-only"> rows on this page</span>
+                  </span>
+                </SelectAllRows>
               </TH>
             ) : null}
             {reorder ? (
-              <TH className="w-12 pr-0">
+              <TH className="w-12 pr-0 max-lg:sr-only">
                 <span className="sr-only">Reorder</span>
               </TH>
             ) : null}
             {columns.map((column) => {
-              const cls = cn(
-                column.hideBelow && HIDE[column.hideBelow],
-                column.align === "right" && "text-right",
-              );
               if (column.sortKey) {
                 const active = sortBy === column.sortKey;
                 const nextOrder =
@@ -122,12 +160,23 @@ export function DataTable<Row>({
                       sortBy: column.sortKey,
                       sortOrder: nextOrder,
                     })}
-                    className={cls}
+                    className={cn(
+                      "lg:max-xl:px-3",
+                      column.align === "right" && "text-right",
+                      SORT_CHIP,
+                    )}
                   />
                 );
               }
               return (
-                <TH key={column.id} className={cls}>
+                <TH
+                  key={column.id}
+                  className={cn(
+                    "lg:max-xl:px-3",
+                    column.align === "right" && "text-right",
+                    "max-lg:sr-only",
+                  )}
+                >
                   {column.srOnlyHeader ? (
                     <span className="sr-only">{column.header}</span>
                   ) : (
@@ -141,16 +190,19 @@ export function DataTable<Row>({
         {reorder ? (
           <ReorderRows />
         ) : (
-          <TBody>
+          <TBody className={cn(CARDS, "sm:max-lg:grid-cols-2")}>
             {rows.map((row) => (
               <TRow
                 key={getRowId(row)}
-                className={
-                  getRowLabel && "has-[[data-select-row]:checked]:bg-primary/10"
-                }
+                className={cn(
+                  CARD_ROW,
+                  "sm:max-lg:odd:border-r",
+                  getRowLabel &&
+                    "has-[[data-select-row]:checked]:bg-primary/10",
+                )}
               >
                 {getRowLabel ? (
-                  <TD className="w-12 pr-0">
+                  <TD className={cn("w-12 pr-0", CARD_LEAD)}>
                     <SelectRow id={getRowId(row)} label={getRowLabel(row)} />
                   </TD>
                 ) : null}

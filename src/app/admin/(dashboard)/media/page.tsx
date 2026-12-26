@@ -62,7 +62,7 @@ export default async function MediaPage({
         actions={problem === null ? <UploadDialog /> : undefined}
       />
       {problem === null ? null : <StorageHelp problem={problem} />}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="flex flex-wrap gap-3 sm:items-center lg:flex-nowrap">
         <SearchInput
           action="/admin/media"
           label="Search media"

@@ -28,7 +28,6 @@ const columns: Column<DemoRow>[] = [
     id: "kind",
     header: "Kind",
     sortKey: "kind",
-    hideBelow: "md",
     cell: (row) => row.kind,
   },
   {
@@ -46,7 +45,6 @@ const columns: Column<DemoRow>[] = [
     header: "Hours",
     sortKey: "hours",
     align: "right",
-    hideBelow: "sm",
     cell: (row) => <span className="tabular-nums">{row.hours}</span>,
   },
 ];
@@ -68,7 +66,7 @@ export function DemoTable({
   );
   return (
     <ListRegion>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="flex flex-wrap gap-3 sm:items-center lg:flex-nowrap">
         <SearchInput
           action={PATH}
           label="Search the example rows"

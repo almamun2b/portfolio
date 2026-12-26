@@ -31,14 +31,12 @@ const columns: Column<BlogCategoryDTO>[] = [
   {
     id: "posts",
     header: "Posts",
-    hideBelow: "sm",
     cell: (c) => <span className="tabular-nums">{c.postCount}</span>,
   },
   {
     id: "sortOrder",
     header: "Order",
     sortKey: "sortOrder",
-    hideBelow: "md",
     cell: (c) => <span className="tabular-nums">{c.sortOrder}</span>,
   },
   {

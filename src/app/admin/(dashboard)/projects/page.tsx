@@ -54,7 +54,7 @@ export default async function ProjectsPage({
           </ButtonLink>
         }
       />
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="flex flex-wrap gap-3 sm:items-center lg:flex-nowrap">
         <SearchInput
           action="/admin/projects"
           label="Search projects"

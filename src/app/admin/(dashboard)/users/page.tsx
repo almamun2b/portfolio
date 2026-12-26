@@ -42,7 +42,7 @@ export default async function UsersPage({
         description="Everyone who can sign in to this console. Disable an account to cut off access without deleting it."
         actions={<AddUserButton />}
       />
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="flex flex-wrap gap-3 sm:items-center lg:flex-nowrap">
         <SearchInput
           action="/admin/users"
           label="Search users"

@@ -91,7 +91,7 @@ export function UploadedFiles({
       <div className="overflow-hidden rounded-2xl border border-border-strong">
         <Table aria-label="Uploaded files" className="table-fixed">
           <THead className="static">
-            <tr>
+            <tr role="row">
               <TH className="h-9 px-3">File</TH>
               <TH className="hidden h-9 w-34 px-3 sm:table-cell">
                 Description

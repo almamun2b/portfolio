@@ -13,7 +13,7 @@ export function SaveBar({ children }: { children: ReactNode }) {
   return (
     <div
       data-save-bar=""
-      className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-border-strong bg-popover px-4 py-3 shadow-card sm:px-5"
+      className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 rounded-3xl border border-border-strong bg-popover px-3 py-2 shadow-card sm:gap-3 sm:px-5 sm:py-3"
     >
       <p role="status" className="flex items-center gap-2 text-sm">
         <span

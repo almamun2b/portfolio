@@ -31,14 +31,12 @@ const columns: Column<ProjectCategoryDTO>[] = [
   {
     id: "projects",
     header: "Projects",
-    hideBelow: "sm",
     cell: (c) => <span className="tabular-nums">{c.projectCount}</span>,
   },
   {
     id: "sortOrder",
     header: "Order",
     sortKey: "sortOrder",
-    hideBelow: "md",
     cell: (c) => <span className="tabular-nums">{c.sortOrder}</span>,
   },
   {

@@ -48,13 +48,11 @@ const columns: Column<PostGroupDTO>[] = [
   ...EDITOR_LANGUAGES.map((language): Column<PostGroupDTO> => ({
     id: language,
     header: POST_LANGUAGE[language].name,
-    hideBelow: "sm",
     cell: ({ copies }) => <CopyStatus copy={copies[language]} />,
   })),
   {
     id: "categories",
     header: "Categories",
-    hideBelow: "lg",
     cell: ({ main }) => (
       <span className="text-muted-foreground">
         {main.categories.map((c) => c.name).join(", ") || "None"}
@@ -65,7 +63,6 @@ const columns: Column<PostGroupDTO>[] = [
     id: "publishedAt",
     header: "Published",
     sortKey: "publishedAt",
-    hideBelow: "md",
     cell: ({ main, copies }) => {
       const date = main.publishedAt ?? copies.EN?.publishedAt;
       return date ? (
@@ -81,7 +78,6 @@ const columns: Column<PostGroupDTO>[] = [
     id: "updatedAt",
     header: "Updated",
     sortKey: "updatedAt",
-    hideBelow: "lg",
     cell: ({ main, copies }) => {
       const english = copies.EN?.updatedAt ?? main.updatedAt;
       const date = english > main.updatedAt ? english : main.updatedAt;

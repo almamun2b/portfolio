@@ -29,7 +29,7 @@ export function FilterSelect({
     <form
       action={pathname}
       method="get"
-      className="w-full sm:w-44"
+      className="min-w-36 flex-1 sm:w-44 sm:flex-none"
       data-pending={pending ? "true" : undefined}
     >
       <label htmlFor={id} className="sr-only">

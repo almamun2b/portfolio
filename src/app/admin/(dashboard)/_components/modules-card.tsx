@@ -30,7 +30,7 @@ export function ModulesCard() {
                   <span className="block truncate text-sm font-medium">
                     {item.label}
                   </span>
-                  <span className="block truncate text-xs text-muted-foreground">
+                  <span className="block text-xs text-muted-foreground">
                     {item.description}
                   </span>
                 </span>

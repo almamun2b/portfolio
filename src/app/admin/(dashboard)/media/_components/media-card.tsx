@@ -84,7 +84,7 @@ export function MediaCard({ media }: { media: MediaDTO }) {
       >
         <MediaThumb media={media} />
         <span className="flex min-w-0 flex-col gap-0.5 px-3 py-2.5">
-          <span className="truncate text-sm font-medium group-hover:text-primary-strong">
+          <span className="text-sm font-medium group-hover:text-primary-strong max-lg:line-clamp-2 max-lg:wrap-anywhere lg:truncate">
             {media.name}
           </span>
           <span className="truncate text-xs text-muted-foreground">

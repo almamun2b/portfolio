@@ -42,7 +42,7 @@ export default async function MessagesPage({
         title="Inbox"
         description="What visitors sent through the contact form. Reply by email, then archive what is done."
       />
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="flex flex-wrap gap-3 sm:items-center lg:flex-nowrap">
         <SearchInput
           action="/admin/messages"
           label="Search messages"

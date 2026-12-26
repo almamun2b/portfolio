@@ -19,7 +19,10 @@ export function StatCard({
 }) {
   return (
     <Card
-      className={cn("flex items-start justify-between gap-4 p-5", className)}
+      className={cn(
+        "flex items-start justify-between gap-2 p-4 sm:gap-4 sm:p-5",
+        className,
+      )}
     >
       <div className="flex min-w-0 flex-col gap-1">
         <p className="text-sm text-muted-foreground">{label}</p>
@@ -33,7 +36,7 @@ export function StatCard({
       </div>
       <span
         aria-hidden="true"
-        className="grid size-11 shrink-0 place-items-center rounded-2xl border border-border-strong bg-gradient-tile text-primary-strong"
+        className="grid size-9 shrink-0 place-items-center rounded-xl border border-border-strong bg-gradient-tile text-primary-strong sm:size-11 sm:rounded-2xl"
       >
         <Icon className="size-5" />
       </span>
