@@ -50,6 +50,7 @@ model Session {
 
   @@index([userId])
   @@index([expiresAt])
+  @@index([revokedAt])
 }
 
 // Fixed-window counters for sign-in and password endpoints.

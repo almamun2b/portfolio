@@ -57,6 +57,8 @@ describe("mutation tag maps", () => {
       expect.arrayContaining([
         CACHE_TAGS.user("me"),
         CACHE_TAGS.sessions("me"),
+        // It ends your other sessions, which the dashboard counts.
+        CACHE_TAGS.DASHBOARD,
       ]),
     );
   });
@@ -184,6 +186,8 @@ describe("content mutation tags reach the public site", () => {
     const moved = mediaTags.update({ id: "m1" }, { moved: true });
     expect(moved).toContain(CACHE_TAGS.POSTS);
     expect(moved).toContain(CACHE_TAGS.PROJECTS);
+    // ... and the profile the one of the CV.
+    expect(moved).toContain(CACHE_TAGS.SETTINGS);
     expect(mediaTags.removeMany({ ids: ["m1", "m2"] })).toEqual([
       CACHE_TAGS.MEDIA,
       CACHE_TAGS.AUDIT,

@@ -21,10 +21,17 @@ export const mediaTags = {
     CACHE_TAGS.AUDIT,
     ...moved.map((id) => CACHE_TAGS.media(id)),
   ],
-  /** A new address is written into the posts and projects that show the file. */
+  /** A new address is written into everything that shows the file. */
   update: (input: WithId, { moved }: { moved: boolean }) => [
     ...changed(input),
-    ...(moved ? [CACHE_TAGS.POSTS, CACHE_TAGS.PROJECTS] : []),
+    ...(moved
+      ? [
+          CACHE_TAGS.POSTS,
+          CACHE_TAGS.PROJECTS,
+          CACHE_TAGS.USERS,
+          CACHE_TAGS.SETTINGS,
+        ]
+      : []),
   ],
   remove: changed,
   removeMany: ({ ids }: { ids: string[] }) => [

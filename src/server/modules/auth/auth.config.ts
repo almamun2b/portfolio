@@ -12,6 +12,7 @@ import { logger as appLogger } from "@/server/core/logger";
 import { verifyCredentials } from "@/server/modules/auth/auth.service";
 import {
   createSession,
+  expireSessionTags,
   revokeByToken,
   validateSession,
 } from "@/server/modules/auth/auth.session";
@@ -106,6 +107,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           targetType: "user",
           targetId: userId,
         });
+        expireSessionTags(userId);
       }
     },
   },

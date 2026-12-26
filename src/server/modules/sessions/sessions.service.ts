@@ -52,18 +52,23 @@ export async function revokeSession(
   if ((await getSession())?.sessionId === sessionId) {
     throw AppError.conflict("That's this device. Use Sign out instead.");
   }
-  if (!row.revokedAt) {
-    await db.session.update({
+  // Ended already is what was asked for, and nothing to put on record.
+  if (row.revokedAt) return { userId: row.userId };
+  await db.$transaction(async (tx) => {
+    await tx.session.update({
       where: { id: row.id },
       data: { revokedAt: new Date() },
     });
-  }
-  await writeAudit({
-    actorId: actor.id,
-    action: "session.revoke",
-    targetType: "user",
-    targetId: row.userId,
-    metadata: { sessionId },
+    await writeAudit(
+      {
+        actorId: actor.id,
+        action: "session.revoke",
+        targetType: "user",
+        targetId: row.userId,
+        metadata: { sessionId },
+      },
+      tx,
+    );
   });
   return { userId: row.userId };
 }
@@ -75,16 +80,25 @@ export async function revokeAllSessions(
   const actor = await assertAdmin();
   const keep =
     userId === actor.id ? (await getSession())?.sessionId : undefined;
-  const result = await db.session.updateMany({
-    where: { userId, revokedAt: null, ...(keep ? { id: { not: keep } } : {}) },
-    data: { revokedAt: new Date() },
+  return db.$transaction(async (tx) => {
+    const { count } = await tx.session.updateMany({
+      where: {
+        userId,
+        revokedAt: null,
+        ...(keep ? { id: { not: keep } } : {}),
+      },
+      data: { revokedAt: new Date() },
+    });
+    await writeAudit(
+      {
+        actorId: actor.id,
+        action: "session.revoke_all",
+        targetType: "user",
+        targetId: userId,
+        metadata: { count },
+      },
+      tx,
+    );
+    return { count };
   });
-  await writeAudit({
-    actorId: actor.id,
-    action: "session.revoke_all",
-    targetType: "user",
-    targetId: userId,
-    metadata: { count: result.count },
-  });
-  return { count: result.count };
 }

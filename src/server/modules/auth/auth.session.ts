@@ -13,12 +13,21 @@ import { db } from "@/server/core/db";
 import { logger } from "@/server/core/logger";
 import { getClientIp, getUserAgent } from "@/server/core/request-context";
 
-// Raw session rows, no authorization: used by Auth.js callbacks (src/server/auth.ts)
+// Raw session rows, no authorization: used by Auth.js callbacks (auth.config.ts)
 // where the caller is, by definition, not signed in yet or is mid-validation.
-// Admin-facing session management is in dal/sessions.ts.
+// Admin-facing session management is in modules/sessions.
 
 const sha256 = (value: string) =>
   createHash("sha256").update(value).digest("hex");
+
+/** What shows a user's sessions, how many there are, and who came and went. */
+export function expireSessionTags(userId: string): void {
+  expireTags([
+    CACHE_TAGS.sessions(userId),
+    CACHE_TAGS.DASHBOARD,
+    CACHE_TAGS.AUDIT,
+  ]);
+}
 
 export interface CreatedSession {
   token: string;
@@ -49,12 +58,8 @@ export async function createSession(userId: string): Promise<CreatedSession> {
   // Cached lists that show this user's sessions, last sign-in, and activity
   // must not stay stale for minutes after a sign-in.
   try {
-    expireTags([CACHE_TAGS.sessions(userId), CACHE_TAGS.AUDIT]);
-    refreshTags([
-      CACHE_TAGS.USERS,
-      CACHE_TAGS.user(userId),
-      CACHE_TAGS.DASHBOARD,
-    ]);
+    expireSessionTags(userId);
+    refreshTags([CACHE_TAGS.USERS, CACHE_TAGS.user(userId)]);
   } catch (error) {
     logger.warn("auth.cache_refresh_skipped", { reason: String(error) });
   }
