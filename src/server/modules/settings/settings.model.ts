@@ -33,6 +33,14 @@ export async function readSocials(): Promise<Social[]> {
   return socialsStoredSchema.parse(row.value);
 }
 
+export async function readSettingsUpdatedAt(): Promise<Date | null> {
+  const { _max } = await db.siteSetting.aggregate({
+    where: { key: { in: ["profile", "socials"] } },
+    _max: { updatedAt: true },
+  });
+  return _max.updatedAt;
+}
+
 export async function readAssistantEnabled(): Promise<boolean> {
   const row = await db.siteSetting.findUnique({ where: { key: "assistant" } });
   return assistantEnabledSchema.parse(row?.value);

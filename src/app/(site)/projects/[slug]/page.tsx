@@ -9,6 +9,7 @@ import { getProjectCategories } from "@/server/modules/content/categories.servic
 import {
   getAdjacentProjects,
   getProjectBySlug,
+  getProjectDates,
   getProjectSlugs,
 } from "@/server/modules/content/projects.service";
 import { getMovedSlug } from "@/server/modules/content/slug-redirects";
@@ -37,16 +38,20 @@ async function requireProject(slug: string) {
   notFound();
 }
 
+const datesOf = async (slug: string) =>
+  (await getProjectDates()).find((project) => project.slug === slug);
+
 export async function generateMetadata({
   params,
 }: PageProps<"/projects/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const project = await requireProject(slug);
+  const dates = await datesOf(slug);
   return pageMetadata({
     title: project.title,
     description: `${project.tagline} ${project.role}.`,
     path: projectHref(project.slug),
-    type: "article",
+    ...(dates ? { article: dates } : {}),
   });
 }
 
@@ -66,6 +71,7 @@ export default async function ProjectPage({
   const project = await requireProject(slug);
   const { previous, next } = await getAdjacentProjects(slug);
   const categories = await getProjectCategories();
+  const dates = await datesOf(slug);
 
   return (
     <article aria-labelledby="page-title">
@@ -73,7 +79,7 @@ export default async function ProjectPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: serializeJsonLd([
-            projectJsonLd(project),
+            projectJsonLd(project, dates),
             breadcrumbJsonLd([
               { name: "Home", path: "/" },
               { name: "Projects", path: "/projects" },

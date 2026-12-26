@@ -29,6 +29,7 @@ export const metadata = pageMetadata({
   description:
     "Notes on full-stack engineering, Next.js, PostgreSQL, and Shopify apps by Md Abdul Mamun.",
   path: "/blog",
+  feeds: true,
 });
 
 // Checked in dev: opening this page never waits (see (site)/layout.tsx).
@@ -60,6 +61,7 @@ export default async function BlogPage() {
     <>
       <PageHero
         path="blog"
+        name="Blog"
         title="Notes from"
         highlight="the build"
         description="What I learn shipping production web apps: the decisions, the trade-offs, and the bugs."

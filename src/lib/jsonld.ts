@@ -92,7 +92,11 @@ export function profilePageJsonLd(path: string): JsonLd {
   };
 }
 
-export function projectJsonLd(project: Project): JsonLd {
+/** `dates`: when it was published here and last changed. */
+export function projectJsonLd(
+  project: Project,
+  dates?: { publishedAt: string; updatedAt: string },
+): JsonLd {
   const shot = project.media.shots[0];
   return {
     "@context": "https://schema.org",
@@ -104,7 +108,19 @@ export function projectJsonLd(project: Project): JsonLd {
     creator: { "@id": absoluteUrl("/#person") },
     keywords: project.stack.join(", "),
     ...(shot ? { image: absoluteUrl(shot.src) } : {}),
-    ...(project.links.live ? { sameAs: project.links.live } : {}),
+    ...(dates
+      ? { datePublished: dates.publishedAt, dateModified: dates.updatedAt }
+      : {}),
+    // The app the case study is about. `sameAs` would say both are one page.
+    ...(project.links.live
+      ? {
+          about: {
+            "@type": "WebApplication",
+            name: project.title,
+            url: project.links.live,
+          },
+        }
+      : {}),
   };
 }
 
@@ -114,6 +130,7 @@ export function blogPostingJsonLd(post: {
   title: string;
   excerpt: string;
   coverUrl: string | null;
+  categories?: { name: string }[];
   publishedAt: string | null;
   updatedAt: string;
 }): JsonLd {
@@ -128,6 +145,11 @@ export function blogPostingJsonLd(post: {
     dateModified: post.updatedAt,
     author: { "@id": absoluteUrl("/#person") },
     mainEntityOfPage: absoluteUrl(postHref(post)),
-    ...(post.coverUrl ? { image: absoluteUrl(post.coverUrl) } : {}),
+    publisher: { "@id": absoluteUrl("/#person") },
+    // The picture a shared link shows: the cover, else the site's own card.
+    image: absoluteUrl(post.coverUrl ?? "/opengraph-image"),
+    ...(post.categories?.length
+      ? { articleSection: post.categories.map(({ name }) => name) }
+      : {}),
   };
 }

@@ -64,7 +64,12 @@ export async function postMetadata(address: Address): Promise<Metadata> {
     title: post.seoTitle ?? post.title,
     description: post.seoDescription ?? post.excerpt,
     path: postHref(post),
-    type: "article",
+    article: {
+      publishedAt: post.publishedAt ?? post.createdAt,
+      updatedAt: post.updatedAt,
+      section: post.categories[0]?.name,
+    },
+    feeds: true,
     locale: POST_LANGUAGE[post.language].ogLocale,
     languages: postAlternates(post.slug, languages),
     image: post.coverUrl

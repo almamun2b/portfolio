@@ -46,6 +46,11 @@ export function PostArticle({
             breadcrumbJsonLd([
               { name: "Home", path: "/" },
               { name: "Blog", path: "/blog" },
+              // The same steps as the trail on the page.
+              ...post.categories.slice(0, 1).map(({ name, slug }) => ({
+                name,
+                path: `/blog?category=${slug}`,
+              })),
               { name: post.title, path: postHref(post) },
             ]),
           ]),

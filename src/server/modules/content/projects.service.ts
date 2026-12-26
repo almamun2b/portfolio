@@ -82,6 +82,30 @@ export async function getProjectSlugs(): Promise<string[]> {
   return all.map((p) => p.slug);
 }
 
+export interface ContentDates {
+  slug: string;
+  /** ISO dates. */
+  publishedAt: string;
+  updatedAt: string;
+}
+
+/** When each published project came out and last changed, for search engines. */
+export async function getProjectDates(): Promise<ContentDates[]> {
+  "use cache";
+  cacheTag(CACHE_TAGS.PROJECTS);
+  cacheLife("days");
+  const rows = await db.project.findMany({
+    where: { status: "PUBLISHED" },
+    select: { slug: true, publishedAt: true, createdAt: true, updatedAt: true },
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+  });
+  return rows.map(({ slug, publishedAt, createdAt, updatedAt }) => ({
+    slug,
+    publishedAt: (publishedAt ?? createdAt).toISOString(),
+    updatedAt: updatedAt.toISOString(),
+  }));
+}
+
 export async function getAdjacentProjects(
   slug: string,
 ): Promise<{ previous: Project | null; next: Project | null }> {

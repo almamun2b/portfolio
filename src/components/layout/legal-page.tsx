@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { breadcrumbJsonLd, serializeJsonLd } from "@/lib/jsonld";
 import { Container } from "./container";
 import { PageHero } from "./page-hero";
 
@@ -30,19 +29,9 @@ export function LegalPage({
   }).format(new Date(updated));
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: serializeJsonLd(
-            breadcrumbJsonLd([
-              { name: "Home", path: "/" },
-              { name, path: `/${path}` },
-            ]),
-          ),
-        }}
-      />
       <PageHero
         path={path}
+        name={name}
         title={title}
         highlight={highlight}
         description={description}

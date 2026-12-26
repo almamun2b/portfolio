@@ -113,7 +113,10 @@ describe("what search engines and link previews get", () => {
       title: "T",
       description: "D",
       path: "/bn/blog/a",
-      type: "article",
+      article: {
+        publishedAt: "2026-01-02T00:00:00.000Z",
+        updatedAt: "2026-02-03T00:00:00.000Z",
+      },
       locale: "bn_BD",
       languages: postAlternates("a", ["EN", "BN"]),
       image: { url: "/media/a.png", alt: "Cover" },

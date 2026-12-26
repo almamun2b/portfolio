@@ -51,6 +51,7 @@ export default async function AboutPage() {
       />
       <PageHero
         path="about"
+        name="About"
         title="Hi, I'm"
         highlight={`${profile.shortName}.`}
         description={profile.role}

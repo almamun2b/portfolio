@@ -65,6 +65,7 @@ export default async function ContactPage() {
     <>
       <PageHero
         path="contact"
+        name="Contact"
         title="Let's build something"
         highlight="together"
         description="Tell me about the role or the project, and the best way to reach you."

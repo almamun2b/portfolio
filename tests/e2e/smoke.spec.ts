@@ -89,3 +89,21 @@ test("icons and manifest are served", async ({ request }) => {
   ])
     expect((await request.get(path)).status(), path).toBe(200);
 });
+
+test("search engines, feed readers and agents find their files", async ({
+  request,
+}) => {
+  for (const [path, type, text] of [
+    ["/robots.txt", "text/plain", "Disallow: /admin\n"],
+    ["/sitemap.xml", "application/xml", "/projects/travel-buddy</loc>"],
+    ["/feed.xml", "application/rss+xml", "<language>en</language>"],
+    ["/bn/feed.xml", "application/rss+xml", "<language>bn</language>"],
+    ["/llms.txt", "text/markdown", "/projects/travel-buddy)"],
+    ["/.well-known/security.txt", "text/plain", "Contact: "],
+  ] as const) {
+    const response = await request.get(path);
+    expect(response.status(), path).toBe(200);
+    expect(response.headers()["content-type"], path).toContain(type);
+    expect(await response.text(), path).toContain(text);
+  }
+});

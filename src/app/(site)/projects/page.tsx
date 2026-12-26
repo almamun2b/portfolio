@@ -46,6 +46,7 @@ export default async function ProjectsPage() {
     <>
       <PageHero
         path="projects"
+        name="Projects"
         title="Things I've"
         highlight="built"
         description={`${String(counts.total)} projects: production systems from my work at Xubitar and Devxhub (client work anonymized), and personal full-stack apps you can open and try. ${String(counts.live)} have a live demo.`}
