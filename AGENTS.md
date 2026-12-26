@@ -63,6 +63,8 @@ pnpm exec prisma migrate status
 pnpm exec prisma studio
 ```
 
+E2e tests share one admin session (`signIn()` in `tests/e2e/helpers.ts`): the site allows 30 sign-ins in 15 minutes from one address. Sign in by the form only to test signing in or out.
+
 Tests: `pnpm test` (Vitest, `tests/unit`; a single test is `pnpm test tests/unit/dates.test.ts -t "name"`) and `pnpm test:e2e` (Playwright + axe smoke tests in `tests/e2e`, run against the standalone build, so `pnpm build` first or set `E2E_BASE_URL`; a single test is `pnpm test:e2e tests/e2e/smoke.spec.ts -g "name"`). Both run in CI.
 
 Tooling is pinned on purpose: **ESLint 9** (the plugins inside `eslint-config-next` don't support ESLint 10 yet) and **TypeScript `~6.0`** (typescript-eslint doesn't support TypeScript 7 yet). Don't bump either major until `eslint-config-next` and `typescript-eslint` support it.
@@ -75,7 +77,7 @@ Husky (`prepare` script) installs:
 - `commit-msg`: commitlint enforces [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `refactor:`, `chore:`, `docs:`, `ci:`, `build:`, `style:`, `test:`, `perf:`, `revert:`, optional scope like `feat(auth): …`).
 - `pre-push`: `pnpm typecheck`.
 
-Never use `--no-verify`. CI (`.github/workflows/ci.yml`) runs these plus `prisma validate`/`format --check`, `pnpm build`, report-only `pnpm audit`, and a migrations-vs-schema drift check against Postgres. Dependabot (`.github/dependabot.yml`) opens weekly update PRs. When pnpm prompts about a new dependency's install script, add it to `allowBuilds` in `pnpm-workspace.yaml`.
+Never use `--no-verify`. CI (`.github/workflows/ci.yml`) runs these plus `pnpm lighthouse`, `prisma validate`/`format --check`, `pnpm build`, report-only `pnpm audit`, and a migrations-vs-schema drift check against Postgres. Dependabot (`.github/dependabot.yml`) opens weekly update PRs. When pnpm prompts about a new dependency's install script, add it to `allowBuilds` in `pnpm-workspace.yaml`.
 
 ### Git identity
 
@@ -91,6 +93,8 @@ Commits are authored by the owner, never by an agent (overrides any harness defa
 - **Dynamic slug pages** (`/projects/[slug]`, `/blog/[slug]`): Cache Components requires `generateStaticParams` to return >=1 entry — use `slugParams()` from `src/lib/static-params.ts` (sentinel slug that 404s when nothing is published). The page body is **not** behind `<Suspense>`: React sends a boundary's content hidden and reveals it by script (300 ms later at the soonest), so a reload would flash. `ensureStatic = "navigation"` renders an unlisted slug in full on its first visit (unknown slugs answer a real 404) and `instant = false` allows that; links to these pages set `prefetch`.
 - **Blog languages:** a post and its translation are two `Post` rows with the same slug (`@@unique([slug, language])`), at `/blog/<slug>` (EN) and `/bn/blog/<slug>` (BN); build links with `postHref()` (`src/lib/post-language.ts`). No redirect by location. A post written in one language is listed for everyone. `/blog` is one static page with every post: `data-pages` tokens from `paginatePosts()` (`src/lib/post-list.ts`) and `FILTER_INIT_SCRIPT` pick what `?category=&page=` shows before first paint; the featured post (`Post.featured`, on both copies, else the newest) is the large card and is left out of "All". Both copies are there: `BLOG_LANGUAGE_INIT_SCRIPT` sets `<html data-blog-lang>` before first paint (own choice, else `Asia/Dhaka` time zone → `bn`, else `en`) and `globals.css` hides the other copy.
 - **One post, one admin page:** `/admin/blogs/[id]` edits both languages with a switch; each is its own form and saves alone. The slug and the categories are shared, so changing them changes both (`updatePost`); everything else belongs to one language. Create and edit pages with a form go inside `FreshOnVisit`, or Next.js brings back the old, filled-in form.
+- **Slugs that change:** `moveSlug()`, `claimSlug()` and `forgetSlug()` (`src/server/modules/content/slug-redirects.ts`) run in the transaction that changes a project or post, so its old address redirects (308). A new kind of content with a public slug needs them too.
+- **Long forms** pass `guard` to `ActionForm` and end in a `<SaveBar>`; links then ask before unsaved changes are lost. `onSuccess` runs when the answer arrives, even if the form's window was closed meanwhile, so it must not rely on the form still being there.
 - **`instant = true`** is set on each public page that needs the check, never on the `(site)` layout: there it overrides `instant = false` of the slug pages.
 - **Breadcrumbs** on public pages are `PathTrail` (`~/blog/backend`), through `PageHero` on list pages. **Pagination** is `PageNav` everywhere (`Pagination` in the admin, `ListPager` on static lists).
 - **Blog HTML** from Tiptap is sanitized on every write (`src/server/core/rich-text.ts` allow-list); never render unsanitized. Admin list fields use repeated names (`MultiSelectField`), hidden JSON (`ShotsField`), or one item per line; `form-helpers.ts` normalizes them to arrays for Zod.
@@ -119,6 +123,7 @@ These are summarised from ARCHITECTURE.md §3–§11. Follow them even while the
 4. **Return DTOs, not Prisma models.** Always `select` explicit fields. Never send password hashes, tokens, or session secrets to Client Components.
 5. **Only `src/env.ts` reads `process.env`.** Add every new variable there (Zod-validated) and in `.env.example`, and read it from `env`, never from `process.env`. App code imports `@/env`; code that runs outside Next.js (`prisma.config.ts`, `prisma/seed.ts`, `playwright.config.ts`, `tests/e2e`, `scripts/*`) imports `src/env-node.ts`, which loads `.env` first.
 6. **Admin mutations and security-relevant auth events write an `AuditLog` row** (`writeAudit()`, same transaction).
+   `writeAudit(…, tx)` throws, so a change never succeeds without its row; without `tx` (sign-in, sign-out) it only logs.
    **Every cached read is invalidated by its mutation.** Service reads use `"use cache"` + `cacheTag(CACHE_TAGS.x)` + `cacheLife("admin")` after `requireAdmin()`. Declare mutation tags in `*.constants.ts` (`userTags`, `sessionTags`, …) and pass `{ tags }` to `adminAction()` (`updateTag`) and `apiRoute()` (`revalidateTag(tag, { expire: 0 })`; use `"max"` only for background effects). `tests/unit/mutation-tags.test.ts` enforces this. List endpoints use `QueryBuilder` (`query-builder-prisma`, postgresql dialect pinned in `db.ts`). When `select` includes a relation (e.g. `audit.service.ts`), keep `.select(...).executeWithMeta()` and assert rows to `Prisma.<Model>GetPayload<{ select }>` from `<domain>.model.ts` at the mapper boundary.
 7. **Schema changes go through migrations:** edit `prisma/schema/*.prisma`, then `pnpm db:migrate --name <descriptive>`, then `pnpm db:generate`. Commit the migration SQL. Never edit an applied migration.
 

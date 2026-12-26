@@ -45,6 +45,7 @@ Sessions end after 12 hours, or after 60 minutes without activity, and can be re
 | `pnpm format` / `format:check` | Format with Prettier / check formatting (CI)                                                                                          |
 | `pnpm test`                    | Vitest unit and content tests (`tests/unit`)                                                                                          |
 | `pnpm test:e2e`                | Playwright + axe tests; build first or use `E2E_BASE_URL`. Admin tests need both `E2E_ADMIN_*` vars and skip if unset                 |
+| `pnpm lighthouse`              | Lighthouse on five public pages against the minimum scores in `lighthouserc.json`; build first                                        |
 | `pnpm db:generate`             | Generate the Prisma client (`pnpm install` does it; rerun after every schema change, then restart the editor's TS and ESLint servers) |
 | `pnpm db:migrate`              | Create and apply a migration in development                                                                                           |
 | `pnpm db:push`                 | Push the schema without a migration (prototyping only)                                                                                |
@@ -106,12 +107,13 @@ The database must allow the `citext` extension. The build applies migrations but
 
 ## Documentation
 
-| File                                         | What it covers                                                                                           |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| [README.md](README.md)                       | Overview, quick start, scripts, and deployment (this file)                                               |
-| [PRODUCT.md](PRODUCT.md)                     | Product truth: who the template serves, its purpose, positioning, brand commitments, and principles      |
-| [ARCHITECTURE.md](ARCHITECTURE.md)           | System design: stack decisions, layering, auth, SEO, a11y, security, and the implementation status table |
-| [DESIGN.md](DESIGN.md)                       | Design system: colour tokens, light/dark theming, typography, component conventions, and UI setup status |
-| [AGENTS.md](AGENTS.md)                       | Commands, conventions, gotchas, and the definition of done for coding agents                             |
-| [docs/VERCEL-SETUP.md](docs/VERCEL-SETUP.md) | Setting up Vercel step by step, in Bengali                                                               |
-| [CLAUDE.md](CLAUDE.md)                       | Claude Code entry point (imports AGENTS.md, adds Claude-specific notes)                                  |
+| File                                                 | What it covers                                                                                           |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| [README.md](README.md)                               | Overview, quick start, scripts, and deployment (this file)                                               |
+| [PRODUCT.md](PRODUCT.md)                             | Product truth: who the template serves, its purpose, positioning, brand commitments, and principles      |
+| [ARCHITECTURE.md](ARCHITECTURE.md)                   | System design: stack decisions, layering, auth, SEO, a11y, security, and the implementation status table |
+| [DESIGN.md](DESIGN.md)                               | Design system: colour tokens, light/dark theming, typography, component conventions, and UI setup status |
+| [AGENTS.md](AGENTS.md)                               | Commands, conventions, gotchas, and the definition of done for coding agents                             |
+| [docs/AUDIT-2026-12-26.md](docs/AUDIT-2026-12-26.md) | The latest full audit: what was fixed, what is left, and scores before and after (in Bengali)            |
+| [docs/VERCEL-SETUP.md](docs/VERCEL-SETUP.md)         | Setting up Vercel step by step, in Bengali                                                               |
+| [CLAUDE.md](CLAUDE.md)                               | Claude Code entry point (imports AGENTS.md, adds Claude-specific notes)                                  |
