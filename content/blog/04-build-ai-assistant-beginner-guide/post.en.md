@@ -891,6 +891,19 @@ When an answer is wrong, start here:
 | The answer arrives all at once                | A proxy in between is holding it back. With nginx: `proxy_buffering off`                                  |
 | The answer stops in the middle                | `maxOutputTokens` or the time limit is too low                                                            |
 
+And when it doesn't run at all, the message usually says why, only not in plain words:
+
+| The message                               | What it means                                                                                                                 |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `Google Generative AI API key is missing` | The key isn't being read. Check the name in `.env.local`, start `pnpm dev` again, and pass `--env-file=.env.local` to scripts |
+| `API key not valid`                       | It is being read, but it is the wrong one, or a space came along when you copied it                                           |
+| `429` from Google                         | You have used up the free allowance for the minute or the day. Wait, or move to the paid tier                                 |
+| `429` with "Too many questions today"     | That is your own limit from section 14, doing its job. Empty the `chat_limit` table while you test                            |
+| `extension "vector" is not available`     | This Postgres has no pgvector. Use the Docker image from section 11, or a host that offers it                                 |
+| `relation "chunk" does not exist`         | `schema.sql` hasn't been run, or `DATABASE_URL` points at a different database                                                |
+| `connect ECONNREFUSED`                    | The database isn't running, or the port in the address is wrong                                                               |
+| `expected 768 dimensions, not 1536`       | You changed the embedding model but not `DIMENSIONS` or the table. All three have to agree                                    |
+
 ## 16. Going live
 
 The answers are good and the walls are up, so let people in.

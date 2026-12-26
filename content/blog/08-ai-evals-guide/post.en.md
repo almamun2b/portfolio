@@ -325,7 +325,7 @@ All the parts are there. This script puts them together. It replaces the small `
 
 ```ts
 // evals/measure.mts
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { generateText } from "ai";
 import { db } from "../src/ai/db";
 import { chatModel } from "../src/ai/models";
@@ -375,6 +375,7 @@ for (const example of cases) {
   );
 }
 await db.end();
+await mkdir("evals/results", { recursive: true });
 await writeFile(`evals/results/${name}.json`, JSON.stringify(results, null, 2));
 
 const passed = Object.values(results).filter(
@@ -626,6 +627,21 @@ You can also let the judge look at a small share of live answers and set an aler
 
 Then the loop starts again.
 
+### When something is wrong
+
+An eval can be wrong too. These are the usual places:
+
+| What you see                                          | Look here first                                                                                              |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Everything fails, all of it at once                   | Rarely the prompt. Look at one answer: is it empty, and did `search()` return anything?                      |
+| `right page found` fails everywhere                   | Whether the `url` in your list is written exactly like the one in the database, slash included               |
+| `no invented number` fails on a correct answer        | A number the model worked out itself, such as "3 years" from 2023 and 2026. Say in the prompt whether it may |
+| The judge says `unknown` almost every time            | The passages. Is it getting the same ones the assistant had?                                                 |
+| The judge says `pass` every time                      | Give it an answer you have spoiled on purpose. If that passes as well, its instructions are too vague        |
+| The same question passes today and fails tomorrow     | The three reasons that were printed. Often the question itself can be read in two ways                       |
+| `ENOENT … main.json`                                  | There is nothing to compare with yet. Run it once with the name `main`                                       |
+| A comparison full of differences after a small change | Whether the list changed as well. Then make a new `main` with the old version first                          |
+
 ## 14. Common mistakes
 
 That is the whole method. In practice it tends to go wrong in the same few places.
@@ -719,7 +735,7 @@ None of this makes the assistant better by itself. It only tells you the truth a
 
 If you take only one thing from this post, take section 4. Read thirty answers this week, with a pen in your hand. Everything else grows out of that.
 
-This is the last post in the series. You now know which kind of AI does what, how to build an assistant, make it safe, let it take on work, open it to other apps, and tell whether it is any good.
+By now you know which kind of AI does what, how to build an assistant, make it safe, let it take on work, open it to other apps, and tell whether it is any good.
 
 Previous: [What MCP is, and how to build your own MCP server](/blog/mcp-server-guide)
 

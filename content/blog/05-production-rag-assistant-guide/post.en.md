@@ -989,7 +989,7 @@ export const traced = (functionId: string) => ({
 });
 ```
 
-With visitors from Europe the GDPR applies, and the EU AI Act has a rule about telling people that they are talking to an AI. Ask a lawyer what exactly that means for you.
+With visitors from Europe the GDPR applies. So does the EU AI Act: since 2 August 2026, [Article 50](https://artificialintelligenceact.eu/article/50/) says that people must be told they are talking to an AI unless that is obvious anyway. That line on the page has become law, so don't let a redesign remove it. What else applies to you is a question for a lawyer.
 
 ## 15. Cost
 
