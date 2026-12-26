@@ -17,12 +17,14 @@ type AuditClient = Pick<typeof db, "auditLog">;
 
 /**
  * Appends an audit row. Pass a transaction client to make the row part of the
- * same commit as the change it records. Failures are logged, never thrown, so
- * a broken audit table can't lock admins out of sign-in.
+ * same commit as the change it records: a failure is then thrown, because
+ * Postgres has given the transaction up and would silently undo the change.
+ * On its own (sign-in, sign-out) a failure is only logged, so a broken audit
+ * table can't lock admins out.
  */
 export async function writeAudit(
   event: AuditEvent,
-  client: AuditClient = db,
+  client?: AuditClient,
 ): Promise<void> {
   await writeAudits([event], client);
 }
@@ -30,12 +32,12 @@ export async function writeAudit(
 /** One row per event in a single insert, for changes to many records at once. */
 export async function writeAudits(
   events: AuditEvent[],
-  client: AuditClient = db,
+  client?: AuditClient,
 ): Promise<void> {
   if (!events.length) return;
   try {
     const [ip, userAgent] = await Promise.all([getClientIp(), getUserAgent()]);
-    await client.auditLog.createMany({
+    await (client ?? db).auditLog.createMany({
       data: events.map((event) => ({
         actorId: event.actorId ?? null,
         action: event.action,
@@ -48,6 +50,7 @@ export async function writeAudits(
       })),
     });
   } catch (error) {
+    if (client) throw error;
     logger.error("audit.write_failed", error, { action: events[0]?.action });
   }
 }
