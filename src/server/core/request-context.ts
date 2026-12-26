@@ -1,11 +1,15 @@
 import "server-only";
 import { headers } from "next/headers";
+import { env } from "@/env";
+import { clientIp } from "@/lib/client-ip";
 
-/** Client IP as reported by the platform proxy; "unknown" when absent. */
+/** The visitor's address, as the last proxy we trust saw it; "unknown" when there is none. */
 export async function getClientIp(): Promise<string> {
   const h = await headers();
-  const forwarded = h.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return (forwarded ?? h.get("x-real-ip") ?? "unknown").slice(0, 64);
+  return clientIp((name) => h.get(name), {
+    vercel: env.VERCEL_ENV !== undefined,
+    proxies: env.TRUSTED_PROXIES,
+  });
 }
 
 export async function getUserAgent(): Promise<string | null> {

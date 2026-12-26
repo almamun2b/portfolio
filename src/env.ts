@@ -25,6 +25,12 @@ const schema = z.object({
       .default("false")
       .transform((value) => value === "true"),
   ),
+  // How many proxies of yours stand in front of the app, off Vercel. Decides
+  // which entry of x-forwarded-for is the visitor (src/lib/client-ip.ts).
+  TRUSTED_PROXIES: z.preprocess(
+    blankToUndefined,
+    z.coerce.number().int().min(1).max(5).default(1),
+  ),
   SITE_URL: z
     .url()
     .default("http://localhost:3000")
@@ -110,6 +116,7 @@ const parsed = schema.safeParse({
   DATABASE_URL_UNPOOLED: process.env.DATABASE_URL_UNPOOLED,
   AUTH_SECRET: process.env.AUTH_SECRET,
   AUTH_TRUST_HOST: process.env.AUTH_TRUST_HOST,
+  TRUSTED_PROXIES: process.env.TRUSTED_PROXIES,
   SITE_URL: process.env.SITE_URL,
   NODE_ENV: process.env.NODE_ENV,
   MEDIA_DRIVER: process.env.MEDIA_DRIVER,

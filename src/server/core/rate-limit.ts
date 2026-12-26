@@ -3,6 +3,8 @@ import { db } from "@/server/core/db";
 
 export interface RateLimitResult {
   allowed: boolean;
+  /** The first attempt over the limit in this window: worth one log entry. */
+  justBlocked: boolean;
   retryAfterSec: number;
 }
 
@@ -30,9 +32,10 @@ export async function consume(
     // Housekeeping without a cron job.
     await db.rateLimit.deleteMany({ where: { resetAt: { lt: now } } });
   }
-  if (!row) return { allowed: true, retryAfterSec: 0 };
+  if (!row) return { allowed: true, justBlocked: false, retryAfterSec: 0 };
   return {
     allowed: row.count <= limit,
+    justBlocked: row.count === limit + 1,
     retryAfterSec: Math.max(
       1,
       Math.ceil((row.resetAt.getTime() - now.getTime()) / 1000),
@@ -48,16 +51,17 @@ export async function peek(
   const row = await db.rateLimit.findUnique({ where: { key } });
   const now = Date.now();
   if (!row || row.resetAt.getTime() <= now) {
-    return { allowed: true, retryAfterSec: 0 };
+    return { allowed: true, justBlocked: false, retryAfterSec: 0 };
   }
   return {
     allowed: row.count < limit,
+    justBlocked: false,
     retryAfterSec: Math.max(1, Math.ceil((row.resetAt.getTime() - now) / 1000)),
   };
 }
 
-export async function reset(key: string): Promise<void> {
-  await db.rateLimit.deleteMany({ where: { key } });
+export async function reset(...keys: string[]): Promise<void> {
+  await db.rateLimit.deleteMany({ where: { key: { in: keys } } });
 }
 
 export function minutes(retryAfterSec: number): number {
