@@ -32,7 +32,7 @@ Two documents, because there are two jobs: one is about **delivering** the mail,
 
 ## 2. Who handles an email on its way
 
-It's easier if you picture a post office.
+`rcptTo` is about delivery, so start with the ones who do the delivering. It's easier if you picture a post office.
 
 | Name                   | What it does                                 | At the post office | Examples                               |
 | ---------------------- | -------------------------------------------- | ------------------ | -------------------------------------- |
@@ -50,6 +50,8 @@ You → MSA → your MTA → (address lookup in DNS) → recipient's MTA → MDA
 ```
 
 ## 3. Addresses and DNS MX records
+
+One stop on that route is in brackets: the address lookup. Without it your server wouldn't know which door to knock on.
 
 The address `rahim@example.com` has two parts:
 
@@ -74,9 +76,13 @@ You'll get a few lines like these:
 
 The number in front is the priority. **The smaller the number, the earlier it is tried.** If the first server doesn't answer, the next one is tried.
 
+There is more about MX, including how to change it safely, in [the previous post](/blog/mx-record-guide).
+
 One warning: if a domain already runs the office mail (Google Workspace or Microsoft 365), changing its MX records shuts down everyone's inbox. Always give your app a separate subdomain, such as `mail.example.com`.
 
 ## 4. What an email looks like inside
+
+The sending server now knows where to go. Before it sets off, look at what it is carrying.
 
 An email is plain text. The **headers** come first, then an empty line, then the **body**.
 
@@ -98,6 +104,8 @@ Email began with English letters only. Other alphabets, HTML, images, and files 
 Attachments travel as **base64**, which makes them about a third bigger. A 20 MB file is about 27 MB on the road. People often forget this when they set a size limit on a server.
 
 ## 5. SMTP: two servers talking
+
+We have an address and a message. What's missing is the handover, and that is what SMTP does.
 
 SMTP is really a polite conversation. One side gives a command, the other answers with a three-digit code. Below, `C` is the sending side and `S` is the receiving server:
 
@@ -131,6 +139,8 @@ Once you can read the **response codes**, half the debugging is done:
 | `2xx` | Success                                            | Nothing                 |
 | `4xx` | Temporary problem (such as `421`, `450`)           | Try again later         |
 | `5xx` | Permanent failure (such as `550`, no such address) | Trying again won't help |
+
+One kind of `4xx` surprises people: **greylisting**. Some servers turn away a sender they don't know the first time, because a real mail server comes back a few minutes later and many spam programs don't. So the first email to a new address can be late without anything being broken.
 
 **Ports** cause a lot of confusion:
 
@@ -178,6 +188,8 @@ S: 550 No such user
 One missing person doesn't hold up the mail for the other two. Every recipient gets a separate answer.
 
 ## 7. Sending email from your app
+
+Enough theory. When your own app sends mail, a library writes the envelope, and you can watch it do so.
 
 You can run your own mail server, but looking after IP reputation, blocklists, and configuration is a lot of work. That's why most apps use a service such as MailerSend, Amazon SES, Postmark, SendGrid, or Mailgun. You can talk to them in two ways: over **SMTP** or through an **HTTP API**.
 
@@ -275,11 +287,29 @@ The envelope field has a different name in each service:
 
 Check the fields against the service's own documentation before you start.
 
-In the webhook itself, verify the signature first. Otherwise anyone can send fake "emails" to your URL. Then answer `2xx` quickly and do the heavy work later, in a queue.
+In the webhook itself, verify the signature first. Otherwise anyone can send fake "emails" to your URL. Many services sign the request body with a secret only the two of you know, and you do the same sum again:
+
+```js
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+export function isFromService(rawBody, signature, secret) {
+  const expected = createHmac("sha256", secret).update(rawBody).digest();
+  const received = Buffer.from(signature ?? "", "hex");
+  return (
+    received.length === expected.length && timingSafeEqual(received, expected)
+  );
+}
+```
+
+Two details matter. Use the body exactly as it arrived, before `JSON.parse`, because one changed space gives another signature. And compare with `timingSafeEqual`, since an ordinary `===` stops at the first difference and its timing gives hints. The header's name and format differ between services, so check their documentation.
+
+Then answer `2xx` quickly and do the heavy work later, in a queue.
 
 Check the size limit too. If your reverse proxy allows only small requests (`client_max_body_size` in nginx, for example), emails with attachments can hit a `413` and get lost. And the same delivery can arrive twice, so write your code to expect it.
 
 ## 9. Bounces and Return-Path
+
+Sending works and receiving works. That leaves the mail that never arrives.
 
 When an email can't be delivered, who hears about it? Not the `From:` address but **`MAIL FROM`**. The last server writes that address at the top of the message as `Return-Path:`.
 
@@ -293,6 +323,8 @@ There are two kinds of bounce:
 If you keep sending to addresses that don't exist, your domain's reputation suffers. Services keep such addresses on a **suppression list**. When an email "just won't go out", check that list first.
 
 ## 10. SPF, DKIM, DMARC
+
+`Return-Path` and `From:` may name two different people, and in the whole SMTP conversation nobody checked either of them.
 
 When SMTP was designed, the internet was small and everyone trusted everyone. So anyone can write anything in `From:`. Three things were added later to close that gap, and all three work through DNS records.
 
@@ -324,13 +356,29 @@ _dmarc.example.com.  TXT  "v=DMARC1; p=none; rua=mailto:dmarc@example.com"
 
 In May 2026 the new DMARC standard, [RFC 9989](https://www.rfc-editor.org/rfc/rfc9989), was published and replaced the old RFC 7489. If you see the `pct=` tag in an older tutorial, know that the new document has dropped it.
 
+### What happens when mail is forwarded
+
+Say Rahim forwards everything from his old address to a new one. The second server now receives your mail from the forwarding server, which isn't in your SPF record, so SPF fails or no longer matches your `From:`. DKIM travels inside the message, so it survives as long as nobody changes the text. That is why DMARC accepts either of the two, and why you shouldn't rely on SPF alone.
+
+Mailing lists are harder, because many add a footer or change the subject, and that breaks DKIM too.
+
 ## 11. Staying out of the spam folder
 
-According to Gmail's [sender guidelines](https://support.google.com/mail/answer/81126), every sender needs SPF or DKIM. If you send more than about 5,000 messages a day, you need:
+Those three records prove who you are. They don't prove that people want your mail, and inbox providers look at both.
 
-- All three of SPF, DKIM, and DMARC
-- One-click unsubscribe in promotional mail ([RFC 8058](https://www.rfc-editor.org/rfc/rfc8058))
+According to Gmail's [sender guidelines](https://support.google.com/mail/answer/81126), every sender needs:
+
+- SPF or DKIM
+- A sending IP whose name and address match in DNS both ways (a PTR record)
+- TLS on the connection
 - A spam report rate below 0.3%, and ideally below 0.1%
+
+If you send more than about 5,000 messages a day, these come on top:
+
+- All three of SPF, DKIM, and DMARC, with the `From:` domain matching one of the first two
+- One-click unsubscribe in promotional mail ([RFC 8058](https://www.rfc-editor.org/rfc/rfc8058))
+
+An email service takes care of the PTR record and TLS for you. If you run your own server, they are your job, and the company you rent the IP from sets the PTR.
 
 Yahoo and Microsoft have set similar rules for large senders.
 
@@ -344,6 +392,8 @@ Beyond that, some common sense:
 
 ## 12. Security
 
+Spam filters protect the person at the other end. Your own app needs protecting too, in both directions.
+
 Don't trust incoming HTML. Sanitize it and show it in a sandboxed `iframe`. Don't load remote images automatically either, because the moment one loads, the sender knows the email was opened. Keep attachments out of public folders, clean up the file names, and let only the owner download them.
 
 Sending needs care too. If user input goes straight into a header, someone can slip in a new line and add their own `Bcc:`. That is **header injection**. And if anyone can send through your server without proving who they are, you're running an **open relay**, and you'll be on blocklists within hours. Put a rate limit on any form that sends email.
@@ -353,6 +403,8 @@ A name in `From:` proves nothing. That's how phishing works.
 There's also a common misunderstanding about encryption: TLS only covers **the road from one server to the next**. The servers at both ends can read the mail. If you want it private from start to finish, you need PGP or S/MIME.
 
 ## 13. Hands-on testing and debugging
+
+You don't have to take my word for any of this. All of it can be tried on your own computer.
 
 Instead of sending test emails to a real inbox, run [Mailpit](https://mailpit.axllent.org/) on your own computer. It's a fake SMTP server. Set your app's `SMTP_HOST` to `localhost` and the port to `1025`, then see every message in the browser at `http://localhost:8025`.
 
@@ -392,18 +444,21 @@ And in Gmail, open any email and choose **Show original**. You'll find whether S
 
 ### Common problems
 
-| What you see                  | Likely cause                                                                   |
-| ----------------------------- | ------------------------------------------------------------------------------ |
-| No mail arrives at all        | The MX record is missing or wrong, or DNS hasn't spread yet                    |
-| It goes to spam               | SPF, DKIM, or DMARC fails, the domain is new, or there are too many complaints |
-| `550`                         | The address doesn't exist, or you've been blocked                              |
-| `535`                         | Wrong username or password                                                     |
-| No connection at all          | Port 25 is blocked, use 587                                                    |
-| Inbound webhook returns `413` | The size limit on the proxy is too small                                       |
-| The same email twice          | You deliver by the header, or you don't handle retries                         |
-| The Bcc recipient got nothing | You look at `To` and `Cc` and ignore `rcptTo`                                  |
+| What you see                   | Likely cause                                                                   |
+| ------------------------------ | ------------------------------------------------------------------------------ |
+| No mail arrives at all         | The MX record is missing or wrong, or the old one's TTL hasn't run out yet     |
+| The first mail is minutes late | Probably greylisting; it comes with the next try                               |
+| It goes to spam                | SPF, DKIM, or DMARC fails, the domain is new, or there are too many complaints |
+| `550`                          | The address doesn't exist, or you've been blocked                              |
+| `535`                          | Wrong username or password                                                     |
+| No connection at all           | Port 25 is blocked, use 587                                                    |
+| Inbound webhook returns `413`  | The size limit on the proxy is too small                                       |
+| The same email twice           | You deliver by the header, or you don't handle retries                         |
+| The Bcc recipient got nothing  | You look at `To` and `Cc` and ignore `rcptTo`                                  |
 
 ## 14. Checklist, questions, glossary
+
+Go through this list once before real people get your mail.
 
 ### Before you go live
 
@@ -454,6 +509,8 @@ In one line: **an email goes to the address on the envelope, and we see the addr
 Once that sticks, the rest makes sense together: how Bcc works, why your name isn't on mailing list messages, how spammers send mail in other people's names, and why DMARC became necessary.
 
 If you spot a mistake or want to add something, let me know.
+
+Previous: [What is an MX record?](/blog/mx-record-guide)
 
 ---
 

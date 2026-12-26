@@ -9,7 +9,7 @@ tags:
 cover: images/cover.png
 coverAlt: "One connector labelled MCP in the middle: Claude, ChatGPT, an editor and your own app on the left, projects, a database, files and a calendar on the right"
 seoTitle: "Build an MCP server: TypeScript, Next.js and OAuth"
-seoDescription: "What the Model Context Protocol is, tools, resources and prompts, the 2026-07-28 changes, and how to build, test, connect and secure an MCP server in TypeScript."
+seoDescription: "What the Model Context Protocol is, how tools, resources and prompts work, and how to build, test, connect and secure an MCP server in TypeScript."
 status: PUBLISHED
 ---
 
@@ -19,7 +19,7 @@ status: PUBLISHED
 
 Imagine a recruiter who asks, inside Claude or their editor, "Which of Rahim's projects fits this job?", and the app fetches the real facts from your site and answers. They never even opened your site. The common way to make that possible is called MCP, the Model Context Protocol.
 
-First we'll look at what it is and why it was needed. Then we'll build a small server, run it on your own machine, test it, connect it to Claude and finally put it on the web. Please don't skip the part about security, because an MCP server is a door into your system.
+First we'll look at what it is and why it was needed. Then we'll build a small server, run it on your own machine, test it, connect it to Claude and finally put it on the web. MCP doesn't compete with [workflows and agents](/blog/ai-agents-automation-guide): those decide what happens next, while MCP only connects an app to the tools. Please don't skip the part about security, because an MCP server is a door into your system.
 
 One thing up front: the chat window on your own website doesn't need MCP. Section 13 is about when you need it and when you don't.
 
@@ -35,6 +35,8 @@ On 9 December 2025 Anthropic handed it over to the [Agentic AI Foundation](https
 
 ## 2. Who does what
 
+One server per service, one client per app. Before we write one, let's see who sits where.
+
 ![The model and the clients live inside the host, the servers outside](images/parts.png)
 
 The **host** is the app a person uses: Claude, an editor, or a chat of your own. The model is on this side.
@@ -47,6 +49,8 @@ People often get one thing wrong: there is no AI in an MCP server. The model nev
 
 ## 3. Three things a server can offer
 
+The server is the part that's yours. So what can you put into it?
+
 ![Tools, resources and prompts](images/primitives.png)
 
 **Tools** are actions, and the model decides when to call them. `search_projects` is one.
@@ -58,6 +62,8 @@ People often get one thing wrong: there is no AI in an MCP server. The model nev
 Not every app shows all three. Nearly all of them know tools. So if you offer something important only as a resource, many people will never get to it.
 
 ## 4. What changed in version 2026-07-28
+
+That much has been true since the first version. Much around it has changed, and most tutorials on the web show the old way.
 
 MCP versions are dates. The current one is [2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/changelog), and it is the biggest change since the beginning. This section will help when you read older tutorials.
 
@@ -77,6 +83,8 @@ The other big changes:
 Version 2 of the TypeScript SDK was written for this spec. The packages have new names as well: `@modelcontextprotocol/sdk` became `@modelcontextprotocol/server` and `@modelcontextprotocol/client`. If you see the old name in an import, you are reading an older article.
 
 ## 5. Building the server
+
+Enough background to build one. We start with a server that knows a few projects and has nothing to hide.
 
 ```bash
 mkdir portfolio-mcp && cd portfolio-mcp && pnpm init
@@ -289,6 +297,8 @@ export function createServer() {
 
 ## 6. On your own machine: stdio
 
+`createServer` describes what the server can do. How somebody reaches it is a separate matter, and there are two ways. This is the simple one.
+
 If host and server run on the same computer, stdio is the easiest way. The host starts your program, and the two talk through standard input and output.
 
 ```ts
@@ -303,6 +313,8 @@ console.error("portfolio MCP server is listening on stdio"); // never console.lo
 Almost everybody falls into the same trap here. Only the protocol's JSON may go to standard output. A single `console.log` lands in the middle of it and breaks the connection. Log with `console.error`.
 
 ## 7. A look with the Inspector
+
+The program starts and then says nothing, which is correct. To see something you need a client.
 
 Before you connect an AI app, look at your server with the [Inspector](https://github.com/modelcontextprotocol/inspector). No model is involved, so you see right away whether a mistake is the server's.
 
@@ -334,6 +346,8 @@ npx @modelcontextprotocol/inspector --cli npx tsx src/mcp/stdio.ts --method tool
 
 ## 8. Connecting it to Claude
 
+The server does what it should. Now for the app it was written for.
+
 In **Claude Code** it takes one line. Use the full path:
 
 ```bash
@@ -360,6 +374,8 @@ Ask "Which of Rahim's projects use PostgreSQL?" Before it runs a tool, the app a
 If it doesn't work, check whether the path is complete, whether the app can find `npx`, and whether there's a `console.log` somewhere. It is nearly always one of those three.
 
 ## 9. On the web: Streamable HTTP
+
+So far the server lives on your computer, and only you can use it. The recruiter from the beginning can't.
 
 For other people to use it, you need HTTP. There is a single address, and every request is a `POST`. If you have a Next.js project, move the `src/mcp` folder into it, install `@modelcontextprotocol/server`, and add one route:
 
@@ -457,6 +473,8 @@ In Claude's web or desktop app, add a custom connector under Settings → Connec
 
 ## 10. Using an MCP server from your own app
 
+Your server is on the web now, and others can use it. Other people's servers are there as well.
+
 You may need the other direction too, where your AI app uses somebody else's server. With the AI SDK:
 
 ```ts
@@ -492,6 +510,8 @@ Don't pass on every tool of somebody else's server without looking. Pick only th
 
 ## 11. Private data: OAuth
 
+Everything up to here was public, so it didn't matter who called.
+
 A list of public projects needs no login. For leads or invoices you have to know who is asking.
 
 MCP invented nothing new here. It uses OAuth 2.1. Your server is a resource server: it doesn't log anybody in, it only checks tokens. Logging in is the job of a separate authorization server such as Auth0, Keycloak or WorkOS.
@@ -516,14 +536,14 @@ import {
 import { createRemoteJWKSet, jwtVerify } from "jose";
 
 const ISSUER = "https://login.example.com/";
-const RESOURCE = new URL("https://example.com/api/mcp");
+const RESOURCE = new URL("https://example.com/api/mcp-private");
 const keys = createRemoteJWKSet(new URL(".well-known/jwks.json", ISSUER));
 
 export const requireToken = requireBearerAuth({
   requiredScopes: ["leads:read"],
   expectedResource: RESOURCE,
   resourceMetadataUrl:
-    "https://example.com/.well-known/oauth-protected-resource/api/mcp",
+    "https://example.com/.well-known/oauth-protected-resource/api/mcp-private",
   verifier: {
     verifyAccessToken: async (token) => {
       try {
@@ -537,6 +557,7 @@ export const requireToken = requireBearerAuth({
           scopes: String(payload.scope ?? "").split(" "),
           expiresAt: payload.exp,
           resource: RESOURCE,
+          extra: { userId: payload.sub }, // who is asking
         };
       } catch {
         throw new OAuthError(
@@ -549,30 +570,44 @@ export const requireToken = requireBearerAuth({
 });
 ```
 
-This needs `pnpm add jose`. The route becomes:
+This needs `pnpm add jose`. `sub` in the token is the person who logged in, and we keep it as `userId`, because a tool will need it in a moment.
+
+Private tools get a server and an address of their own. The public one stays open to everybody:
 
 ```ts
-// src/app/api/mcp/route.ts
-import { createMcpHandler } from "@modelcontextprotocol/server";
+// src/app/api/mcp-private/route.ts
+import {
+  createMcpHandler,
+  hostHeaderValidationResponse,
+  originValidationResponse,
+} from "@modelcontextprotocol/server";
 import { requireToken } from "@/mcp/auth";
-import { createServer } from "@/mcp/server";
+import { createPrivateServer } from "@/mcp/private-server";
 
-const handler = createMcpHandler(createServer);
+const HOSTS = ["example.com", "localhost"];
+const handler = createMcpHandler(createPrivateServer);
 
 export async function POST(request: Request) {
+  const refused =
+    hostHeaderValidationResponse(request, HOSTS) ??
+    originValidationResponse(request, HOSTS);
+  if (refused) return refused;
+
   const auth = await requireToken(request);
   if (auth instanceof Response) return auth;
   return handler.fetch(request, { authInfo: auth });
 }
 ```
 
+Note that Host and Origin are still checked, before the token. A login doesn't replace that.
+
 And the address from step three:
 
 ```ts
-// src/app/.well-known/oauth-protected-resource/api/mcp/route.ts
+// src/app/.well-known/oauth-protected-resource/api/mcp-private/route.ts
 export function GET() {
   return Response.json({
-    resource: "https://example.com/api/mcp",
+    resource: "https://example.com/api/mcp-private",
     authorization_servers: ["https://login.example.com/"],
     scopes_supported: ["leads:read"],
   });
@@ -583,14 +618,67 @@ A call without a token now gets a `401` with this header:
 
 ```
 www-authenticate: Bearer error="invalid_token", error_description="Missing Authorization header",
-  scope="leads:read", resource_metadata="https://example.com/.well-known/oauth-protected-resource/api/mcp"
+  scope="leads:read", resource_metadata="https://example.com/.well-known/oauth-protected-resource/api/mcp-private"
 ```
 
 Don't leave out the check of `audience`. It makes sure the token was issued for **your** server. Without it, a token somebody obtained for another service opens your door as well.
 
-Having a token doesn't mean being allowed to see everything. Inside each tool, check whether this person may see this row, just as you would in an ordinary API.
+Having a token doesn't mean being allowed to see everything. Each tool still has to ask whose data this is, just as you would in an ordinary API:
+
+```ts
+// src/mcp/private-server.ts
+import { McpServer } from "@modelcontextprotocol/server";
+import * as z from "zod/v4";
+import { db } from "@/ai/db";
+
+export function createPrivateServer() {
+  const server = new McpServer({ name: "portfolio-private", version: "1.0.0" });
+
+  server.registerTool(
+    "list_leads",
+    {
+      title: "List my leads",
+      description:
+        "Lists the newest messages from the contact form of the person who is signed in.",
+      inputSchema: z.object({ limit: z.number().int().min(1).max(20) }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ limit }, ctx) => {
+      // From the checked token, never from the input: a model can write any id it likes there.
+      const userId = ctx.http?.authInfo?.extra?.userId;
+      if (typeof userId !== "string")
+        return {
+          content: [{ type: "text", text: "Nobody is signed in." }],
+          isError: true,
+        };
+
+      const { rows } = await db.query<{
+        id: string;
+        name: string;
+        summary: string;
+      }>(
+        "select id, name, summary from lead where owner_id = $1 order by id desc limit $2",
+        [userId, limit],
+      );
+      return { content: [{ type: "text", text: JSON.stringify(rows) }] };
+    },
+  );
+
+  return server;
+}
+```
+
+The messages are the ones from [the post on agents](/blog/ai-agents-automation-guide). There they all belonged to one person. Here several people can log in, so each row needs an owner:
+
+```sql
+alter table lead add column owner_id text;
+```
+
+The important line is the comment about where `userId` comes from. If it were a field of the input, the model would fill it in, and whoever talks the model into another id would read somebody else's messages.
 
 ## 12. Security
+
+A login settles who may come in. It doesn't settle what can go wrong once they are inside.
 
 ### When you build a server
 
@@ -608,6 +696,8 @@ Having a token doesn't mean being allowed to see everything. Inside each tool, c
 
 ## 13. When you don't need MCP
 
+By now you know what a server costs: a door, checks, limits, updates. Is it worth that in your case?
+
 | What you want                                               | What you need                   |
 | ----------------------------------------------------------- | ------------------------------- |
 | A chat on your own site that answers from your own content  | RAG and ordinary tools, not MCP |
@@ -621,6 +711,8 @@ Wrap MCP around a function inside your own app and all you gain is an extra netw
 So why build one for a portfolio? Not for the chat on the site, but as an additional door. A recruiter can search your work from their own AI app. And to be honest, a working address says more than the words "I know MCP" on a CV.
 
 ## 14. Tests
+
+If you decided that you do need one, make sure it stays correct while you change it.
 
 You can test the whole route without a network by putting your handler in place of the client's `fetch`:
 
@@ -658,9 +750,24 @@ it("tells the model what to do about a wrong slug", async () => {
 });
 ```
 
-This tells you that the code is right. Whether a model picks the right tool is another matter. Write down ten ordinary questions, ask them in a real app, and see which tool it calls. If it picks the wrong one, fix the description before you touch the code.
+This tells you that the code is right. Whether a model picks the right tool is another matter. Write down ten ordinary questions, ask them in a real app, and see which tool it calls. If it picks the wrong one, fix the description before you touch the code. [The next post](/blog/ai-evals-guide) turns that into a list you can run again after every change.
+
+### When something is wrong
+
+| What you see                                 | Look here first                                                                      |
+| -------------------------------------------- | ------------------------------------------------------------------------------------ |
+| The app doesn't show the server              | The full path, whether it finds `npx`, and whether you quit the app completely       |
+| The connection breaks right away             | A `console.log` somewhere, perhaps inside a package                                  |
+| It works in the Inspector but not in the app | The path and the environment variables: the app doesn't start in your project folder |
+| The model never calls the tool               | The description. Does it say **when** to use it?                                     |
+| `400`                                        | Headers and body disagree about the method or the tool name                          |
+| `401` in spite of a login                    | `audience`: was the token issued for this very address?                              |
+| `403`                                        | Your domain is missing from `HOSTS`                                                  |
+| Somebody signs in and gets an empty list     | Whether `owner_id` holds the same id as `sub` in the token                           |
 
 ## 15. Common mistakes
+
+What the tests don't show you, others have already run into.
 
 `console.log` in a stdio server. The connection breaks, and the error doesn't tell you why.
 
@@ -674,7 +781,11 @@ Writing `readOnlyHint` and believing that now nothing can be changed.
 
 Leaving authentication out of an internal server because "nobody knows the address".
 
+Taking the user's id from the input of a tool instead of from the token.
+
 ## 16. Before you publish
+
+One last look before the address goes public.
 
 - [ ] Each tool's description says when to call it
 - [ ] Wrong input gets an answer that a model can understand
@@ -688,6 +799,8 @@ Leaving authentication out of an internal server because "nobody knows the addre
 - [ ] You have tried it in the Inspector and in at least one real app
 
 ## 17. Questions and answers
+
+Questions that come up whenever MCP does.
 
 **What is the difference between MCP and an API?**
 An API is made for a programmer who reads the documentation and writes code. An MCP server says at run time what it can do, in a form a model understands. Behind it there is usually the same API you already had.
@@ -709,6 +822,8 @@ There's no hurry, since the older versions still work. For anything new, follow 
 
 ## 18. Glossary
 
+The words from this post in one place.
+
 | Word            | In one line                                                |
 | --------------- | ---------------------------------------------------------- |
 | Host            | The AI app a person uses                                   |
@@ -727,9 +842,11 @@ There's no hurry, since the older versions still work. For anything new, follow 
 
 There is nothing complicated inside MCP: JSON-RPC, three kinds of things, and a standard that everybody shares. The hard part is the old one. Which actions do you offer, to whom, and how far do they go?
 
-This is the end of the series, which began with the map and went through the assistant, production and agents. If you want to build something of your own, begin with the small assistant from the second post. You'll notice when you need the rest.
+With that, everything on [the map](/blog/ai-chatbot-rag-agent-mcp-explained) has been built once: the assistant, the search behind it, a workflow, an agent and now a door for other apps. One question has followed us through all of it. How do you know that any of this gives good answers? The next post is about that.
 
 Previous: [AI agents and automation](/blog/ai-agents-automation-guide)
+
+Next: [LLM evals: how to measure whether an AI's answers are right](/blog/ai-evals-guide)
 
 Where the series begins: [Chatbot, RAG, AI agent, MCP: what each one is](/blog/ai-chatbot-rag-agent-mcp-explained)
 

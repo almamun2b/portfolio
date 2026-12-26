@@ -7,7 +7,7 @@ categories: [AI, Backend]
 tags: [ai, rag, chatbot, nextjs, ai-sdk, postgresql, pgvector, typescript]
 cover: images/cover.png
 coverAlt: "A chat window with Rahim's assistant: a visitor asks about his work, and for a question it can't answer it says it doesn't know"
-seoTitle: "Build an AI assistant for your website: a beginner's guide"
+seoTitle: "Build an AI assistant for your website with Next.js"
 seoDescription: "Add an AI assistant to your site with Next.js and the AI SDK: API keys, system prompt, streaming, chat UI, RAG with pgvector, spending limits and deployment."
 status: PUBLISHED
 ---
@@ -18,11 +18,13 @@ status: PUBLISHED
 
 Say a client opens your portfolio at two in the morning and wants to know whether you have built an online shop before. You are asleep. The answer is on the site, three pages deep. This is where a small AI assistant earns its place: it reads what you wrote, answers on the spot, and hands over your email address when it doesn't know.
 
-We'll build one from nothing. You don't need to know anything about AI, only a little JavaScript and how to run commands in a terminal. The work comes in two parts. In the first, all your facts sit in one file and the model gets the whole file, which is enough for a small site. The second part, RAG, is for when the file grows too big.
+We'll build one from nothing. You don't need to know anything about AI, only a little JavaScript and how to run commands in a terminal. The work comes in two parts. In the first, all your facts sit in one file and the model gets the whole file, which is enough for a small site. The second part, RAG, is for when the file grows too big. Sections 1 to 8 are the first part and 10 to 13 the second. Section 9 helps you decide, and from 14 on it's for everybody.
 
 If words like LLM, token and RAG are new, [the previous post](/blog/ai-chatbot-rag-agent-mcp-explained) explains them. You can also just start here, since I'll explain each one as it comes up.
 
 ## 1. The whole picture first
+
+Before the first line of code, look at the road a question travels. Every file we write is one stop on it.
 
 ![A question travels from the browser through your server to the model, and the answer comes back the same way](images/journey.png)
 
@@ -37,6 +39,8 @@ When a visitor types a question and presses Send, five things happen:
 Why bother with the server in the middle? The key. Whoever holds it can run the model on your bill. Send it to the browser and it is no longer a secret, because anyone can open the developer tools and read it. So it stays on the server.
 
 ## 2. What you need, and what it costs
+
+A server, a model and a key: that is most of the shopping list already.
 
 - **Node.js 22 or newer.** AI SDK 7 won't run on anything older.
 - **pnpm.** npm works too, with slightly different commands.
@@ -58,6 +62,8 @@ Prices change, so look at [Google's](https://ai.google.dev/gemini-api/docs/prici
 One caution about the free tier. That same Google page says that content sent on it is used to improve their products. That's fine while you are learning. Move to the paid tier before you send what real visitors write.
 
 ## 3. Setting up the project
+
+Four commands and one key, and the project is ready.
 
 ```bash
 pnpm create next-app@latest my-assistant --ts --app --src-dir --yes
@@ -94,6 +100,8 @@ GOOGLE_GENERATIVE_AI_API_KEY=your-key
 Check two things right away. The name must not start with `NEXT_PUBLIC_`, because Next.js sends such variables to the browser. And `git check-ignore .env.local` should print the file name, which means git will never commit it.
 
 ## 4. The first conversation with the model
+
+Before building anything around the model, make sure you can reach it at all.
 
 Which model we use is written in one file only:
 
@@ -189,6 +197,8 @@ And keep it true. If "ten years of experience" is a stretch, remember that the m
 
 ## 6. Writing the rules (the system prompt)
 
+The facts say what is true. They don't say how to behave, for instance what to do when a fact is missing.
+
 The instructions a model gets before the conversation starts are called the system prompt. In AI SDK 7 the field is called `instructions`. Older articles call it `system`.
 
 ```ts
@@ -226,6 +236,8 @@ The facts sit between `<facts>` and `</facts>`, so the model can tell where the 
 Resist the urge to keep adding rules. Seven clear ones are followed better than thirty. And remember that they are requests, not locks. The model follows them nearly always, which isn't the same as always. The code has to cover the difference.
 
 ## 7. The server
+
+Model, facts and rules are three separate files so far. One more brings them together, and it runs on the server so that the key stays there.
 
 This file is the heart of the assistant:
 
@@ -330,6 +342,8 @@ data: {"type":"text-delta","id":"0","delta":"a shop dashboard"}
 The format is called Server-Sent Events: an ordinary HTTP response that arrives line by line instead of all at once.
 
 ## 8. The chat page
+
+`curl` is fine for you and me. A visitor needs a page:
 
 ```tsx
 // src/app/_components/chat.tsx
@@ -456,9 +470,13 @@ That is already a working assistant, with no database and no vectors.
 
 ## 9. Stop here, or go on to RAG?
 
+So before you add anything, ask whether you need to.
+
 ![Sending the whole file every time, compared with sending only the parts that match](images/two-ways.png)
 
 If your facts fill a few pages, stop. I mean it. When the model gets everything it misses nothing, and there is no search step that could fetch the wrong thing. [Anthropic's advice](https://www.anthropic.com/engineering/contextual-retrieval) is that below 200,000 tokens, roughly 500 pages, you can simply put it all in the prompt, and use prompt caching to bring the cost down.
+
+If you stop here, skip to section 14. You still need limits before you go public.
 
 Go on to RAG when one of these is true:
 
@@ -471,7 +489,9 @@ Wanting to learn how it works is a good reason too. The rest of this post is abo
 
 ## 10. The idea behind RAG: searching by meaning
 
-A visitor writes "Has he made an online store?" Your file says "shop dashboard". The word "store" isn't in it anywhere, so an ordinary search finds nothing.
+Still here? Then your facts have outgrown a single prompt, and something has to choose which parts go along with a question. That is harder than it sounds.
+
+A visitor writes "Has he made an online store?" Your file talks about a "shop dashboard", and the word "store" isn't in it anywhere. An ordinary search compares letters, so it has no idea that a store and a shop are the same thing.
 
 Embeddings solve this. An embedding model takes a piece of text and returns a long list of numbers, 768 of them in our case. Texts that mean similar things get similar numbers.
 
@@ -482,6 +502,8 @@ The picture has two dimensions and the real thing has 768, but the idea is the s
 The work happens at two moments. When your facts change: split them, make embeddings, store them. For every question: make its embedding, fetch the nearest pieces, put them in the prompt.
 
 ## 11. Setting up the database
+
+Both moments need a place where the pieces and their numbers are kept side by side.
 
 You don't need a special database for vectors. The [pgvector](https://github.com/pgvector/pgvector) extension for Postgres is enough. On your own machine:
 
@@ -541,6 +563,8 @@ export const db = new Pool({
 The number in `vector(768)` has to match `DIMENSIONS` in `models.ts`. Change one and you must change the other, then make every embedding again.
 
 ## 12. Splitting and storing your facts
+
+The tables are empty. Filling them takes three steps:
 
 ![From the file to pieces, from pieces to numbers, and into Postgres](images/chunks.png)
 
@@ -603,6 +627,8 @@ Run the script again whenever `me.md` changes. That is easy to forget, so make i
 
 ## 13. Searching for the question
 
+The pieces are waiting. When a question comes in, this function fetches the four nearest:
+
 ```ts
 // src/ai/search.ts
 import { embed } from "ai";
@@ -645,11 +671,13 @@ const facts = chunks
   .join("\n\n");
 ```
 
-Add `import { search } from "@/ai/search";` at the top and remove the imports of `readFile` and `path`. Nothing else changes, neither the rules nor the chat page.
+Add `import { search } from "@/ai/search";` at the top and remove the imports of `readFile` and `path`. Nothing else changes, neither the rules nor the chat page. The whole file is at the end of the next section, once the limits are in as well.
 
 The comment explains why the last two questions are searched together. Somebody asks "What is the shop dashboard built with?" and then "How long did it take?" On its own the second question doesn't say which project it means. There is a better solution, but this one goes a long way.
 
 ## 14. Walls around the bill
+
+From here on it's for everybody again, with RAG or without. The assistant works now, and that is exactly why it needs protecting.
 
 ![A question has to pass four limits before it reaches the model](images/limits.png)
 
@@ -672,10 +700,10 @@ async function hit(key: string) {
   return rows[0]?.count ?? 0;
 }
 
-/** One visitor can't use up the day, and the day can't use up the money. */
-export async function allowed(visitor: string) {
-  if ((await hit(`visitor:${visitor}`)) > PER_VISITOR) return false;
-  return (await hit("everyone")) <= PER_DAY;
+/** One visitor can't use up the day, and the day can't use up the money. Each `door` counts by itself. */
+export async function allowed(visitor: string, door = "chat") {
+  if ((await hit(`${door}:${visitor}`)) > PER_VISITOR) return false;
+  return (await hit(`${door}:everyone`)) <= PER_DAY;
 }
 ```
 
@@ -688,15 +716,110 @@ if (!(await allowed(visitor)))
   return new Response("Too many questions today", { status: 429 });
 ```
 
+(`allowed` comes from `@/ai/limit`.)
+
 The database does the counting in a single step (`on conflict … do update`). If we read first and wrote afterwards, ten requests arriving together would all think they were the first.
 
-Be careful with `x-forwarded-for`. It is a request header, so anyone can send whatever they like in it. Platforms such as Vercel overwrite it with the real address, and there you can rely on it. On your own server the proxy in front has to do that. This is also why there is a separate limit for the whole site: someone who fakes addresses still can't get past 500 a day.
+Be careful with `x-forwarded-for`. It is a request header, so anyone can send whatever they like in it. Platforms such as Vercel overwrite it with the real address, and there you can rely on it. On your own server the proxy in front has to do that. `door` is for later. When a second thing needs a limit, such as a contact form, it gets its own name and its own count, and a busy day in the chat doesn't close the form.
+
+The weak header is also why there is a separate limit for the whole site: someone who fakes addresses still can't get past 500 a day.
 
 The last wall isn't in your code but in the provider's dashboard. Set a monthly spending cap there. It holds even when your code has a bug.
 
 If you stopped after the first part and have no database, use your host's firewall or rate limiting for the same purpose. Just don't go public without a limit.
 
+One more thing about that table: it now holds visitors' addresses. Delete old rows regularly, for example once a day:
+
+```sql
+delete from chat_limit where day < current_date - 7;
+```
+
+The next post shows how to count without storing the address at all.
+
+### The finished route
+
+With the search and the limits in place, the file looks like this. Without RAG, keep the `readFile` line from section 7 where the search is now.
+
+```ts
+// src/app/api/chat/route.ts
+import {
+  createUIMessageStreamResponse,
+  streamText,
+  toUIMessageStream,
+} from "ai";
+import { z } from "zod";
+import { instructions } from "@/ai/instructions";
+import { allowed } from "@/ai/limit";
+import { chatModel } from "@/ai/models";
+import { search } from "@/ai/search";
+
+export const maxDuration = 30;
+
+const bodySchema = z.object({
+  messages: z
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant"]),
+        parts: z.array(
+          z.looseObject({
+            type: z.string(),
+            text: z.string().max(4000).optional(),
+          }),
+        ),
+      }),
+    )
+    .min(1)
+    .max(40),
+});
+
+export async function POST(request: Request) {
+  const body = bodySchema.safeParse(await request.json().catch(() => null));
+  if (!body.success) return new Response("Bad request", { status: 400 });
+
+  // Only the text, and only the last few messages, go to the model.
+  const messages = body.data.messages.slice(-9).map(({ role, parts }) => ({
+    role,
+    content: parts
+      .map((part) => (part.type === "text" ? part.text : ""))
+      .join(""),
+  }));
+  const question = messages.at(-1);
+  if (question?.role !== "user" || question.content.length > 1000)
+    return new Response("Bad request", { status: 400 });
+
+  const visitor =
+    request.headers.get("x-forwarded-for")?.split(",")[0] ?? "local";
+  if (!(await allowed(visitor)))
+    return new Response("Too many questions today", { status: 429 });
+
+  // "How long did it take?" means nothing alone, so search with the question before it too.
+  const asked = messages.filter(({ role }) => role === "user").slice(-2);
+  const chunks = await search(asked.map(({ content }) => content).join("\n"));
+  const facts = chunks
+    .map(({ title, content }) => `## ${title}\n${content}`)
+    .join("\n\n");
+
+  const result = streamText({
+    model: chatModel,
+    instructions: instructions(facts),
+    messages,
+    maxOutputTokens: 1000,
+    abortSignal: request.signal,
+    timeout: { totalMs: 25_000 },
+    onError: ({ error }) => {
+      console.error("chat failed", error);
+    },
+  });
+
+  return createUIMessageStreamResponse({
+    stream: toUIMessageStream({ stream: result.stream }),
+  });
+}
+```
+
 ## 15. How do you know it is any good?
+
+The walls protect your money. Whether the answers are right is another matter.
 
 It is easy to try a couple of questions and be satisfied. Keep a list instead, with easy questions, hard ones and traps:
 
@@ -733,7 +856,29 @@ pnpm tsx --env-file=.env.local scripts/ask.mts
 
 Read the answers yourself. The logo question should get a no. The price question must not contain a number. The March question should get "I don't know".
 
-Run it after every change to the rules, the facts or the model. Fixing one answer and breaking another is completely normal here. As visitors come in, add what they really ask.
+If you went on to RAG, this script goes around your search, so it can't tell you whether the search works. Import `search` from `../src/ai/search` and `db` from `../src/ai/db`, drop the `readFile` line, and use this loop:
+
+```ts
+for (const question of QUESTIONS) {
+  const chunks = await search(question);
+  const facts = chunks
+    .map(({ title, content }) => `## ${title}\n${content}`)
+    .join("\n\n");
+  const { text } = await generateText({
+    model: chatModel,
+    instructions: instructions(facts),
+    prompt: question,
+  });
+  console.log(
+    `\n> ${question}\n[${chunks.map(({ title }) => title).join(", ")}]\n${text}`,
+  );
+}
+await db.end();
+```
+
+The line in square brackets shows which pieces were found. If the right one is missing there, no rule in the prompt can save the answer.
+
+Run it after every change to the rules, the facts or the model. Fixing one answer and breaking another is completely normal here. As visitors come in, add what they really ask. When the list gets too long to read by hand, [the post on evals](/blog/ai-evals-guide) shows how to let code and a second model do most of it.
 
 When an answer is wrong, start here:
 
@@ -748,6 +893,8 @@ When an answer is wrong, start here:
 
 ## 16. Going live
 
+The answers are good and the walls are up, so let people in.
+
 The steps are the same wherever you host it:
 
 1. Add `GOOGLE_GENERATIVE_AI_API_KEY` to the environment variables of your host. Use a separate key for production, so that if one leaks you only have to revoke that one.
@@ -759,6 +906,8 @@ The steps are the same wherever you host it:
 What visitors write goes to an outside company. Say so in a line on your privacy page.
 
 ## 17. Moving to another company's model
+
+One choice in all this was never final: whose model you use.
 
 Google's name appears in `models.ts` and nowhere else. For OpenAI, run `pnpm add @ai-sdk/openai`, put `OPENAI_API_KEY` in `.env.local`, and change the file to:
 
@@ -780,6 +929,8 @@ Remember one thing. You can change the chat model whenever you like, but a new e
 
 ## 18. Common mistakes
 
+Each of these came up along the way. They happen so often that they deserve a list.
+
 Letting the key reach the browser. Putting `NEXT_PUBLIC_` in front of its name does it, and so does calling the model from a `"use client"` file. If it ever ends up on GitHub, deleting it doesn't help. Revoke it and make a new one.
 
 Starting with RAG, a vector database and an agent all at once. When it fails you can't tell which part is to blame. Get the simple version running first.
@@ -791,6 +942,8 @@ Keeping secrets in the prompt. "Don't tell anyone" has never kept anything secre
 Going public without limits. One night is enough.
 
 ## 19. Before you go public
+
+Go through this once with the finished site open beside it.
 
 - [ ] The key is only on the server, without `NEXT_PUBLIC_`, and not in git
 - [ ] Everything in `me.md` is true, and nothing in it is private
@@ -806,6 +959,8 @@ Going public without limits. One night is enough.
 - [ ] You have read the answers to your test questions yourself
 
 ## 20. Questions and answers
+
+What people tend to ask at this point.
 
 **Can I run the whole thing for free?**
 While you are learning, yes. Set aside a little once real visitors arrive. With a small model a thousand questions stay in the range of a dollar or two.
@@ -829,6 +984,8 @@ Not by this code. Close the browser and they are gone. Storing them, and the dut
 Put `<Chat />` inside a `<dialog>` and open it with a button. The browser takes care of focus and the Esc key.
 
 ## 21. Glossary
+
+The words from this post in one place.
 
 | Word               | In one line                                                   |
 | ------------------ | ------------------------------------------------------------- |

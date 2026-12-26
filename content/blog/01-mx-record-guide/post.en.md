@@ -42,6 +42,8 @@ One rule is worth memorising now, because the whole post stands on it:
 
 ## 2. Why MX was needed
 
+That rule wasn't always there. Email is older than DNS, and MX exists because the first way of finding the right computer stopped working.
+
 In the 1970s ARPANET was a small network. The name and address of every computer sat in one file, `HOSTS.TXT`. It was updated by hand, and mail went straight to the computer named in the address.
 
 That broke down as the network grew. DNS arrived in 1983 (RFC 882 and 883). Its first version had two records for mail, MD and MF. They turned out to be awkward, so in January 1986 a single record replaced both: **MX** ([RFC 973](https://www.rfc-editor.org/rfc/rfc973) and [RFC 974](https://www.rfc-editor.org/rfc/rfc974)).
@@ -55,6 +57,8 @@ It made three things possible:
 Forty years later the rules are almost the same. The current ones are in section 5.1 of the SMTP document, [RFC 5321](https://www.rfc-editor.org/rfc/rfc5321#section-5.1).
 
 ## 3. What is inside an MX record
+
+So a record has to carry two things: the name of a server and its place in the order. Both fit on one line:
 
 ```
 example.com.    3600    IN    MX    10    mx1.example.net.
@@ -78,6 +82,8 @@ Two strict rules apply to that last field:
 The dot at the end (`.`) says the name is complete. Some panels add it for you, some don't. Without it, a few panels turn the name into `mx1.example.net.example.com`, so check the record after you save it.
 
 ## 4. What happens when you send an email
+
+That is the record. To see who reads it, and when, follow a single email:
 
 ![Five steps from sending an email to the inbox](images/lookup.png)
 
@@ -111,6 +117,8 @@ For what the two servers say to each other over SMTP, step by step, see [the pos
 
 ## 5. Priority and failover
 
+In step 3 Karim's server picked the smaller number and moved on. The other number is there for the day when `mx1` doesn't answer.
+
 ![The server with the smaller number is tried first, then the next](images/priority.png)
 
 ```
@@ -143,6 +151,8 @@ So if you keep one, give it the same filters and the same list of addresses as t
 
 ## 6. No MX at all, and Null MX
 
+All of that assumes there is at least one MX. Take away the last one and something happens that few people expect.
+
 Many people think a domain without MX can't get mail. Not quite. When there is no MX, the sending server tries **the domain's own A/AAAA address** instead. This is called the implicit MX.
 
 In other words, someone will knock on your web server with an email. If no mail server runs there, the attempts go on, and the sender finds out days later.
@@ -172,6 +182,8 @@ _dmarc.example.com.  TXT  "v=DMARC1; p=reject"
 
 ## 7. Root domain vs subdomain
 
+An MX belongs to one name, and a domain can have as many names under it as you like. That is what makes the next trick possible:
+
 ![Mail for the root domain and for a subdomain goes to different places](images/subdomain.png)
 
 To DNS, `example.com` and `mail.example.com` are two **different names**. Each has its own MX, and neither inherits the other's. So one domain can send two kinds of mail to two places:
@@ -198,6 +210,8 @@ Putting the inbound service's MX on the **root domain** by accident. The mail of
 
 ## 8. MX vs SPF, DKIM, DMARC
 
+Everything up to here was about mail that **arrives**. In your DNS panel there are three more mail records beside the MX, and their job is a different one.
+
 This is where beginners get lost most often. Remember the direction and it clears up: **MX is for mail coming in, the other three are for mail going out.**
 
 | Record | Direction | The question it answers                                        | Record type           |
@@ -218,6 +232,8 @@ SPF can also say `mx` (`v=spf1 mx -all`), meaning "the servers that take my mail
 
 ## 9. Where you need MX, and where you don't
 
+Once you know the direction, you can also tell when MX has anything to do with your problem.
+
 You need MX when mail is going to **arrive** at your domain. If you want `support@example.com`, you need it. If your app receives email, say a reply that opens a ticket or an order that comes in by mail, you need it. And when you move email from one provider to another, this record is where the real switch happens.
 
 The confusion is mostly about where you don't need it:
@@ -228,6 +244,8 @@ The confusion is mostly about where you don't need it:
 - Adding an account to the Gmail or Outlook app on your phone asks for the IMAP and SMTP server names. Putting the MX there won't work.
 
 ## 10. Setting up MX, step by step
+
+If you do need one, here is how to set it up without surprises.
 
 **1. Find out where your DNS is.** The company you bought the domain from and the one that runs its DNS can be different. The record has to go wherever this command points:
 
@@ -272,6 +290,8 @@ If the MX points to your own server, turn the **orange cloud (proxy) off** for t
 
 ## 11. Moving live email to another provider
 
+For a new domain those steps are enough. When people already get their mail there, the order of the steps matters as much as the values.
+
 Changing the MX of a working office is a little scary. In this order no mail gets lost:
 
 1. **Create every mailbox and alias in the new place first.** Mail for a forgotten address will bounce.
@@ -285,6 +305,8 @@ Changing the MX of a working office is a little scary. In this order no mail get
 Remember that a new MX only moves **new** mail. Old mail doesn't move by itself.
 
 ## 12. Checking MX in your app
+
+So far you typed the record in yourself. In an app your users do it, and sooner or later one of them makes the expensive mistake from section 7.
 
 If users can add their own domain to receive mail in your app, look at the MX before you save it. Otherwise someone will enter their root domain one day and cut off a whole office. In Node.js this is enough:
 
@@ -329,6 +351,8 @@ Some sign-up forms also use MX to catch typos such as `gmial.con`. That's a good
 
 ## 13. Security
 
+That check protects people from their own mistakes. Now for the mistakes others are waiting for.
+
 The big one first: whoever can change your MX can take all your mail. That isn't only letters, it's the password reset link of every other account you have. So turn on two-factor wherever your DNS lives.
 
 For the same reason, don't let the domain expire. If someone else buys it and sets their own MX, mail for your old addresses goes to them. And when you leave a service, delete the subdomain MX that points to it. Otherwise another customer of that service may be able to claim your subdomain.
@@ -338,6 +362,8 @@ Then there is the trip itself. With plain SMTP, someone in the middle can switch
 If you use MTA-STS, remember one thing: the new server has to be in the policy file before you change MX. Otherwise mail gets stuck.
 
 ## 14. Testing and debugging
+
+When mail doesn't arrive, there is no need to guess. Every claim in this post can be looked up with a command.
 
 Ask an outside resolver, to get around what your own computer remembers:
 
@@ -387,6 +413,8 @@ If you prefer a browser, there is [Dig in the Google Admin Toolbox](https://tool
 | Mail arrives, but what you send goes to spam    | Not an MX problem. Look at SPF, DKIM and DMARC                  |
 
 ## 15. Checklist, questions, glossary
+
+The same things once more, short enough to keep beside you while you work.
 
 ### Before you change MX
 
@@ -443,6 +471,8 @@ The whole post in one line: **MX says which door the mail goes to, and only the 
 Keep that in mind and the rest falls into place. A smaller number is tried first. A subdomain has its own door. Trouble with the mail you send isn't about MX. And before you touch the MX of a working office, write the old one down.
 
 If you spot a mistake or have something to add, let me know.
+
+Next: [What is rcptTo? The full story of an email](/blog/rcpt-to-email-guide)
 
 ---
 

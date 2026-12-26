@@ -19,7 +19,7 @@ status: PUBLISHED
 
 ধরুন একজন recruiter তার Claude বা এডিটরের ভেতর থেকেই জিজ্ঞেস করল, "এই চাকরির সাথে রহিমের কোন কাজটা মেলে?", আর অ্যাপটা আপনার সাইট থেকে আসল তথ্য এনে উত্তর দিল। আপনার সাইটে ঢুকতেও হলো না। এটা করার সাধারণ উপায়টার নাম MCP, Model Context Protocol।
 
-এই লেখায় আগে বুঝব জিনিসটা কী আর কেন লাগল। তারপর ছোট একটা server বানাব, নিজের কম্পিউটারে চালাব, টেস্ট করব, Claude-এ জুড়ব, শেষে ওয়েবে বসাব। নিরাপত্তার অংশটা বাদ দেবেন না, কারণ MCP server মানে আপনার সিস্টেমের একটা দরজা।
+এই লেখায় আগে বুঝব জিনিসটা কী আর কেন লাগল। তারপর ছোট একটা server বানাব, নিজের কম্পিউটারে চালাব, টেস্ট করব, Claude-এ জুড়ব, শেষে ওয়েবে বসাব। MCP কিন্তু [workflow বা agent-এর](/bn/blog/ai-agents-automation-guide) বিকল্প না: পরের ধাপ কী হবে সেটা ওরা ঠিক করে, MCP শুধু অ্যাপকে tool-এর সাথে জোড়ে। নিরাপত্তার অংশটা বাদ দেবেন না, কারণ MCP server মানে আপনার সিস্টেমের একটা দরজা।
 
 একটা কথা শুরুতেই বলে রাখি। নিজের সাইটের চ্যাট জানালার জন্য MCP লাগে না। কখন লাগে আর কখন লাগে না, সেটা ১৩ নম্বর অংশে।
 
@@ -35,6 +35,8 @@ status: PUBLISHED
 
 ## ২. কে কী করে
 
+সেবাপ্রতি একটা server, অ্যাপপ্রতি একটা client। লেখার আগে দেখে নিই কে কোথায় বসে।
+
 ![host-এর ভেতরে মডেল আর client, বাইরে server](images/parts.png)
 
 **Host** হলো মানুষ যে অ্যাপ ব্যবহার করে: Claude, একটা এডিটর, বা আপনার নিজের চ্যাট। মডেল থাকে এর কাছে।
@@ -47,6 +49,8 @@ status: PUBLISHED
 
 ## ৩. Server তিন রকম জিনিস দিতে পারে
 
+এর মধ্যে server-টাই আপনার। তাতে কী কী রাখা যায়?
+
 ![tools, resources আর prompts](images/primitives.png)
 
 **Tools** হলো কাজ। কখন ডাকবে সেটা মডেল ঠিক করে। যেমন `search_projects`।
@@ -58,6 +62,8 @@ status: PUBLISHED
 সব অ্যাপ তিনটাই দেখায় না। Tools প্রায় সবাই চেনে। তাই জরুরি কিছু শুধু resource হিসেবে রাখলে অনেকের কাছে সেটা পৌঁছাবে না।
 
 ## ৪. ২০২৬-০৭-২৮ ভার্সনে কী বদলাল
+
+এ পর্যন্ত যা বললাম, প্রথম ভার্সন থেকেই তা সত্যি। কিন্তু চারপাশের অনেক কিছু বদলেছে, আর ইন্টারনেটের বেশিরভাগ টিউটোরিয়ালে এখনো পুরোনো পথটা লেখা।
 
 MCP-র ভার্সন হয় তারিখ দিয়ে। এখনকারটা [2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/changelog), আর এটা শুরু থেকে সবচেয়ে বড় বদল। পুরোনো টিউটোরিয়াল পড়লে এই অংশটা কাজে দেবে।
 
@@ -77,6 +83,8 @@ MCP-র ভার্সন হয় তারিখ দিয়ে। এখ�
 TypeScript SDK-র ভার্সন ২ এই spec ধরে লেখা। প্যাকেজের নামও বদলেছে: আগে ছিল `@modelcontextprotocol/sdk`, এখন `@modelcontextprotocol/server` আর `@modelcontextprotocol/client`। পুরোনো নামে import দেখলে বুঝবেন লেখাটা আগের।
 
 ## ৫. Server বানানো
+
+বানানোর জন্য এটুকু জানাই যথেষ্ট। শুরু করি এমন একটা server দিয়ে, যে কয়েকটা প্রজেক্ট চেনে আর যার লুকানোর কিছু নেই।
 
 ```bash
 mkdir portfolio-mcp && cd portfolio-mcp && pnpm init
@@ -289,6 +297,8 @@ export function createServer() {
 
 ## ৬. নিজের কম্পিউটারে চালানো: stdio
 
+Server কী পারে, `createServer` সেটা বলে। তার কাছে কেউ পৌঁছাবে কীভাবে, সেটা আলাদা ব্যাপার, আর পথ দুইটা। এটা সহজটা।
+
 Host আর server এক কম্পিউটারে থাকলে সবচেয়ে সহজ পথ stdio। Host আপনার প্রোগ্রামটা চালু করে, আর দুজনে standard input আর output দিয়ে কথা বলে।
 
 ```ts
@@ -303,6 +313,8 @@ console.error("portfolio MCP server is listening on stdio"); // never console.lo
 এখানে একটা ফাঁদে প্রায় সবাই পড়ে। Standard output দিয়ে যায় শুধু প্রোটোকলের JSON। কোথাও একটা `console.log` থাকলে সেটা JSON-এর মাঝখানে ঢুকে সংযোগ ভেঙে দেয়। Log লিখুন `console.error` দিয়ে।
 
 ## ৭. Inspector দিয়ে দেখা
+
+প্রোগ্রামটা চালু হয়ে চুপ করে বসে থাকে, আর সেটাই ঠিক। কিছু দেখতে হলে একটা client লাগবে।
 
 কোনো AI অ্যাপে জোড়ার আগে [Inspector](https://github.com/modelcontextprotocol/inspector) দিয়ে দেখে নিন। এতে মডেল নেই, তাই ভুলটা server-এর কি না সাথে সাথে বোঝা যায়।
 
@@ -334,6 +346,8 @@ npx @modelcontextprotocol/inspector --cli npx tsx src/mcp/stdio.ts --method tool
 
 ## ৮. Claude-এ জোড়া
 
+Server ঠিকঠাক কাজ করছে। এবার সেই অ্যাপ, যার জন্য এটা লেখা।
+
 **Claude Code**-এ এক লাইন। Path-টা পুরো দিন:
 
 ```bash
@@ -360,6 +374,8 @@ claude mcp add portfolio -- npx tsx /home/you/portfolio-mcp/src/mcp/stdio.ts
 কাজ না করলে আগে দেখুন path পুরো কি না, তারপর অ্যাপ যে `npx` খুঁজে পাচ্ছে সেটা, তারপর কোথাও `console.log` আছে কি না। বেশিরভাগ সমস্যা এই তিনটায়।
 
 ## ৯. ওয়েবে বসানো: Streamable HTTP
+
+এখন পর্যন্ত server আছে আপনার কম্পিউটারে, আর ব্যবহার করতে পারেন শুধু আপনি। শুরুর সেই recruiter পারে না।
 
 অন্যরা যেন ব্যবহার করতে পারে, তার জন্য HTTP। একটা মাত্র ঠিকানা, আর সব অনুরোধ `POST`। Next.js প্রজেক্ট থাকলে `src/mcp` ফোল্ডারটা সেখানে নিন, `@modelcontextprotocol/server` ইনস্টল করুন, আর একটা route যোগ করুন:
 
@@ -457,6 +473,8 @@ Claude-এর ওয়েব বা ডেস্কটপ অ্যাপে Se
 
 ## ১০. নিজের অ্যাপ থেকে MCP server ব্যবহার
 
+আপনার server এখন ওয়েবে, অন্যরা ব্যবহার করতে পারে। অন্যদের server-ও তো সেখানেই আছে।
+
 উল্টো দিকটাও লাগতে পারে: আপনার AI অ্যাপ অন্যের server ব্যবহার করবে। AI SDK-তে:
 
 ```ts
@@ -492,6 +510,8 @@ try {
 
 ## ১১. ব্যক্তিগত তথ্য হলে: OAuth
 
+এ পর্যন্ত সবকিছু ছিল প্রকাশ্য, তাই কে ডাকছে তাতে কিছু যেত আসত না।
+
 প্রকাশ্য প্রজেক্টের তালিকায় login লাগে না। কিন্তু lead বা invoice দেখাতে হলে জানতে হবে কে চাইছে।
 
 MCP এখানে নতুন কিছু বানায়নি, OAuth 2.1 ব্যবহার করে। আপনার server হলো resource server: সে নিজে login করায় না, শুধু token যাচাই করে। Login করায় আলাদা একটা authorization server, যেমন Auth0, Keycloak বা WorkOS।
@@ -516,14 +536,14 @@ import {
 import { createRemoteJWKSet, jwtVerify } from "jose";
 
 const ISSUER = "https://login.example.com/";
-const RESOURCE = new URL("https://example.com/api/mcp");
+const RESOURCE = new URL("https://example.com/api/mcp-private");
 const keys = createRemoteJWKSet(new URL(".well-known/jwks.json", ISSUER));
 
 export const requireToken = requireBearerAuth({
   requiredScopes: ["leads:read"],
   expectedResource: RESOURCE,
   resourceMetadataUrl:
-    "https://example.com/.well-known/oauth-protected-resource/api/mcp",
+    "https://example.com/.well-known/oauth-protected-resource/api/mcp-private",
   verifier: {
     verifyAccessToken: async (token) => {
       try {
@@ -537,6 +557,7 @@ export const requireToken = requireBearerAuth({
           scopes: String(payload.scope ?? "").split(" "),
           expiresAt: payload.exp,
           resource: RESOURCE,
+          extra: { userId: payload.sub }, // who is asking
         };
       } catch {
         throw new OAuthError(
@@ -549,30 +570,44 @@ export const requireToken = requireBearerAuth({
 });
 ```
 
-`pnpm add jose` লাগবে। Route-টা তখন এমন:
+`pnpm add jose` লাগবে। Token-এর `sub` হলো যে মানুষটা login করেছে। সেটা `userId` নামে রেখে দিচ্ছি, একটু পরেই একটা tool-এর লাগবে।
+
+ব্যক্তিগত tool-গুলো পাবে আলাদা একটা server আর আলাদা ঠিকানা। প্রকাশ্যটা আগের মতোই সবার জন্য খোলা:
 
 ```ts
-// src/app/api/mcp/route.ts
-import { createMcpHandler } from "@modelcontextprotocol/server";
+// src/app/api/mcp-private/route.ts
+import {
+  createMcpHandler,
+  hostHeaderValidationResponse,
+  originValidationResponse,
+} from "@modelcontextprotocol/server";
 import { requireToken } from "@/mcp/auth";
-import { createServer } from "@/mcp/server";
+import { createPrivateServer } from "@/mcp/private-server";
 
-const handler = createMcpHandler(createServer);
+const HOSTS = ["example.com", "localhost"];
+const handler = createMcpHandler(createPrivateServer);
 
 export async function POST(request: Request) {
+  const refused =
+    hostHeaderValidationResponse(request, HOSTS) ??
+    originValidationResponse(request, HOSTS);
+  if (refused) return refused;
+
   const auth = await requireToken(request);
   if (auth instanceof Response) return auth;
   return handler.fetch(request, { authInfo: auth });
 }
 ```
 
+খেয়াল করুন, Host আর Origin এখানেও দেখা হচ্ছে, token-এর আগেই। Login থাকলেই ওটা বাদ দেওয়া যায় না।
+
 আর তিন নম্বর ধাপের ঠিকানাটা:
 
 ```ts
-// src/app/.well-known/oauth-protected-resource/api/mcp/route.ts
+// src/app/.well-known/oauth-protected-resource/api/mcp-private/route.ts
 export function GET() {
   return Response.json({
-    resource: "https://example.com/api/mcp",
+    resource: "https://example.com/api/mcp-private",
     authorization_servers: ["https://login.example.com/"],
     scopes_supported: ["leads:read"],
   });
@@ -583,14 +618,67 @@ Token ছাড়া ডাকলে `401`-এর সাথে এটা আস
 
 ```
 www-authenticate: Bearer error="invalid_token", error_description="Missing Authorization header",
-  scope="leads:read", resource_metadata="https://example.com/.well-known/oauth-protected-resource/api/mcp"
+  scope="leads:read", resource_metadata="https://example.com/.well-known/oauth-protected-resource/api/mcp-private"
 ```
 
 `audience` যাচাইটা বাদ দেবেন না। ওটা দেখে token-টা **আপনার** server-এর জন্যই দেওয়া কি না। না দেখলে অন্য কোনো সেবার জন্য নেওয়া token দিয়েও আপনার দরজা খুলে যাবে।
 
-Token পাওয়া মানেই সব দেখা যাবে, এমন না। প্রতিটা tool-এর ভেতরে দেখুন এই মানুষটা এই সারিটা দেখতে পারে কি না, ঠিক যেমন সাধারণ API-তে করেন।
+Token পাওয়া মানেই সব দেখা যাবে, এমন না। প্রতিটা tool-কে তবু দেখতে হবে তথ্যটা কার, ঠিক যেমন সাধারণ API-তে করেন:
+
+```ts
+// src/mcp/private-server.ts
+import { McpServer } from "@modelcontextprotocol/server";
+import * as z from "zod/v4";
+import { db } from "@/ai/db";
+
+export function createPrivateServer() {
+  const server = new McpServer({ name: "portfolio-private", version: "1.0.0" });
+
+  server.registerTool(
+    "list_leads",
+    {
+      title: "List my leads",
+      description:
+        "Lists the newest messages from the contact form of the person who is signed in.",
+      inputSchema: z.object({ limit: z.number().int().min(1).max(20) }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ limit }, ctx) => {
+      // From the checked token, never from the input: a model can write any id it likes there.
+      const userId = ctx.http?.authInfo?.extra?.userId;
+      if (typeof userId !== "string")
+        return {
+          content: [{ type: "text", text: "Nobody is signed in." }],
+          isError: true,
+        };
+
+      const { rows } = await db.query<{
+        id: string;
+        name: string;
+        summary: string;
+      }>(
+        "select id, name, summary from lead where owner_id = $1 order by id desc limit $2",
+        [userId, limit],
+      );
+      return { content: [{ type: "text", text: JSON.stringify(rows) }] };
+    },
+  );
+
+  return server;
+}
+```
+
+মেসেজগুলো [agent নিয়ে লেখাটার](/bn/blog/ai-agents-automation-guide)। সেখানে সব ছিল একজনের। এখানে কয়েকজন login করতে পারে, তাই প্রতিটা সারির একজন মালিক লাগবে:
+
+```sql
+alter table lead add column owner_id text;
+```
+
+`userId` কোথা থেকে আসছে, সেই comment-টাই এখানে আসল কথা। ওটা ইনপুটের একটা ঘর হলে সেখানে লিখত মডেল, আর মডেলকে দিয়ে অন্য একটা id লেখাতে পারলেই পড়া যেত অন্যের মেসেজ।
 
 ## ১২. নিরাপত্তা
+
+Login ঠিক করে কে ঢুকবে। ঢোকার পরে কী কী গোলমাল হতে পারে, সেটা ঠিক করে না।
 
 ### Server বানালে
 
@@ -608,6 +696,8 @@ Token পাওয়া মানেই সব দেখা যাবে, এ�
 
 ## ১৩. কখন MCP লাগবে না
 
+একটা server-এর পেছনে কী কী লাগে এখন জানেন: দরজা, যাচাই, সীমা, হালনাগাদ। আপনার বেলায় কি এতটা দরকার?
+
 | আপনি যা চান                                       | যা লাগবে                   |
 | ------------------------------------------------- | -------------------------- |
 | নিজের সাইটে একটা চ্যাট, নিজের তথ্য থেকে উত্তর        | RAG আর সাধারণ tool। MCP না |
@@ -621,6 +711,8 @@ Token পাওয়া মানেই সব দেখা যাবে, এ�
 তাহলে পোর্টফোলিওতে MCP server বানানোর মানে কী? সাইটের চ্যাটের জন্য না, আলাদা একটা বাড়তি দরজা হিসেবে। একজন recruiter নিজের AI অ্যাপ থেকে আপনার কাজ খুঁজতে পারবে। আর সত্যি বলতে, "আমি MCP জানি" লেখার চেয়ে চালু একটা ঠিকানা দেখানো অনেক জোরালো।
 
 ## ১৪. টেস্ট
+
+যদি মনে হয় দরকার, তাহলে বদলাতে বদলাতে যেন সেটা ভেঙে না যায়, তার ব্যবস্থা করি।
 
 Network ছাড়াই পুরো পথটা টেস্ট করা যায়, client-এর `fetch`-এর জায়গায় নিজের handler বসিয়ে:
 
@@ -658,9 +750,24 @@ it("tells the model what to do about a wrong slug", async () => {
 });
 ```
 
-এতে কোড ঠিক আছে কি না জানা যায়। মডেল ঠিক tool বাছে কি না, সেটা আলাদা প্রশ্ন। দশটা সাধারণ প্রশ্ন লিখে আসল একটা অ্যাপে চালান, আর দেখুন কোন tool ডাকল। ভুল হলে আগে বিবরণটা ঠিক করুন, কোড না।
+এতে কোড ঠিক আছে কি না জানা যায়। মডেল ঠিক tool বাছে কি না, সেটা আলাদা প্রশ্ন। দশটা সাধারণ প্রশ্ন লিখে আসল একটা অ্যাপে চালান, আর দেখুন কোন tool ডাকল। ভুল হলে আগে বিবরণটা ঠিক করুন, কোড না। এই দশটা প্রশ্নকে কীভাবে এমন একটা তালিকা বানানো যায় যেটা প্রতিবার বদলের পরে চালানো যাবে, সেটা [পরের লেখায়](/bn/blog/ai-evals-guide)।
+
+### গোলমাল হলে কোথায় দেখবেন
+
+| যা দেখছেন                     | আগে যা দেখবেন                                                         |
+| ----------------------------- | --------------------------------------------------------------------- |
+| অ্যাপে server-টা দেখা যায় না   | পুরো path, `npx` খুঁজে পাচ্ছে কি না, আর অ্যাপ পুরো বন্ধ করেছিলেন কি না       |
+| সংযোগ সাথে সাথে ভেঙে যায়      | কোথাও একটা `console.log`, হয়তো কোনো প্যাকেজের ভেতরে                    |
+| Inspector-এ চলে, অ্যাপে চলে না | Path আর environment variable: অ্যাপ আপনার প্রজেক্ট ফোল্ডার থেকে চালু হয় না |
+| মডেল tool-টা কখনো ডাকে না     | বিবরণ। **কখন** ব্যবহার করতে হবে লেখা আছে তো?                           |
+| `400`                         | Method বা tool-এর নাম header-এ এক, ভেতরে আরেক                         |
+| Login করার পরেও `401`         | `audience`: token-টা কি ঠিক এই ঠিকানার জন্যই দেওয়া?                    |
+| `403`                         | `HOSTS`-এ আপনার ডোমেইন নেই                                            |
+| Login হলো, কিন্তু তালিকা খালি   | `owner_id`-তে যে id আছে, token-এর `sub`-ও সেটাই কি না                 |
 
 ## ১৫. যে ভুলগুলো বেশি হয়
+
+টেস্টে যা ধরা পড়ে না, তাতে অন্যরা আগেই হোঁচট খেয়েছে।
 
 stdio server-এ `console.log`। সংযোগ ভাঙে, আর error দেখে কারণ বোঝা যায় না।
 
@@ -674,7 +781,11 @@ stdio server-এ `console.log`। সংযোগ ভাঙে, আর error দ
 
 ভেতরের server-এ auth না দেওয়া, কারণ "ঠিকানাটা কেউ জানে না"।
 
+মানুষটা কে, সেটা token থেকে না নিয়ে tool-এর ইনপুট থেকে নেওয়া।
+
 ## ১৬. প্রকাশ করার আগে
+
+ঠিকানাটা সবাইকে দেওয়ার আগে শেষ একবার দেখে নিন।
 
 - [ ] প্রতিটা tool-এর বিবরণে লেখা আছে কখন ডাকতে হবে
 - [ ] ভুল ইনপুটে মডেল বোঝে এমন উত্তর আসে
@@ -688,6 +799,8 @@ stdio server-এ `console.log`। সংযোগ ভাঙে, আর error দ
 - [ ] Inspector আর অন্তত একটা আসল অ্যাপে চালিয়ে দেখা হয়েছে
 
 ## ১৭. প্রশ্ন আর উত্তর
+
+MCP-র কথা উঠলেই এই প্রশ্নগুলো আসে।
 
 **MCP আর API-র তফাত কী?**
 API লেখা হয় প্রোগ্রামারের জন্য, যে ডকুমেন্ট পড়ে কোড লেখে। MCP server চলার সময় নিজেই জানায় সে কী পারে, এমনভাবে যাতে মডেল বোঝে। ভেতরে সে সাধারণত আপনার পুরোনো API-টাই ডাকে।
@@ -709,6 +822,8 @@ Server নিজে মডেল না ডাকলে না। মডেল�
 
 ## ১৮. শব্দকোষ
 
+লেখার শব্দগুলো এক জায়গায়।
+
 | শব্দ             | এক কথায়                                         |
 | --------------- | ----------------------------------------------- |
 | Host            | মানুষ যে AI অ্যাপ ব্যবহার করে                      |
@@ -727,9 +842,11 @@ Server নিজে মডেল না ডাকলে না। মডেল�
 
 MCP-র ভেতরে জটিল কিছু নেই। একটা JSON-RPC, তিন রকম জিনিস, আর একটা ভাগাভাগি করা মান। কঠিন অংশটা পুরোনো অংশটাই: কোন কাজগুলো দেবেন, কাকে দেবেন, আর কতটা।
 
-এই লেখাটা দিয়ে সিরিজটা শেষ। ম্যাপ থেকে শুরু করে অ্যাসিস্ট্যান্ট, প্রোডাকশন, agent, তারপর MCP। নিজের কিছু বানাতে চাইলে দুই নম্বরটা, মানে ছোট অ্যাসিস্ট্যান্টটা দিয়েই শুরু করুন। বাকিগুলো তখন নিজে থেকেই দরকার হয়ে উঠবে।
+[ম্যাপে](/bn/blog/ai-chatbot-rag-agent-mcp-explained) যা যা ছিল, এর সাথে সবই একবার করে বানানো হলো: অ্যাসিস্ট্যান্ট, তার পেছনের খোঁজা, একটা workflow, একটা agent, আর এখন অন্য অ্যাপের জন্য একটা দরজা। একটা প্রশ্ন কিন্তু পুরো পথটা আমাদের সাথে সাথে এসেছে। এগুলো যে ভালো উত্তর দিচ্ছে, সেটা জানব কীভাবে? পরের লেখাটা সেটা নিয়ে।
 
 আগের লেখা: [AI agent আর automation](/bn/blog/ai-agents-automation-guide)
+
+পরের লেখা: [LLM eval: AI-এর উত্তর ঠিক হচ্ছে কি না, মাপবেন কীভাবে](/bn/blog/ai-evals-guide)
 
 সিরিজের শুরু: [Chatbot, RAG, AI agent, MCP: কোনটা কী](/bn/blog/ai-chatbot-rag-agent-mcp-explained)
 

@@ -20,9 +20,11 @@ status: PUBLISHED
 
 They aren't competing products. Most of them stack on top of each other, and once you see which part sits where, the rest follows. You will also notice when somebody tries to sell you a bigger one than you need.
 
-There is no code in this post. It covers where these ideas came from, what each one does, how each would answer the same question, and how to choose.
+There is no code in this post. It covers where these ideas came from, what each one does, how each would answer the same question and do the same job, and how to choose.
 
 ## 1. Sixty years in one page
+
+The names are easier to keep apart once you know why each of these things appeared.
 
 ![Timeline from ELIZA in 1966 to MCP in 2024](images/timeline.png)
 
@@ -43,6 +45,8 @@ Forget the dates if you like. The order is what matters: first machines learned 
 
 ## 2. Five words you need first
 
+To look at the parts themselves you need five words. Every section from here on uses them.
+
 An **LLM** is a program that has read an enormous amount of text and learned what tends to come next. Give it a question and it predicts the next piece of an answer, then the next, until it is done. It doesn't open a database.
 
 A **token** is one of those pieces. Short English words are one token, longer ones are several, and Bengali usually needs more tokens than English for the same sentence. It matters because you pay per token.
@@ -53,11 +57,13 @@ The **context window** is how much fits in one go. A model has no memory of its 
 
 A **hallucination** is a confident mistake. The model's job is to produce text that fits, not text that is true. True things often fit, so it is often right. Ask about something it doesn't know, and a falsehood that fits comes out in exactly the same tone.
 
-That last one explains the rest of this post. Nearly everything below exists to deal with it.
+That last one is the reason for RAG, and for most of the care you'll see around sources and testing. The rest of what follows has a different reason: a model that can only write isn't much help when something needs doing.
 
 ## 3. The kinds, one at a time
 
-![RAG and tools attach to the LLM, and the agent is a loop around all of it](images/layers.png)
+The order below isn't random. Each kind answers a question that the one before it leaves open. Who does the answering, rules or a model? What does the model know? What can it do? Who picks the next step? And how do other people's apps connect to it? Fine-tuning comes last because it is the odd one out: it changes the model itself, not what stands around it.
+
+![RAG and tools attach to the LLM, and either your code or the model picks the next step](images/layers.png)
 
 ### Rule-based bots
 
@@ -73,7 +79,7 @@ They know nothing about you, though. Not your prices, not your projects, not wha
 
 ### RAG
 
-It stands for retrieval-augmented generation, and it is simpler than it sounds. Before the model writes, your code finds the relevant parts of your documents and puts them in the prompt. The instruction is: answer from this and nothing else.
+It stands for retrieval-augmented generation, and it is simpler than it sounds. Before the model writes, your code finds the relevant parts of your documents and puts them in the prompt. The instruction is: answer from this and nothing else. The search usually goes by meaning rather than by spelling: every text is turned into a list of numbers, called an embedding, and texts that mean similar things get similar numbers.
 
 Think of an open-book exam. Same student, but now the book is on the desk. If the book doesn't say, the student can tell you so, and can point to the page when it does.
 
@@ -85,11 +91,11 @@ A model can only produce text. Tools give it hands. You hand it a list, such as 
 
 People often get this next part wrong. **The model doesn't run anything. It asks.** Your code does the running, so your code can check permissions, apply limits, or refuse. The whole security story rests on that one fact.
 
-### Workflows (automation)
+### Workflows
 
-A fixed series of steps, one or two of which use AI. A form comes in, a model decides whether it is a real enquiry or spam, a model drafts a reply if it is real, and you get a message.
+With tools a model can act, so somebody has to decide what happens first and what happens next. In a workflow your code does. It is a fixed series of steps, and a model works inside one or two of them. A form comes in, a model says whether it is a real enquiry or spam, a model drafts a reply if it is real, and you get a message.
 
-Your code decides what follows what. The model only does its own step. That makes the result predictable, and when something goes wrong you can see where. Most of what businesses call "AI automation" is this, and should be.
+The model does its own step and nothing else. That makes the result predictable, and when something goes wrong you can see where. Most of what businesses call "AI automation" is this, and should be. Section 5 goes through one step by step.
 
 ### AI agents
 
@@ -113,6 +119,8 @@ The classic beginner's mistake is using it to teach **facts**. Change a price an
 
 ## 4. One question, five answers
 
+On paper these descriptions start to sound alike. Put one question to all of them and they don't.
+
 Someone visits the site of a developer called Rahim and asks, "Is Rahim free in March?"
 
 ![How a rule-based bot, an LLM, RAG, a tool and an agent answer the same question](images/one-question.png)
@@ -125,7 +133,63 @@ RAG searches Rahim's notes, finds nothing about March, says so and offers a way 
 
 Which one is best? Wrong question. If Rahim's calendar isn't online, the RAG answer is the correct answer.
 
-## 5. How to choose
+## 5. The same job, done three ways
+
+Workflows and MCP weren't among those five, because they aren't about what a system **says** but about how work gets **done**. So take a job this time, not a question. Somebody writes in Rahim's contact form: "I need an online shop before May. Can you do it?"
+
+![Automation, a workflow with AI and an agent handle the same message](images/same-job.png)
+
+### Automation, without any AI
+
+1. Save the message.
+2. Send a fixed text: "Got it, I'll answer within two days."
+3. Tell Rahim.
+
+Someone wrote down "when the form arrives, do these three things", and that is exactly what happens, every time. It costs almost nothing and never surprises you. It also can't read. An advert for cheap SEO gets the same friendly reply as a client.
+
+### A workflow with AI
+
+1. Save the message.
+2. A model reads it and answers with one word: project, job, question or spam.
+3. If the word is spam, your code stops here.
+4. A model drafts a reply.
+5. Tell Rahim, with the draft.
+
+Now something in the middle can read. But look at who is in charge: your code. The model can't skip a step, add one or go back. You could draw the whole thing on paper before the first message arrives.
+
+### An agent
+
+There are no steps to list. There is a goal, "prepare a good answer to this message", and a few tools: search past projects, look at the calendar, save a draft.
+
+This time the model might search the projects first, find a shop Rahim built, look at the calendar, see that April is full, and draft a reply that suggests a smaller first version. For the next message it may do only one of those things, or search three times. Before anything goes out, it asks Rahim.
+
+Nobody wrote that order down. That is what you pay an agent for, and also why it is harder to predict and to test.
+
+### Where MCP comes in
+
+None of the three needs it. Rahim's own code calls Rahim's own functions, and that is that.
+
+One day he would rather open Claude or ChatGPT and ask, "What came in this week?" That app isn't his, so it can't call his functions directly. He puts the same tools behind an MCP server, and now it can. MCP picks no steps and makes no decisions. It is the socket, and either a workflow or an agent can be plugged into it.
+
+### One question tells them apart
+
+**Who picks the next step?**
+
+|                        | Automation, no AI       | Workflow with AI                    | Agent                               |
+| ---------------------- | ----------------------- | ----------------------------------- | ----------------------------------- |
+| Next step picked by    | Your code               | Your code                           | The model                           |
+| What the AI does       | Nothing                 | One or two of the steps             | Chooses the steps and does them     |
+| The same message twice | Same steps, same result | Same steps, slightly other words    | Perhaps other steps                 |
+| Cost                   | Next to nothing         | Known in advance                    | Only the upper limit is known       |
+| Good when              | The rule is clear       | The steps are clear, the text isn't | You can't know the steps beforehand |
+
+About the words: **automation** is the umbrella, meaning that something happens without a person doing it. A **workflow** is automation written as fixed steps, with or without AI. An **agent** is automation too, only the steps are left to the model. When somebody offers you "AI automation", ask them who picks the next step, and you'll know which one they are selling.
+
+For Rahim's form the workflow is the right one. [The post on agents](/blog/ai-agents-automation-guide) builds it, and then an agent for a job where the steps really can't be written down.
+
+## 6. How to choose
+
+You have now seen every part at work, so choosing is mostly a matter of stopping in time.
 
 ![Go down the list and add only the parts that get a yes](images/choose.png)
 
@@ -144,7 +208,9 @@ Work your way down and add only what gets a "yes".
 
 Take the simplest one that does the job. Every step up adds cost, delay and places to go wrong. Run the simple version, see where it falls short, then add the next part. Hardly anyone does it the other way round and simplifies later.
 
-## 6. So what is a portfolio assistant?
+## 7. So what is a portfolio assistant?
+
+Try the list on the example this series is built around.
 
 Say your site has a chat. Visitors ask what you have built, what you know and how to reach you, and it can open the contact form for them.
 
@@ -152,7 +218,9 @@ The accurate name is a **RAG-based AI assistant** with one tool. It isn't rule-b
 
 With very little content you can even drop the search and send all your facts every time. When to do which is the subject of the next post, with working code.
 
-## 7. Mistakes people make
+## 8. Mistakes people make
+
+Knowing what you need is half of it. These are the ways people end up with something else.
 
 **Adding AI for the sake of it.** First find out what visitors struggle with today. If a good search box solves it, build the search box.
 
@@ -164,19 +232,37 @@ With very little content you can even drop the search and send all your facts ev
 
 **Leaving the spending open.** Anybody can send questions to a public chat all night long. Set a daily limit and a monthly budget before the first visitor arrives.
 
-## 8. A sensible order to learn it
+## 9. A sensible order to learn it
+
+Most of those mistakes come from doing things in the wrong order. This order works, and the posts of this series follow it:
 
 1. Call an LLM from code, and show the answer as it is being written.
 2. Write clear rules, and get it to say "I don't know".
 3. Put your own facts in the prompt, then learn embeddings and search. That is RAG.
-4. Add one tool.
-5. Limits, security and tests. Don't go public without them.
-6. Workflows, and agents if you still need them.
-7. MCP, when other apps should use your tools.
+4. Put limits on it and test it with real questions. Don't go public without both. Steps 1 to 4 are [the beginner's post](/blog/build-ai-assistant-beginner-guide).
+5. Improve the search, add one tool, and deal with security, privacy and cost: [the production post](/blog/production-rag-assistant-guide).
+6. Workflows, and agents if you still need them: [the post on agents](/blog/ai-agents-automation-guide).
+7. MCP, when other apps should use your tools: [the MCP post](/blog/mcp-server-guide).
+8. Measuring, so that you know whether a change made things better: [the post on evals](/blog/ai-evals-guide). It is last because you need something to measure, but read it before your first big change.
 
-The next four posts follow this order. You don't need to know anything about AI beforehand, though being able to read JavaScript or TypeScript will help.
+You don't need to know anything about AI beforehand, though being able to read JavaScript or TypeScript will help.
 
-## 9. Questions and answers
+## 10. Before you build
+
+If you can tick these, you're ready to write code.
+
+- [ ] You can say in one sentence what visitors will use it for
+- [ ] You have checked that an FAQ page or a search box wouldn't do
+- [ ] You know where the facts are, and who keeps them up to date
+- [ ] You have asked who picks the next step, and the answer is your code unless there is a reason
+- [ ] You know the worst thing it could say or do, and could live with it
+- [ ] The daily limit and the monthly budget are decided
+- [ ] Twenty real questions are written down for testing
+- [ ] A visitor can always reach a person
+
+## 11. Questions and answers
+
+These come up almost every time.
 
 **Is the assistant on my site the same thing as ChatGPT?**
 The model inside may well be the same. The difference is that yours gets your facts, follows your rules and lives on your site.
@@ -191,12 +277,14 @@ It makes it wrong far less often. If the search brings back the wrong passage, t
 Think about it if your data can't leave your building. Otherwise running the servers usually costs more trouble and money than an API. Start with an API.
 
 **Are agents and automation the same?**
-Automation is the wider word: things happening without someone doing them. It can have no AI in it, a workflow with some AI, or an agent.
+Automation is the wider word: things happening without someone doing them. It can have no AI in it, be a workflow with some AI, or be an agent. Section 5 shows all three on one message.
 
 **Do I need maths for this?**
 Not to use it. To build the models themselves, yes.
 
-## 10. Glossary
+## 12. Glossary
+
+The words from this post in one place.
 
 | Word           | In one line                                                 |
 | -------------- | ----------------------------------------------------------- |
@@ -208,6 +296,7 @@ Not to use it. To build the models themselves, yes.
 | Embedding      | The meaning of a text as a list of numbers, used for search |
 | RAG            | Look it up first, then answer                               |
 | Tool           | A function the model may ask for and your code runs         |
+| Automation     | Something happens without a person doing it                 |
 | Workflow       | The steps are fixed in code                                 |
 | Agent          | The model picks the steps, in a loop                        |
 | MCP            | The standard plug between AI apps and tools                 |

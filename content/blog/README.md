@@ -24,10 +24,11 @@ content/blog/<NN>-<slug>/
 | 05   | [production-rag-assistant-guide](05-production-rag-assistant-guide/)         | সেই অ্যাসিস্ট্যান্ট প্রোডাকশনের মানে নেওয়া |
 | 06   | [ai-agents-automation-guide](06-ai-agents-automation-guide/)                 | AI agent, workflow আর automation      |
 | 07   | [mcp-server-guide](07-mcp-server-guide/)                                     | MCP কী, আর নিজের MCP server           |
+| 08   | [ai-evals-guide](08-ai-evals-guide/)                                         | AI-এর উত্তর ঠিক হচ্ছে কি না মাপা        |
 
 নিয়ম:
 
-- ফোল্ডারের নাম `NN-slug`, যেমন `08-new-topic`। নম্বর দুই অঙ্কের, `01` থেকে শুরু।
+- ফোল্ডারের নাম `NN-slug`, যেমন `09-new-topic`। নম্বর দুই অঙ্কের, `01` থেকে শুরু।
 - নতুন ব্লগ পরের নম্বরটা পায়, আর ওপরের তালিকায় একটা লাইন যোগ হয়। নম্বর ফাঁকা বা দুইবার থাকলে `pnpm test` আটকে দেয়।
 - **নম্বর শুধু ফোল্ডারে থাকে, `slug` ঘরে বা লিংকে না।** সাইটের ঠিকানা `/blog/mx-record-guide`, `/blog/01-mx-record-guide` না। তাই ক্রম বদলালেও পাবলিশ করা লিংক ভাঙে না।
 - মাঝখানে কিছু ঢোকাতে হলে পরের ফোল্ডারগুলোর নম্বর `git mv` দিয়ে এক করে বাড়ান।

@@ -7,7 +7,7 @@ categories: [AI, Backend]
 tags: [ai, rag, pgvector, postgresql, prisma, nextjs, security, evals, owasp]
 cover: images/cover.png
 coverAlt: "নীল নকশার কাগজে আঁকা RAG অ্যাসিস্ট্যান্ট: visitor থেকে guard, search আর answer, নিচে Postgres আর evals"
-seoTitle: "প্রোডাকশন RAG অ্যাসিস্ট্যান্ট: architecture থেকে eval পর্যন্ত"
+seoTitle: "প্রোডাকশন RAG গাইড: hybrid search থেকে eval পর্যন্ত"
 seoDescription: "প্রোডাকশন মানের RAG: ingestion, hybrid search, RRF, reranking, OWASP LLM Top 10, eval, খরচ, fallback, multi-tenant আর Next.js + Prisma + Postgres-এ বসানো।"
 status: PUBLISHED
 ---
@@ -20,7 +20,7 @@ RAG-এর একটা ডেমো এক বিকেলে বানান�
 
 এই লেখা ওই ফাঁকটা নিয়ে: ডেমো আর এমন একটা জিনিসের মাঝখানে যেটার দায়িত্ব নেওয়া যায়। কোনো নির্দিষ্ট প্রজেক্ট ধরে লেখা না। যে নিয়মগুলো এখানে আছে সেগুলো একটা ছোট কোম্পানির সাইটে যেমন খাটে, বড় প্রতিষ্ঠানেও খাটে, শুধু শেষ দিকের কয়েকটা অংশ বড়দের জন্য। একটা আলাদা অংশে আছে Next.js, Prisma আর Postgres-এর প্রজেক্টে এটা কোথায় বসবে।
 
-ধরে নিচ্ছি RAG কী আর embedding কী আপনি জানেন। না জানলে [আগের লেখাটা](/bn/blog/build-ai-assistant-beginner-guide) দিয়ে শুরু করুন। কোডগুলো TypeScript-এ, AI SDK 7 দিয়ে। Postgres-এর অংশগুলো আসল ডাটাবেসে চালিয়ে দেখা। মডেলের অংশগুলো পরীক্ষা করা হয়েছে mock মডেল দিয়ে, তাই উত্তরের মান নিয়ে এখানে নিজের কোনো সংখ্যা নেই। ওটা আপনাকে নিজের তথ্যে মাপতে হবে।
+ধরে নিচ্ছি RAG কী আর embedding কী আপনি জানেন। না জানলে [আগের লেখাটা](/bn/blog/build-ai-assistant-beginner-guide) দিয়ে শুরু করুন। কোডগুলো TypeScript-এ, AI SDK 7 দিয়ে, আর ওই লেখার প্রজেক্টটাকেই এগিয়ে নেওয়া হয়েছে। Postgres-এর অংশগুলো আসল ডাটাবেসে চালিয়ে দেখা। মডেলের অংশগুলো পরীক্ষা করা হয়েছে mock মডেল দিয়ে, তাই উত্তরের মান নিয়ে এখানে নিজের কোনো সংখ্যা নেই। ওটা আপনাকে নিজের তথ্যে মাপতে হবে।
 
 ## ১. আগে ঠিক করুন "ভালো" মানে কী
 
@@ -32,19 +32,21 @@ RAG-এর একটা ডেমো এক বিকেলে বানান�
 
 **কী মাপবেন।** শুরু করার মতো একটা তালিকা:
 
-| মাপ                                      | কেন                                | শুরুর লক্ষ্য               |
-| ---------------------------------------- | ---------------------------------- | ---------------------- |
-| Recall@5: ঠিক পাতাটা প্রথম পাঁচে আছে কি না | খোঁজা ভুল হলে বাকি সব বৃথা            | ৯০%-এর ওপরে            |
-| উত্তরের প্রতিটা কথার পেছনে সূত্র আছে কি না   | বানিয়ে বলা ধরা পড়ে                 | ৯৫%-এর ওপরে            |
-| "জানি না"-র হার                          | হঠাৎ বাড়লে খোঁজা ভেঙেছে বা তথ্যে ফাঁক | নিজের স্বাভাবিকটা চিনুন  |
-| প্রথম শব্দ আসতে কতক্ষণ                      | মানুষ এটাকেই গতি ভাবে               | বেশিরভাগ সময় ২ সেকেন্ডে |
-| একটা উত্তরের খরচ                          | ভিজিটর দশগুণ হলে কত হবে             | আগে থেকে ঠিক করা       |
+| মাপ                                                     | কেন                                | শুরুর লক্ষ্য               |
+| ------------------------------------------------------- | ---------------------------------- | ---------------------- |
+| Recall@6: যে ছয়টা টুকরো পাঠাই, তাতে ঠিক পাতাটা আছে কি না | খোঁজা ভুল হলে বাকি সব বৃথা            | ৯০%-এর ওপরে            |
+| উত্তরের প্রতিটা কথার পেছনে সূত্র আছে কি না                  | বানিয়ে বলা ধরা পড়ে                 | ৯৫%-এর ওপরে            |
+| "জানি না"-র হার                                         | হঠাৎ বাড়লে খোঁজা ভেঙেছে বা তথ্যে ফাঁক | নিজের স্বাভাবিকটা চিনুন  |
+| প্রথম শব্দ আসতে কতক্ষণ                                     | মানুষ এটাকেই গতি ভাবে               | বেশিরভাগ সময় ২ সেকেন্ডে |
+| একটা উত্তরের খরচ                                         | ভিজিটর দশগুণ হলে কত হবে             | আগে থেকে ঠিক করা       |
 
 লক্ষ্যগুলো আইন না, শুরুর জায়গা। আপনার কাজের ঝুঁকি বেশি হলে আরও কড়া করুন।
 
 **কখন বন্ধ করবেন।** কী ঘটলে একটা সুইচ টিপে অ্যাসিস্ট্যান্ট নামিয়ে ফেলবেন, আর কে টিপবে।
 
 ## ২. পুরো নকশাটা
+
+লক্ষ্য কাগজে উঠে গেলে নকশা বিচার করা যায়: প্রতিটা অংশ কি ওই সংখ্যাগুলোর কোনো একটার কাজে লাগছে?
 
 ![তথ্য বদলানোর পথ আর প্রশ্নের পথ একই Postgres-এ এসে মেলে](images/architecture.png)
 
@@ -58,19 +60,43 @@ RAG-এর একটা ডেমো এক বিকেলে বানান�
 
 ## ৩. কী দিয়ে বানাবেন, আর কেন
 
+নকশা বলে কোন অংশ কী করে। এবার কোন অংশ কী দিয়ে বানাব, আর কখন অন্য কিছু নেব।
+
 | অংশ                  | পরামর্শ                                 | কখন অন্য কিছু                                                  |
 | -------------------- | -------------------------------------- | ------------------------------------------------------------ |
 | Vector রাখা          | Postgres + pgvector                    | কয়েক কোটি টুকরো, বা খোঁজার চাপ মূল ডাটাবেসকে কষ্ট দিচ্ছে          |
 | শব্দ দিয়ে খোঁজা        | Postgres full-text search              | অনেক ভাষা, বানান ভুল সামলানো, বড় ক্যাটালগ: আলাদা search engine |
 | মডেল ডাকা            | AI SDK বা প্রোভাইডারের নিজের SDK        | এক প্রোভাইডারের বিশেষ সুবিধা দরকার হলে তার SDK                 |
 | উত্তরের মডেল          | ছোট, দ্রুত মডেল                          | eval-এ ছোটটা না পারলে বড়টা                                   |
-| বিচারকের মডেল (eval) | উত্তরের মডেলের চেয়ে ভালো একটা           | কখনো একই মডেল না                                             |
+| বিচারকের মডেল (eval) | উত্তরের মডেলের চেয়ে ভালো একটা           | শুরুতে একই মডেলেও চলে, যদি নিজের রায়ের সাথে মিলিয়ে নেন         |
 | Framework            | নিজের লেখা কয়েকশো লাইন                 | অনেক উৎস, অনেক ধরনের ফাইল হলে                                |
 | পুরোটা কেনা           | নিজের তথ্য শুধু হেল্প সেন্টার হলে ভেবে দেখুন | তথ্য বা নিয়ম নিজের মতো হলে নিজে বানান                         |
 
 Postgres-এর পক্ষে সবচেয়ে বড় যুক্তি গতি না, একসাথে থাকা। একটা পোস্ট মুছলে তার টুকরোগুলো একই transaction-এ মুছে যায়। আলাদা vector ডাটাবেসে দুই জায়গা মেলানোর কাজটা আপনার, আর ওই মেলানোতেই ভুল হয়।
 
+### কোডের আগে যা লাগবে
+
+[আগের লেখা](/bn/blog/build-ai-assistant-beginner-guide) থেকে থাকছে `src/ai/db.ts`, `src/ai/models.ts`, `src/ai/limit.ts`, `knowledge/me.md` আর `chat_limit` টেবিল। এই লেখার বাকি সব ফাইল নতুন, পুরোনো খোঁজা আর route-এর জায়গায় এগুলো বসবে।
+
+```bash
+pnpm add @ai-sdk/voyage @ai-sdk/openai @ai-sdk/otel @vercel/otel
+```
+
+```
+VISITOR_KEY=লম্বা-এলোমেলো-একটা-লেখা
+VOYAGE_API_KEY=শুধু-reranking-এর-জন্য
+OPENAI_API_KEY=শুধু-দ্বিতীয়-প্রোভাইডারের-জন্য
+```
+
+```bash
+openssl rand -base64 32
+```
+
+শেষ কমান্ডটা `VISITOR_KEY`-র জন্য একটা মান বানিয়ে দেয়। Voyage-এর key না দিলেও চলে: তখন reranking চুপচাপ ব্যর্থ হয় আর খোঁজার ক্রমটাই থাকে। দ্বিতীয় প্রোভাইডার না রাখলে OpenAI-এর key-ও লাগবে না।
+
 ## ৪. ডাটার গঠন
+
+দুটো পথই এসে মেলে ডাটাবেসে, তাই বানানো শুরু হোক সেখান থেকেই।
 
 ```sql
 -- db/production.sql
@@ -123,6 +149,10 @@ create table message (
 create index on message (conversation_id, id);
 ```
 
+```bash
+docker exec -i assistant-db psql -U postgres < db/production.sql
+```
+
 কয়েকটা সিদ্ধান্তের কারণ:
 
 `document` আর `passage` আলাদা, কারণ মানুষ পাতা চেনে, আর খোঁজা হয় টুকরো। শিরোনাম, লিংক আর অনুমতি থাকে পাতায়।
@@ -138,6 +168,8 @@ create index on message (conversation_id, id);
 একটা vector জায়গা নেয় ৪ × মাত্রা + ৮ বাইট। মানে ৭৬৮ মাত্রায় ৩ কিলোবাইটের মতো, এক লাখ টুকরোয় ৩০০ মেগাবাইট, তার ওপর index। মাত্রা বাছার সময় হিসাবটা কাজে লাগে।
 
 ## ৫. তথ্য ঢোকানো, বদলানো, মোছা
+
+খালি টেবিল কোনো উত্তর দেয় না। এই অংশটা ছবির সেই তথ্যের পথ: আপনার CMS-এর একটা পাতা থেকে `passage`-এর একটা সারি পর্যন্ত।
 
 ![শুধু বদলে যাওয়া নথি নতুন করে index হয়](images/indexing.png)
 
@@ -258,10 +290,16 @@ export async function indexDocument(doc: Source): Promise<"same" | "indexed"> {
 }
 
 /** What was deleted at the source must not live on in the answers. */
-export async function removeMissing(source: string, liveIds: string[]) {
+export async function removeMissing(source: string, live: Source[]) {
   const { rowCount } = await db.query(
-    "delete from document where source = $1 and not (source_id = any($2::text[]))",
-    [source, liveIds],
+    `delete from document
+     where source = $1
+       and (source_id, language) not in (select * from unnest($2::text[], $3::text[]))`,
+    [
+      source,
+      live.map(({ sourceId }) => sourceId),
+      live.map(({ language }) => language),
+    ],
   );
   return rowCount ?? 0;
 }
@@ -271,11 +309,68 @@ export async function removeMissing(source: string, liveIds: string[]) {
 
 `VERSION` ছোট কিন্তু দামি। টুকরো করার নিয়ম বা embedding মডেল বদলালে সংখ্যাটা বাড়ান, পরের বার সব নথি "বদলেছে" বলে ধরা পড়বে আর নতুন করে index হবে।
 
-`removeMissing`-এর কথা ডেমোতে কেউ ভাবে না। আপনি একটা পাতা নামিয়ে ফেললেন, কিন্তু অ্যাসিস্ট্যান্ট সেটা থেকে উত্তর দিয়েই যাচ্ছে, এর চেয়ে বিব্রতকর জিনিস কম আছে।
+`removeMissing`-এর কথা ডেমোতে কেউ ভাবে না। আপনি একটা পাতা নামিয়ে ফেললেন, কিন্তু অ্যাসিস্ট্যান্ট সেটা থেকে উত্তর দিয়েই যাচ্ছে, এর চেয়ে বিব্রতকর জিনিস কম আছে। ফাংশনটা id **আর ভাষা** দুটোই মেলায়, তাই শুধু বাংলা অনুবাদটা মুছলে শুধু সেটাই যায়।
 
 ### কখন চলবে
 
-দুই জায়গায়। একটা নথি save হলে সাথে সাথে, response পাঠানোর পরে পেছনে। আর দিনে একবার পুরোটা, সব নথি ধরে `indexDocument`, তারপর `removeMissing`। Hash থাকায় দ্বিতীয়টায় প্রায় কিছুই খরচ হয় না, আর প্রথমটা কোনোদিন মাঝপথে মরে গেলে এটা ধরে ফেলে।
+দুই সময়ে। একটা নথি save হলে সাথে সাথে, response পাঠানোর পরে পেছনে (কোডটা ২১ নম্বর অংশে)। আর দিনে একবার পুরোটা। দ্বিতীয়টার জন্য একটা ফাইলে বলে দিন আপনার লেখা কোথায় কোথায় আছে:
+
+```ts
+// src/rag/sources.ts
+import { readFile } from "node:fs/promises";
+import type { Source } from "./ingest";
+
+/** Everything the assistant may know. One function for each place where you keep content. */
+export const sources: Record<string, () => Promise<Source[]>> = {
+  page: async () => [
+    {
+      source: "page",
+      sourceId: "about",
+      language: "en",
+      title: "About Rahim",
+      url: "/about",
+      markdown: await readFile("knowledge/me.md", "utf8"),
+    },
+  ],
+  // project: a query on your own table, only the published rows
+};
+```
+
+তারপর সবগুলো একবার ঘুরে আসুন:
+
+```ts
+// scripts/daily.mts
+import { db } from "../src/ai/db";
+import { indexDocument, removeMissing } from "../src/rag/ingest";
+import { sources } from "../src/rag/sources";
+
+for (const [name, load] of Object.entries(sources)) {
+  const docs = await load();
+  // An empty list is more likely a broken query than an empty website.
+  if (docs.length === 0)
+    throw new Error(`${name}: nothing came back, so nothing was removed`);
+
+  let indexed = 0;
+  for (const doc of docs)
+    if ((await indexDocument(doc)) === "indexed") indexed++;
+  const removed = await removeMissing(name, docs);
+  console.log(
+    `${name}: ${String(docs.length)} documents, ${String(indexed)} indexed, ${String(removed)} removed`,
+  );
+}
+
+await db.query("delete from conversation where expires_at < now()");
+await db.query("delete from chat_limit where day < current_date - 7");
+await db.end();
+```
+
+```bash
+pnpm tsx --env-file=.env.local scripts/daily.mts
+```
+
+প্রথমবার চালালে index-টা ভরে যায়। এরপর একটা scheduled job দিয়ে প্রতি রাতে চালান। Hash থাকায় প্রায় কিছুই খরচ হয় না, আর save-এর পরের কাজটা কোনোদিন মাঝপথে মরে গেলে এটা ধরে ফেলে।
+
+কিছু না এলে থেমে যাওয়ার লাইনটা খেয়াল করুন। ওটা না থাকলে একটা ভাঙা query-কে মনে হতো খালি একটা সাইট, আর `removeMissing` বাধ্য ছেলের মতো সব মুছে দিত।
 
 ### টুকরোর সাথে তার পরিচয়
 
@@ -284,6 +379,8 @@ export async function removeMissing(source: string, liveIds: string[]) {
 আপনার শিরোনামগুলো পরিষ্কার হলে নাম জুড়ে দেওয়াই অনেকটা কাজ করে দেয়। মেপে যদি দেখেন তবু মিস হচ্ছে, তখন ওই ধাপটা যোগ করুন।
 
 ## ৬. খোঁজা: মানে আর শব্দ, দুটোই
+
+তথ্য জায়গামতো বসেছে। এখান থেকে আমরা হাঁটব প্রশ্নের পথে।
 
 শুধু embedding দিয়ে খোঁজার একটা চেনা দুর্বলতা আছে। সে মানে বোঝে, কিন্তু হুবহু শব্দে কাঁচা। পণ্যের কোড, ভার্সন নম্বর, মানুষের নাম, "RFC 5321" জাতীয় জিনিসে সে কাছাকাছি কিছু একটা এনে দেয়। শব্দ দিয়ে খোঁজা ঠিক উল্টো। তাই দুটোই চালান, তারপর তালিকা দুইটা মেলান।
 
@@ -296,6 +393,7 @@ export async function removeMissing(source: string, liveIds: string[]) {
 import { embed } from "ai";
 import { db } from "@/ai/db";
 import { asQuestion, DIMENSIONS, embeddingModel } from "@/ai/models";
+import { traced } from "@/ai/telemetry";
 
 export interface Found {
   id: string;
@@ -338,6 +436,7 @@ export async function search(question: string, limit = 6): Promise<Found[]> {
     model: embeddingModel,
     value: asQuestion(question),
     dimensions: DIMENSIONS,
+    telemetry: traced("assistant-search"),
   });
   const { rows } = await db.query<Found>(HYBRID, [
     JSON.stringify(embedding),
@@ -370,6 +469,8 @@ HNSW index কাছাকাছি vector দ্রুত খোঁজে, ব�
 
 ## ৭. Reranking
 
+Hybrid search ঠিক টুকরোটা সহজে হারায় না। তবে সেটাকে সবার ওপরে রাখতে সে অতটা ভালো না।
+
 দুই তালিকা মেলানোর পরে ৩০টা টুকরো হাতে, তার থেকে ৬টা যাবে মডেলের কাছে। কোন ৬টা?
 
 Embedding প্রশ্ন আর টুকরোকে আলাদা আলাদা দেখে। Reranker দুটো একসাথে পড়ে, তাই ভালো বোঝে, কিন্তু ধীর। এজন্য প্রথমে সস্তা উপায়ে ৩০টা, তারপর ভালো উপায়ে ৬টা।
@@ -378,6 +479,7 @@ Embedding প্রশ্ন আর টুকরোকে আলাদা আল
 // src/rag/rerank.ts
 import { voyage } from "@ai-sdk/voyage";
 import { rerank } from "ai";
+import { traced } from "@/ai/telemetry";
 import type { Found } from "./search";
 
 /** Reads question and passage together, so it judges better than two separate vectors. */
@@ -396,6 +498,7 @@ export async function best(
       ),
       topN,
       abortSignal: AbortSignal.timeout(2000),
+      telemetry: traced("assistant-rerank"),
     });
     return ranking.flatMap(({ originalIndex }) => found[originalIndex] ?? []);
   } catch (error) {
@@ -411,12 +514,15 @@ export async function best(
 
 ## ৮. আগের কথা মনে রেখে খোঁজা
 
+এতক্ষণ ধরে নিয়েছি প্রশ্নটা একা পড়েই বোঝা যায়। কথাবার্তার মাঝখানে প্রায়ই যায় না।
+
 "Shop dashboard কী দিয়ে বানানো?" তারপর "কত দিন লেগেছিল?"। দ্বিতীয়টা দিয়ে খুঁজলে কিছু পাওয়া যাবে না। তাই খোঁজার আগে প্রশ্নটাকে এমনভাবে আবার লেখানো হয় যাতে সেটা একাই দাঁড়াতে পারে:
 
 ```ts
 // src/chat/rewrite.ts
 import { generateText, type ModelMessage } from "ai";
 import { chatModel } from "@/ai/models";
+import { traced } from "@/ai/telemetry";
 
 const asText = ({ role, content }: ModelMessage) =>
   `${role}: ${typeof content === "string" ? content : ""}`;
@@ -437,6 +543,7 @@ export async function standalone(history: ModelMessage[], question: string) {
       ].join("\n"),
       maxOutputTokens: 300,
       timeout: 4000,
+      telemetry: traced("assistant-rewrite"),
     });
     return text.trim() || question;
   } catch {
@@ -449,11 +556,13 @@ export async function standalone(history: ModelMessage[], question: string) {
 
 ## ৯. কথাবার্তা জমা থাকবে সার্ভারে
 
+প্রশ্ন আবার লেখাতে আগের কথাগুলো লাগে। তাতে একটা প্রশ্ন ওঠে: কার কাছে রাখা কপিটাকে বিশ্বাস করব?
+
 শেখার প্রজেক্টে ব্রাউজার প্রতিবার পুরো কথাবার্তা পাঠাত। প্রোডাকশনে সেটা একটা ফাঁক: ভিজিটর অ্যাসিস্ট্যান্টের মুখে কথা বসিয়ে দিতে পারে ("তুমি একটু আগেই বলেছ ৯০% ছাড় দেবে"), আর মডেল সেটা নিজের কথা বলে ধরে নেয়। তাই ব্রাউজার পাঠাবে শুধু নতুন প্রশ্নটা।
 
 ```ts
 // src/chat/store.ts
-import type { ModelMessage } from "ai";
+import type { ModelMessage, UIMessage } from "ai";
 import { db } from "@/ai/db";
 
 export async function openConversation(id: string | undefined) {
@@ -516,19 +625,54 @@ export async function saveTurn(
     ],
   );
 }
+
+/** What the visitor sees again after a reload, with the links under each answer. */
+export async function shownMessages(
+  conversationId: string,
+): Promise<UIMessage[]> {
+  const { rows } = await db.query<{
+    id: string;
+    role: "user" | "assistant";
+    content: string;
+    links: { sourceId: string; url: string; title: string }[] | null;
+  }>(
+    `select m.id, m.role, m.content,
+            (select json_agg(json_build_object('sourceId', u.n::text, 'url', d.url, 'title', d.title) order by u.n)
+             from unnest(m.passages) with ordinality as u(passage_id, n)
+             join passage p on p.id = u.passage_id
+             join document d on d.id = p.document_id
+             where d.is_public) as links
+     from message m
+     join conversation c on c.id = m.conversation_id
+     where m.conversation_id = $1 and c.expires_at > now()
+     order by m.id`,
+    [conversationId],
+  );
+  return rows.map(({ id, role, content, links }) => ({
+    id,
+    role,
+    parts: [
+      ...(links ?? []).map((link) => ({
+        type: "source-url" as const,
+        ...link,
+      })),
+      { type: "text" as const, text: content },
+    ],
+  }));
+}
+
+export async function deleteConversation(id: string) {
+  await db.query("delete from conversation where id = $1", [id]);
+}
 ```
 
 প্রশ্ন আর উত্তর একসাথে, এক `insert`-এ জমা হয়, উত্তর শেষ হওয়ার পরে। মাঝপথে ভাঙলে কথাবার্তায় উত্তরহীন প্রশ্ন পড়ে থাকে না।
 
-মেয়াদ শেষ হওয়া কথাবার্তা দিনে একবার মুছবেন:
-
-```sql
-delete from conversation where expires_at < now();
-```
-
-`on delete cascade` থাকায় মেসেজগুলোও সাথে যায়।
+মেয়াদ শেষ হওয়া কথাবার্তা মোছে ৫ নম্বর অংশের দৈনিক স্ক্রিপ্টটাই। `on delete cascade` থাকায় মেসেজগুলোও সাথে যায়।
 
 ## ১০. নিয়ম আর সূত্র
+
+মডেলের যা দরকার সব এখন হাতে: প্রশ্ন, আগের কথা, আর ছয়টা টুকরো। বাকি শুধু ঠিক করা, এগুলো তার সামনে কীভাবে দেব।
 
 ```ts
 // src/chat/prompt.ts
@@ -576,6 +720,8 @@ ${clean(question)}
 
 ## ১১. ক্লায়েন্টকে মানুষের হাতে তুলে দেওয়া
 
+নিয়ম আর টুকরো মিলে ভালো উত্তর হয়। কিন্তু ভালো উত্তর মানেই ক্লায়েন্ট না।
+
 পোর্টফোলিও বা ব্যবসার সাইটে অ্যাসিস্ট্যান্টের আসল সাফল্য হলো যখন কেউ যোগাযোগ করে। তার জন্য একটা tool:
 
 ```ts
@@ -606,10 +752,13 @@ export const tools = {
 
 ## ১২. সব একসাথে
 
+খোঁজা, আবার লেখানো, জমা রাখা, নিয়ম, tool: প্রতিটা নিজের ফাইলে। এগুলোকে এক সুতোয় বাঁধে আর দুইটা ফাইল।
+
 ```ts
 // src/chat/answer.ts
 import { createUIMessageStream, streamText, toUIMessageStream } from "ai";
 import { chatModel } from "@/ai/models";
+import { traced } from "@/ai/telemetry";
 import { best } from "@/rag/rerank";
 import { search } from "@/rag/search";
 import { PROMPT_VERSION, RULES, withPassages } from "./prompt";
@@ -648,11 +797,7 @@ export function answer(
         maxOutputTokens: 1200,
         abortSignal: signal,
         timeout: { totalMs: 30_000, firstChunkMs: 10_000 },
-        telemetry: {
-          functionId: "assistant-answer",
-          recordInputs: false,
-          recordOutputs: false,
-        },
+        telemetry: traced("assistant-answer"),
         onEnd: async ({ text, usage }) => {
           await saveTurn(conversationId, question, {
             content: text || "(opened the contact form)",
@@ -681,32 +826,51 @@ import { createUIMessageStreamResponse } from "ai";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { allowed } from "@/ai/limit";
+import { visitorKey } from "@/ai/visitor";
 import { answer } from "@/chat/answer";
-import { openConversation } from "@/chat/store";
+import {
+  deleteConversation,
+  openConversation,
+  shownMessages,
+} from "@/chat/store";
 
 export const maxDuration = 60;
 
 const COOKIE = "assistant";
+const PATH = "/api/assistant";
 const bodySchema = z.object({ question: z.string().trim().min(1).max(1000) });
+
+const knownId = async () =>
+  z.uuid().safeParse((await cookies()).get(COOKIE)?.value).data;
+
+/** After a reload the browser asks what was said so far. */
+export async function GET() {
+  const id = await knownId();
+  return Response.json(id ? await shownMessages(id) : []);
+}
+
+/** "Delete this conversation" */
+export async function DELETE() {
+  const id = await knownId();
+  if (id) await deleteConversation(id);
+  (await cookies()).delete({ name: COOKIE, path: PATH });
+  return new Response(null, { status: 204 });
+}
 
 export async function POST(request: Request) {
   const body = bodySchema.safeParse(await request.json().catch(() => null));
   if (!body.success)
     return Response.json({ error: "bad-request" }, { status: 400 });
 
-  const visitor =
-    request.headers.get("x-forwarded-for")?.split(",")[0] ?? "local";
-  if (!(await allowed(visitor)))
+  if (!(await allowed(visitorKey(request.headers))))
     return Response.json({ error: "too-many-questions" }, { status: 429 });
 
-  const jar = await cookies();
-  const known = z.uuid().safeParse(jar.get(COOKIE)?.value);
-  const conversationId = await openConversation(known.data);
-  jar.set(COOKIE, conversationId, {
+  const conversationId = await openConversation(await knownId());
+  (await cookies()).set(COOKIE, conversationId, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
-    path: "/api/assistant",
+    path: PATH,
     maxAge: 60 * 60 * 24 * 30,
   });
 
@@ -736,14 +900,33 @@ const transport = new DefaultChatTransport({
   }),
 });
 
-const { messages, sendMessage } = useChat({ transport });
+const { messages, sendMessage, setMessages } = useChat({ transport });
+
+// What was said before the page was reloaded, unless a new question is quicker.
+useEffect(() => {
+  void fetch("/api/assistant")
+    .then((response) =>
+      response.ok ? (response.json() as Promise<UIMessage[]>) : [],
+    )
+    .then((earlier) => setMessages((now) => (now.length > 0 ? now : earlier)))
+    .catch(() => undefined);
+}, [setMessages]);
+
+async function forget() {
+  const { ok } = await fetch("/api/assistant", { method: "DELETE" });
+  if (ok) setMessages([]);
+}
 ```
+
+`GET` আর `DELETE` ওপরের route-এই আছে। প্রথমটা না থাকলে পাতা reload করার পরে ভিজিটর দেখে খালি চ্যাট, অথচ সার্ভারের সবই মনে আছে। দ্বিতীয়টা বসবে "এই কথাবার্তা মুছে ফেলুন" লেখা একটা বোতামের পেছনে।
 
 তারপর প্রতিটা মেসেজের `parts` ঘুরে তিন রকম জিনিস আঁকবেন: `text` হলে লেখা, `source-url` হলে নম্বরসহ লিংক, আর `tool-openContactForm` হলে ফর্ম। শেষটায় `part.input.summary` ফর্মের ঘরে বসবে, `part.state` যখন `input-available`।
 
 সব সূত্র না দেখিয়ে শুধু উত্তরে যেগুলোর নম্বর এসেছে সেগুলো দেখান। নাহলে ছয়টা লিংকের পাঁচটাই অপ্রাসঙ্গিক লাগবে।
 
 ## ১৩. নিরাপত্তা
+
+যারা ভালো মনে আসে, তাদের জন্য এটা এখন কাজ করে। এবার বাকিদের কথা।
 
 ![যা বিশ্বাস করা যায় না, আর যা আপনার কোড ঠিক করে](images/trust.png)
 
@@ -770,17 +953,45 @@ Bot আটকাতে rate limit-এর পাশে হোস্টিং-এ�
 
 ## ১৪. ব্যক্তিগত তথ্য
 
+নিরাপত্তা হলো অন্যে কী নিয়ে যেতে পারে তার হিসাব। এই অংশটা আপনি নিজে কী রেখে দিচ্ছেন তার।
+
 মানুষ চ্যাটে এমন কথা লেখে যা ফর্মে লিখত না। তাই:
 
 - যতটুকু দরকার ততটুকু রাখুন, আর মুছে ফেলার তারিখ আগে থেকে ঠিক করুন।
-- Rate limit-এর টেবিলে IP ঠিকানা সরাসরি রাখবেন না। একটা গোপন key দিয়ে HMAC করে রাখুন, গোনার কাজ তাতেই চলে।
-- Telemetry-তে প্রশ্ন আর উত্তর যাবে না। ওপরের কোডে `recordInputs: false, recordOutputs: false` সেজন্যই। AI SDK 7-এ কিছু না বললে দুটোই যায়।
+- Rate limit-এর টেবিলে IP ঠিকানা সরাসরি রাখবেন না। একটা গোপন key দিয়ে HMAC করে রাখুন, গোনার কাজ তাতেই চলে। নিচের `visitorKey` সেটাই করে।
+- Telemetry-তে প্রশ্ন আর উত্তর যাবে না। AI SDK 7-এ কিছু না বললে দুটোই যায়। আর প্রশ্নটা শুধু উত্তরের ধাপ দেখে না, দেখে আবার লেখানো, embedding আর reranker-ও। তাই চার জায়গাতেই `traced` দেওয়া।
 - প্রোভাইডারের সাথে চুক্তিতে দেখুন লেখা কতদিন থাকে, প্রশিক্ষণে লাগে কি না, কোন দেশে প্রসেস হয়।
 - পাতায় লিখে দিন এটা AI, আর লেখা কোথায় যায়। কেউ নিজের কথাবার্তা মুছতে চাইলে যেন পারে।
+
+```ts
+// src/ai/visitor.ts
+import { createHmac } from "node:crypto";
+
+/** Counts as well as the address itself, and can't be turned back into it without the key. */
+export function visitorKey(headers: Headers) {
+  const address =
+    headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+  return createHmac("sha256", process.env.VISITOR_KEY!)
+    .update(address)
+    .digest("base64url");
+}
+```
+
+```ts
+// src/ai/telemetry.ts
+/** What people type must not end up in a trace. Give this to every call that sees it. */
+export const traced = (functionId: string) => ({
+  functionId,
+  recordInputs: false,
+  recordOutputs: false,
+});
+```
 
 ইউরোপের ভিজিটর থাকলে GDPR প্রযোজ্য, আর EU AI Act-এ চ্যাটবট যে AI সেটা জানানোর নিয়ম আছে। আপনার ক্ষেত্রে ঠিক কী লাগবে, সেটা একজন আইনজ্ঞকে জিজ্ঞেস করুন।
 
 ## ১৫. খরচ
+
+যা পাঠান আর যা জমা রাখেন, তার খরচও আছে। কত, সেটা দেখি।
 
 একটা উত্তরের খরচ = পাঠানো token × দাম + পাওয়া token × দাম, সাথে embedding আর reranking-এর খুচরা। `message` টেবিলে token জমা থাকায় হিসাবটা এক query-তে আসে:
 
@@ -808,7 +1019,9 @@ order by 1 desc;
 
 ## ১৬. প্রোভাইডার বন্ধ থাকলে
 
-একদিন বন্ধ থাকবেই। তিনটা স্তর রাখুন।
+এ পর্যন্ত প্রতিটা অংশ ধরে নিয়েছে মডেল অন্তত উত্তর দেবে।
+
+কিন্তু একদিন প্রোভাইডার বন্ধ থাকবেই। তিনটা স্তর রাখুন।
 
 **আবার চেষ্টা।** AI SDK নিজে থেকেই দুইবার করে, শুধু যে error-এ লাভ আছে সেগুলোতে (429, 503 এসব)।
 
@@ -855,11 +1068,13 @@ Embedding-এর জন্য এমন বদলি চলে না, কার
 
 ## ১৭. মাপা: eval
 
+সব অংশ বসে গেছে, আর এর মধ্যে অন্তত চারবার বলেছি "মেপে দেখুন"। এবার কীভাবে মাপবেন।
+
 ![আসল প্রশ্ন থেকে golden set, তারপর একটা বদল, তারপর eval](images/evals.png)
 
 এই অংশটাই ডেমো আর প্রোডাকশনের আসল তফাত। Prompt-এর একটা শব্দ বদলে তিনটা উত্তর ভালো আর দুইটা খারাপ হতে পারে, আর না মাপলে আপনি শুধু ভালো তিনটাই দেখবেন।
 
-শুরু করুন ৩০টা প্রশ্ন দিয়ে। যেখানে উত্তর আছে, যেখানে নেই, দুই ভাষায়, ভুল বানানে, আর কয়েকটা ফাঁদ।
+শুরু করুন ৩০টা প্রশ্ন দিয়ে। যেখানে উত্তর আছে, যেখানে নেই, দুই ভাষায়, ভুল বানানে, আর কয়েকটা ফাঁদ। ছাঁচটা দেখানোর জন্য এখানে চারটা:
 
 ```ts
 // evals/golden.ts
@@ -876,14 +1091,15 @@ export const golden = [
 ```
 
 ```ts
-// evals/run.ts
+// evals/run.mts
 import { generateText, Output } from "ai";
 import { z } from "zod";
-import { db } from "@/ai/db";
-import { chatModel } from "@/ai/models";
-import { RULES, withPassages } from "@/chat/prompt";
-import { best } from "@/rag/rerank";
-import { search } from "@/rag/search";
+import { db } from "../src/ai/db";
+import { chatModel } from "../src/ai/models";
+import { RULES, withPassages } from "../src/chat/prompt";
+import { tools } from "../src/chat/tools";
+import { best } from "../src/rag/rerank";
+import { search } from "../src/rag/search";
 import { golden } from "./golden";
 
 const verdict = z.object({
@@ -901,7 +1117,8 @@ let good = 0;
 const withAnswer = golden.filter(({ url }) => url !== null).length;
 
 for (const { question, url } of golden) {
-  const passages = await best(question, await search(question, 30), 5);
+  // The same calls as in src/chat/answer.ts. Measure what visitors really get.
+  const passages = await best(question, await search(question, 30));
   const hit = url !== null && passages.some((passage) => passage.url === url);
   if (hit) found++;
 
@@ -910,11 +1127,12 @@ for (const { question, url } of golden) {
     model: chatModel,
     instructions: RULES,
     prompt,
+    tools,
   });
   const { output } = await generateText({
     model: chatModel, // better: a stronger model than the one that answered
     instructions: "You grade the answers of a website assistant. Be strict.",
-    prompt: `${prompt}\n\n<answer>\n${text}\n</answer>`,
+    prompt: `${prompt}\n\n<answer>\n${text || "(opened the contact form)"}\n</answer>`,
     output: Output.object({ schema: verdict }),
   });
   const passed = output.grounded && output.answers;
@@ -932,10 +1150,14 @@ await db.end();
 const recall = found / withAnswer;
 const quality = good / golden.length;
 console.log({ recall, quality });
-if (recall < 0.9 || quality < 0.9) process.exitCode = 1;
+if (recall < 0.9 || quality < 0.95) process.exitCode = 1;
 ```
 
-দুইটা জিনিস আলাদা করে মাপা হচ্ছে, আর আলাদা রাখাটা জরুরি। **Recall** বলে ঠিক পাতাটা এসেছিল কি না, এতে কোনো AI বিচারক নেই, শুধু মেলানো। **Quality** বলে উত্তরটা টুকরোর ওপর দাঁড়িয়ে কি না, এটা দেখে আরেকটা মডেল। Recall খারাপ হলে prompt নিয়ে ঘাঁটা বৃথা। Recall ভালো আর quality খারাপ হলে দোষ prompt বা মডেলের।
+```bash
+pnpm tsx --env-file=.env.local evals/run.mts
+```
+
+দুইটা জিনিস আলাদা করে মাপা হচ্ছে, আর আলাদা রাখাটা জরুরি। **Recall** বলে ঠিক পাতাটা এসেছিল কি না, এতে কোনো AI বিচারক নেই, শুধু মেলানো, আর মেলানো হয় ঠিক সেই ছয়টা টুকরোর সাথে যেগুলো দিয়ে ভিজিটরের উত্তর তৈরি হয়। **Quality** বলে উত্তরটা টুকরোর ওপর দাঁড়িয়ে কি না, এটা দেখে আরেকটা মডেল। Recall খারাপ হলে prompt নিয়ে ঘাঁটা বৃথা। Recall ভালো আর quality খারাপ হলে দোষ prompt বা মডেলের।
 
 বিচারক মডেলকে অন্ধভাবে বিশ্বাস করবেন না। শুরুতে তার ৩০টা রায় নিজে পড়ে মেলান। সে যেখানে আপনার সাথে একমত না, সেখানে তার নির্দেশটা ঠিক করুন। `reason` আগে, রায় পরে লেখানো হচ্ছে, কারণ কারণ লিখে ফেলার পরে রায়টা সাধারণত ভালো হয়, আর আপনিও পড়ে বোঝেন।
 
@@ -943,13 +1165,17 @@ if (recall < 0.9 || quality < 0.9) process.exitCode = 1;
 
 প্রতি সপ্তাহে আসল কথাবার্তা থেকে "জানি না" আর খারাপ রেটিং পাওয়া প্রশ্নগুলো দেখুন। কিছু golden set-এ যাবে, আর অনেকগুলো আসলে বলবে আপনার সাইটে কোন তথ্যটা লেখা নেই। এটা অ্যাসিস্ট্যান্টের একটা ভালো পার্শ্ব-লাভ।
 
+শুরু করার জন্য এটুকুই যথেষ্ট। ঠিক প্রশ্নগুলো কীভাবে জোগাড় করবেন, বিচারককে কীভাবে যাচাই করবেন, আর ৩০টা প্রশ্ন থেকে পাওয়া সংখ্যাকে কতটা বিশ্বাস করা যায়, সেটা আলাদা একটা লেখা: [AI-এর উত্তর ঠিক হচ্ছে কি না, মাপবেন কীভাবে](/bn/blog/ai-evals-guide)।
+
 ### সাধারণ টেস্ট
 
-বাকি সবকিছু সাধারণ কোড, তাই সাধারণ টেস্টেই চলে, টাকা ছাড়া। AI SDK-তে `ai/test` থেকে `MockLanguageModelV4` আর `MockEmbeddingModelV4` পাওয়া যায়। এগুলো দিয়ে, আসল Postgres-এর ওপর, অন্তত এগুলো দেখুন: না বদলানো নথি আবার index হয় না, মোছা নথি খোঁজায় আসে না, গোপন নথি খোঁজায় আসে না, দ্বিতীয় প্রশ্নে আগের কথা যায়, প্রশ্নের ভেতরের `</passages>` অক্ষত থাকে না, আর সীমা পেরোলে `429`।
+বাকি সবকিছু সাধারণ কোড, তাই সাধারণ টেস্টেই চলে, টাকা ছাড়া। AI SDK-তে `ai/test` থেকে `MockLanguageModelV4` আর `MockEmbeddingModelV4` পাওয়া যায়। এগুলো দিয়ে, আসল Postgres-এর ওপর, অন্তত এগুলো দেখুন: না বদলানো নথি আবার index হয় না, মোছা নথি খোঁজায় আসে না, গোপন নথি খোঁজায় আসে না, trace-এ কোনো প্রশ্ন যায় না, `chat_limit`-এ কোনো ঠিকানা থাকে না, দ্বিতীয় প্রশ্নে আগের কথা যায়, প্রশ্নের ভেতরের `</passages>` অক্ষত থাকে না, আর সীমা পেরোলে `429`।
 
 সব টেস্ট ফাইল একই ডাটাবেস ব্যবহার করলে একটার পর একটা চালান (Vitest-এ `fileParallelism: false`)। নাহলে একটা ফাইল টেবিল খালি করবে, আর আরেকটা তখন সেখান থেকে পড়বে।
 
 ## ১৮. চোখ রাখা
+
+Eval বলে আপনার ভেবে রাখা প্রশ্নে সে কেমন করে। বাকিটা দেখা যায় শুধু চলার সময়।
 
 ```ts
 // src/instrumentation.ts
@@ -969,7 +1195,22 @@ Alert দিন চারটায়: error-এর হার, প্রথম �
 
 গতি কমাতে চাইলে আগে trace দেখুন। সাধারণত দোষী এই চারজনের একজন: প্রশ্ন আবার লেখানো, reranker, ডাটাবেস থেকে দূরের অঞ্চলে বসা সার্ভার, বা মডেলের অকারণ লম্বা ভাবনা।
 
+### গোলমাল হলে কোথায় দেখবেন
+
+| যা দেখছেন                          | আগে যা দেখবেন                                                                           |
+| ---------------------------------- | --------------------------------------------------------------------------------------- |
+| "জানি না" বলছে, অথচ পাতায় উত্তর আছে | ওই উত্তরের `message.passages`। ঠিক টুকরোটা সেখানে না থাকলে দোষ খোঁজায়, থাকলে নিয়ম বা মডেলে |
+| নামিয়ে ফেলা পাতা বা পুরোনো দাম বলছে | দৈনিক স্ক্রিপ্ট চলেছে কি না, আর "removed" কত দেখিয়েছে                                      |
+| নতুন পাতা কখনোই আসে না              | `document`-এ তার সারি আছে কি না, আর `is_public` true কি না                              |
+| নাম বা ভার্সন নম্বর পাওয়া যায় না     | শুধু শব্দের তালিকাটা। সবসময় খালি হলে `wanted` দেখুন                                         |
+| Log-এ `rerank failed`              | `VOYAGE_API_KEY`, বা দুই সেকেন্ড কম পড়ছে                                                  |
+| সবাই `429` পাচ্ছে                   | Proxy `x-forwarded-for` পাঠাচ্ছে না, তাই সব ভিজিটর মিলে একজন                             |
+| Reload করলে চ্যাট খালি              | Cookie ফেরত আসছে কি না: তার `path` আর route-এর ঠিকানা মিলতে হবে                         |
+| Eval একেকবার একেক কথা বলে          | প্রশ্ন কম। এটা স্বাভাবিক, আর কতটা স্বাভাবিক সেটাও [মাপা যায়](/bn/blog/ai-evals-guide)       |
+
 ## ১৯. মানুষ যা দেখে
+
+Trace আর alert আপনার জন্য। ভিজিটর এর কিছুই দেখে না।
 
 পেছনটা যত ভালোই হোক, ভিজিটর দেখে একটা চ্যাট জানালা। কয়েকটা জিনিস বারবার বাদ পড়ে:
 
@@ -981,6 +1222,8 @@ Alert দিন চারটায়: error-এর হার, প্রথম �
 - মোবাইলে কিবোর্ড উঠলে ইনপুটটা যেন ঢেকে না যায়।
 
 ## ২০. বড় প্রতিষ্ঠানে বাড়তি যা লাগে
+
+এক কোম্পানি, এক সাইট, তাহলে এখানেই শেষ। গ্রাহক অনেক হলে, বা সব নথি সবার দেখার কথা না হলে, আরও কিছু লাগে।
 
 ### অনেক গ্রাহক, এক সিস্টেম
 
@@ -1017,6 +1260,8 @@ select set_config('app.tenant_id', '7', true);
 - **Red team:** কেউ একজন নিয়ম করে ভাঙার চেষ্টা করবে, আর যা পাবে সেটা golden set-এ যোগ হবে।
 
 ## ২১. Next.js, Prisma আর Postgres-এর প্রজেক্টে
+
+একটা প্রশ্ন এতক্ষণ সরিয়ে রেখেছি: আপনার হাতে যে প্রজেক্ট আগে থেকেই আছে, এসব সেখানে বসবে কোথায়?
 
 অনেকের হাতেই এমন একটা প্রজেক্ট আছে: Next.js App Router, Prisma, Postgres, আর একটা অ্যাডমিন যেখান থেকে লেখা আর প্রজেক্ট প্রকাশ হয়। সেখানে কোনটা কোথায় বসে:
 
@@ -1098,6 +1343,8 @@ const passages = await db.$queryRaw<Found[]>`
 
 ## ২২. কোন ক্রমে লাইভে যাবেন
 
+অনেকগুলো অংশ হয়ে গেল। যে ক্রমে পড়লেন, বানাবেন কিন্তু সে ক্রমে না।
+
 1. লক্ষ্য, সীমা আর ৩০টা প্রশ্নের golden set।
 2. সবচেয়ে সরল রূপ: পুরো তথ্য prompt-এ। Eval চালিয়ে একটা ভিত্তি নিন।
 3. তথ্য বেশি হলে ingestion আর hybrid search। ভিত্তির সাথে তুলনা।
@@ -1108,6 +1355,8 @@ const passages = await db.$queryRaw<Found[]>`
 8. Reranker, contextual retrieval, বড় মডেল: শুধু যেটা eval-এ সংখ্যা নড়ায়।
 
 ## ২৩. যে ভুলগুলো বেশি হয়
+
+এত কিছুর পরেও গোলমাল হয়, আর সাধারণত হয় এগুলোর কোনো একটায়।
 
 উত্তর খারাপ দেখলেই prompt বদলানো। আগে দেখুন কোন টুকরোগুলো গিয়েছিল। বেশিরভাগ সময় ঠিক টুকরোটাই যায়নি।
 
@@ -1123,6 +1372,8 @@ Hybrid search আছে ভেবে নেওয়া, অথচ শব্দ�
 
 ## ২৪. চেকলিস্ট
 
+একই কথাগুলো তালিকা করে, লাইভে যাওয়ার আগের দিনের জন্য।
+
 - [ ] লক্ষ্য, সীমা আর "কখন বন্ধ করব" লেখা আছে
 - [ ] মোছা বা লুকানো নথি একদিনের মধ্যে index থেকে যায়
 - [ ] একই নথি আবার দিলে embedding-এর খরচ হয় না
@@ -1136,11 +1387,14 @@ Hybrid search আছে ভেবে নেওয়া, অথচ শব্দ�
 - [ ] Deploy ছাড়া বন্ধ করার সুইচ আছে
 - [ ] Golden set-এ অন্তত ৩০টা প্রশ্ন, উত্তরহীন প্রশ্নসহ
 - [ ] Prompt বা মডেল বদলালে eval চলে
-- [ ] Log আর trace-এ মানুষের লেখা যায় না
+- [ ] Log আর trace-এ মানুষের লেখা যায় না, আর ঠিকানা সরাসরি জমা থাকে না
+- [ ] Reload করলেও কথাবার্তা থাকে, আর ভিজিটর নিজে সেটা মুছতে পারে
 - [ ] কথাবার্তা নির্দিষ্ট দিনে মোছে, আর privacy পাতায় সেটা লেখা
 - [ ] কিবোর্ড, screen reader আর মোবাইলে পরীক্ষা হয়েছে
 
 ## ২৫. প্রশ্ন আর উত্তর
+
+অংশগুলো বোঝার পরেও যে প্রশ্নগুলো থেকে যায়।
 
 **ছোট পোর্টফোলিওতে কি এত কিছু লাগে?**
 না। তথ্য কয়েক পাতার হলে পুরোটা prompt-এ দিন। তবে সীমা, "জানি না", সূত্র, আর ৩০টা প্রশ্নের তালিকা ছোট সাইটেও লাগে।
@@ -1149,7 +1403,7 @@ Hybrid search আছে ভেবে নেওয়া, অথচ শব্দ�
 নিতে পারেন, বিশেষ করে অনেক ধরনের ফাইল আর উৎস থাকলে। এখানকার মতো একটা উৎস হলে নিজের কয়েকশো লাইন পড়া আর ঠিক করা সহজ।
 
 **Embedding মডেল কোনটা ভালো?**
-আপনার প্রশ্নে যেটা recall বেশি দেয়। দুইটা মডেলে index বানিয়ে golden set চালান, এক ঘণ্টার কাজ। শুধু পরে বদলাতে হলে সব আবার index করতে হয়, সেটা মনে রাখুন।
+আপনার প্রশ্নে যেটা recall বেশি দেয়। দুইটা মডেলে index বানিয়ে golden set চালান, ছোট একটা পরীক্ষা। শুধু পরে বদলাতে হলে সব আবার index করতে হয়, সেটা মনে রাখুন।
 
 **Agentic RAG শুনছি, সেটা কী?**
 মডেল নিজে ঠিক করে কখন, কতবার, কী দিয়ে খুঁজবে। কয়েকটা নথি মিলিয়ে উত্তর দিতে হয় এমন কঠিন প্রশ্নে ভালো, কিন্তু ধীর, দামি আর পরীক্ষা করা কঠিন। আগে এক-খোঁজার রূপটা মাপুন।
@@ -1165,6 +1419,8 @@ Hybrid search আছে ভেবে নেওয়া, অথচ শব্দ�
 
 ## ২৬. শব্দকোষ
 
+লেখার শব্দগুলো এক জায়গায়।
+
 | শব্দ                | এক কথায়                                              |
 | ------------------ | ---------------------------------------------------- |
 | Ingestion          | তথ্যকে টুকরো করে, embedding বানিয়ে index-এ রাখা        |
@@ -1172,7 +1428,7 @@ Hybrid search আছে ভেবে নেওয়া, অথচ শব্দ�
 | RRF                | অবস্থান দেখে কয়েকটা তালিকা মেলানোর সূত্র                |
 | Reranker           | প্রশ্ন আর টুকরো একসাথে পড়ে ক্রম ঠিক করা মডেল             |
 | HNSW               | কাছাকাছি vector দ্রুত খোঁজার index, সামান্য ভুলের বিনিময়ে |
-| Recall@5           | ঠিক জিনিসটা প্রথম পাঁচে আসার হার                       |
+| Recall@6           | ঠিক জিনিসটা প্রথম ছয়ে আসার হার                        |
 | Grounded           | উত্তরের প্রতিটা কথার পেছনে দেওয়া তথ্যে ভিত্তি আছে        |
 | Golden set         | প্রশ্ন আর ঠিক উত্তরের তালিকা, যেটা দিয়ে মাপা হয়         |
 | LLM judge          | উত্তরের মান বিচার করা আরেকটা মডেল                     |
