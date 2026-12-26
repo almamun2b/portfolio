@@ -107,7 +107,7 @@ export function PostForm({
           name="body"
           lang={tag}
           label="Post"
-          hint="Type / on an empty line for every block. Pasted and dropped pictures go to the media library."
+          hint="Type / on an empty line for every block. Pasted and dropped pictures are uploaded when you save."
           defaultValue={post?.body ?? ""}
         />
       </Card>

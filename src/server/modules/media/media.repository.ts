@@ -89,15 +89,6 @@ export const findSizes = (urls: string[]) =>
     select: { url: true, width: true, height: true },
   });
 
-/** Public files made from the same original, oldest first. */
-export const findCopies = (fingerprint: string) =>
-  db.mediaAsset.findMany({
-    where: { fingerprint, visibility: "PUBLIC" },
-    select: { ...mediaSelect, pathname: true },
-    orderBy: { createdAt: "asc" },
-    take: 5,
-  });
-
 /** The next files that Sync has to bring to `driver`, from `sources` or from outside its folder. */
 export const findToSync = (
   driver: MediaDriver,

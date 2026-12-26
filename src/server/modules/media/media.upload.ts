@@ -34,7 +34,7 @@ import { assertAccess } from "@/server/modules/auth/auth.guard";
 import { reserveAddress, type Address } from "./media.addresses";
 import { firstBytes } from "./media.bytes";
 import * as addresses from "./media-address.repository";
-import { driverOf, toMediaDTO } from "./media.model";
+import { toMediaDTO } from "./media.model";
 import * as repo from "./media.repository";
 import { requireStorage, uploadDriver } from "./media.storage";
 
@@ -77,32 +77,11 @@ export type UploadTarget = UploadRequest & {
   driver: MediaDriver;
 };
 
-/** The oldest public file made from the same original, if it can still be opened. */
-async function findCopy(fingerprint: string): Promise<MediaDTO | null> {
-  const rows = await repo.findCopies(fingerprint);
-  for (const row of rows) {
-    const driver = driverOf(row.driver);
-    if (problemOf(driver)) continue;
-    const storage = await openStorage(driver);
-    if ((await storage.stat(row.pathname)) !== null) return toMediaDTO(row);
-  }
-  return null;
-}
-
-/**
- * Step 1: checks the file's name and size, and says where to send it. With
- * `reuse` (what is pasted into the editor) a file the library has already is
- * the answer instead, and nothing is sent.
- */
+/** Step 1: checks the file's name and size, and says where to send it. */
 export async function prepareUpload(
   input: PrepareUploadInput,
-): Promise<{ target: UploadTarget } | { existing: MediaDTO }> {
+): Promise<UploadTarget> {
   await assertAccess("media");
-  const existing =
-    input.reuse && input.visibility === "PUBLIC"
-      ? await findCopy(input.reuse)
-      : null;
-  if (existing) return { existing };
   const rule = mediaRule(input.name);
   const problem = checkMediaFile({ ...input, type: rule?.mimeType ?? "" });
   if (!rule || problem)
@@ -122,7 +101,7 @@ export async function prepareUpload(
     mimeType: rule.mimeType,
     size: input.size,
   });
-  return { target: { ...request, pathname, driver } };
+  return { ...request, pathname, driver };
 }
 
 /** A file that arrived in tmp/ and is what it says it is. */
@@ -245,7 +224,6 @@ export async function saveUpload({
             width: details.width ?? null,
             height: details.height ?? null,
             duration: details.duration ?? null,
-            fingerprint: details.fingerprint ?? null,
             uploadedById: actor.id,
           },
           tx,

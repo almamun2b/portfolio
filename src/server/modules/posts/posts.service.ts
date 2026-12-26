@@ -167,6 +167,12 @@ async function toData(data: ReturnType<typeof postBodySchema.parse>) {
       coverAlt: ["Describe the cover image for screen readers."],
     });
   }
+  // Cleaning would drop such a picture without a word.
+  if (/<(?:img|video)\b[^>]*\ssrc="blob:/i.test(data.body)) {
+    throw AppError.validation("A picture was not uploaded.", {
+      body: ["A picture in the post was not uploaded. Paste it again."],
+    });
+  }
   const body = await withCurrentAddresses(sanitizePostHtml(data.body));
   const bodyText = htmlToText(body);
   if (!bodyText && !body.includes("<img")) {

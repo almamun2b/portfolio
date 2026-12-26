@@ -1,8 +1,8 @@
 "use client";
 
 import { EditorContent, useEditor } from "@tiptap/react";
-import type { Editor } from "@tiptap/core";
-import { useRef, useState } from "react";
+import type { Editor, JSONContent } from "@tiptap/core";
+import { useRef, useState, type RefObject } from "react";
 
 import type { RichDoc } from "@/lib/rich-text/schema";
 import { cn } from "cn";
@@ -16,7 +16,7 @@ import { editorExtensions } from "./extensions";
 import { FindPanel } from "./find-panel";
 import { SelectionMenus } from "./menus";
 import { cleanDoc } from "./clean-doc";
-import type { ImportImage, PickMedia, UploadMedia } from "./nodes";
+import type { PickMedia, UploadMedia, UploadWaiting } from "./nodes";
 import {
   cleanPastedHtml,
   dropForeignStyles,
@@ -30,7 +30,8 @@ import { Toolbar } from "./toolbar";
 import { UrlMediaDialog } from "./url-media-dialog";
 import { useEditorFlags } from "./use-editor-flags";
 import { useEditorTools } from "./use-editor-tools";
-import { useMediaUpload } from "./use-media-upload";
+import { useWaitingMedia } from "./use-waiting-media";
+import { WaitingFiles } from "./waiting-files";
 
 import "./editor.css";
 
@@ -45,10 +46,10 @@ export interface RichTextEditorProps {
   invalid?: boolean;
   /** Opens the media library; without it there are no image or video blocks. */
   pickMedia?: PickMedia;
-  /** Stores pasted or dropped files in the library; without it they are ignored. */
+  /** Stores one file in the library; without it pasted and dropped files are ignored. */
   uploadMedia?: UploadMedia;
-  /** Stores pictures of a pasted web page, which the server fetches. */
-  importImage?: ImportImage;
+  /** Gets what sends the pasted and dropped files; call it when the text is saved. */
+  uploadRef?: RefObject<UploadWaiting | null>;
   /** Cleans the HTML the way saving does; without it there is no preview. */
   renderPreview?: RenderPreview;
 }
@@ -62,7 +63,8 @@ function Surface({
   invalid,
   pickMedia,
   uploadMedia,
-  importImage,
+  uploadRef,
+  files,
   renderPreview,
   urlKind,
   onCloseUrl,
@@ -73,7 +75,8 @@ function Surface({
   invalid?: boolean;
   pickMedia?: PickMedia | undefined;
   uploadMedia?: UploadMedia | undefined;
-  importImage?: ImportImage | undefined;
+  uploadRef?: RefObject<UploadWaiting | null> | undefined;
+  files: WaitingFiles;
   renderPreview?: RenderPreview | undefined;
   urlKind: UrlMediaKind | null;
   onCloseUrl: () => void;
@@ -89,7 +92,7 @@ function Surface({
     canPreview: renderPreview !== undefined,
   });
   const { full, finding, open } = tools.context;
-  useMediaUpload(editor, uploadMedia, importImage);
+  useWaitingMedia(editor, files, uploadMedia, uploadRef);
   return (
     <div
       ref={ref}
@@ -173,11 +176,15 @@ export function RichTextEditor({
   invalid,
   pickMedia,
   uploadMedia,
-  importImage,
+  uploadRef,
   renderPreview,
 }: RichTextEditorProps) {
   const [urlKind, setUrlKind] = useState<UrlMediaKind | null>(null);
+  const [files] = useState(() => new WaitingFiles());
   const [commands] = useState(() => blockCommands(pickMedia, setUrlKind));
+  // Next keeps a page you leave, but its editor goes; coming back starts a new
+  // one, which goes on with this.
+  const left = useRef<JSONContent>(null);
   const editor = useEditor({
     extensions: editorExtensions(commands),
     content: value,
@@ -192,13 +199,19 @@ export function RichTextEditor({
       },
       ...(uploadMedia
         ? {
-            handlePaste: (view, event) => handlePaste(view, event),
+            handlePaste: (view, event) => handlePaste(view, event, files),
             handleDrop: (view, event, _slice, moved) =>
-              handleDrop(view, event, moved),
+              handleDrop(view, event, moved, files),
             transformPastedHTML: (html) =>
-              cleanPastedHtml(dropForeignStyles(html)),
+              cleanPastedHtml(dropForeignStyles(html), files),
           }
         : { transformPastedHTML: dropForeignStyles }),
+    },
+    onBeforeCreate: ({ editor: next }) => {
+      if (left.current) next.options.content = left.current;
+      next.on("destroy", () => {
+        left.current = next.getJSON();
+      });
     },
     onUpdate: ({ editor: current }) => {
       onChange?.(cleanDoc(current.getJSON() as RichDoc));
@@ -214,7 +227,8 @@ export function RichTextEditor({
       label={label}
       pickMedia={pickMedia}
       uploadMedia={uploadMedia}
-      importImage={importImage}
+      uploadRef={uploadRef}
+      files={files}
       renderPreview={renderPreview}
       urlKind={urlKind}
       onCloseUrl={() => {

@@ -18,7 +18,7 @@ import { MarkButtons } from "./mark-buttons";
 import { isAudio } from "./media-element";
 import { MediaSizeFields } from "./media-size-fields";
 import { MediaSource } from "./media-source";
-import type { PickMedia } from "./nodes";
+import { isBusy, type PickMedia } from "./nodes";
 import { TableButtons } from "./table-buttons";
 import { ToolbarButton } from "./toolbar-button";
 import type { EditorFlags } from "./use-editor-flags";
@@ -53,8 +53,8 @@ const tableAt = (editor: Editor) => {
 };
 
 type MediaText = "alt" | "title" | "caption" | "failed";
-type SelectedMedia = Record<MediaText | "type" | "src" | "pending", string> &
-  Record<"width" | "height", number | null> & { pos: number };
+type SelectedMedia = Record<MediaText | "type" | "src", string> &
+  Record<"width" | "height", number | null> & { pos: number; busy: boolean };
 
 function MediaFields({
   editor,
@@ -92,7 +92,7 @@ function MediaFields({
         </div>
       ) : null}
       {/* Not while a pasted picture is on its way to the library. */}
-      {media.pending && !media.failed ? null : (
+      {media.busy ? null : (
         <MediaSource
           key={`${String(media.pos)} ${media.src}`}
           editor={editor}
@@ -185,7 +185,7 @@ export function SelectionMenus({
             type: node.type.name,
             pos: e.state.selection.from,
             src: String(node.attrs.src ?? ""),
-            pending: String(node.attrs.pending ?? ""),
+            busy: isBusy(node.attrs),
             width: (node.attrs.width ?? null) as number | null,
             height: (node.attrs.height ?? null) as number | null,
             alt: String(node.attrs.alt ?? ""),

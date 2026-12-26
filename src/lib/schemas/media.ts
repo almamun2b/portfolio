@@ -21,11 +21,6 @@ const nameField = z
   .trim()
   .min(1, "Enter a name.")
   .max(200, "Keep the name under 200 characters.");
-/** What src/components/media/fingerprint.ts makes of a file. */
-const fingerprintField = z
-  .string()
-  .regex(/^(?:web|exact):[0-9a-f]{64}$/)
-  .nullish();
 const pixels = z.number().int().positive().max(100_000).nullish();
 
 /** One step of copying older files to the store chosen in Settings. */
@@ -41,8 +36,6 @@ export const prepareUploadSchema = z.object({
   name: nameField,
   size: z.number().int().positive(),
   visibility: z.enum(MEDIA_VISIBILITIES).default("PUBLIC"),
-  /** The file's fingerprint, to get the copy the library has instead of an upload. */
-  reuse: fingerprintField,
 });
 export type PrepareUploadInput = z.output<typeof prepareUploadSchema>;
 
@@ -55,7 +48,6 @@ export const saveUploadSchema = z.object({
   height: pixels,
   /** Seconds. */
   duration: z.number().int().min(0).max(1_000_000).nullish(),
-  fingerprint: fingerprintField,
 });
 export type SaveUploadInput = z.output<typeof saveUploadSchema>;
 

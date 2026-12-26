@@ -115,7 +115,7 @@ function mediaNode(name: "mediaImage" | "mediaVideo") {
       width: side("width"),
       height: side("height"),
       align,
-      // Only while an image is on its way in (pasted or dropped); stripped before the document is saved.
+      // Only while the file is not in the library yet (pasted or dropped); saving uploads it and clears them.
       pending: transient("pending"),
       source: transient("source"),
       // The file's own name, when the page it came from tells it.
@@ -129,10 +129,11 @@ function mediaNode(name: "mediaImage" | "mediaVideo") {
       ...(video ? [] : [{ tag: 'img[src^="https://"]' }]),
     ],
     renderHTML: ({ node, HTMLAttributes }) => {
-      const { src, alt, caption, pending, progress, failed } =
+      const { src, alt, caption, pending, source, progress, failed } =
         node.attrs as Record<string, string>;
       const state = {
         ...(pending ? { "data-pending": pending } : {}),
+        ...(source ? { "data-source": source } : {}),
         ...(progress ? { "data-progress": progress } : {}),
         ...(failed ? { "data-failed": failed } : {}),
       };
@@ -296,5 +297,11 @@ export type UploadMedia = (
   onProgress: (percent: number) => void,
 ) => Promise<UploadResult>;
 
-/** Stores a picture that lives at a web address (the server fetches it). */
-export type ImportImage = (url: string) => Promise<UploadResult>;
+/** Sends the files that are only in this browser tab, and gives the text with their new addresses. */
+export type UploadWaiting = () => Promise<
+  { ok: true; html: string } | { ok: false; error: string }
+>;
+
+/** Its file is being fetched or sent right now. */
+export const isBusy = ({ source, progress, failed }: Record<string, unknown>) =>
+  Boolean(progress) || (Boolean(source) && !failed);

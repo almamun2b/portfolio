@@ -1,4 +1,9 @@
-import { test, type APIRequestContext, type Page } from "@playwright/test";
+import {
+  test,
+  type APIRequestContext,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 import {
   EMAIL,
   expect,
@@ -229,7 +234,117 @@ test("a file is renamed, replaced everywhere, and deleted with others", async ({
   await request.delete(`/api/media/${again?.id ?? ""}`);
 });
 
-test("both languages share pasted pictures and categories", async ({
+/** Pastes HTML into an editor, as text copied from a page. */
+const paste = (editor: Locator, html: string) =>
+  editor.evaluate((node, value) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData("text/html", value);
+    clipboardData.setData("text/plain", "text");
+    node.dispatchEvent(
+      new ClipboardEvent("paste", {
+        clipboardData,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  }, html);
+
+const loaded = (picture: Locator) =>
+  expect
+    .poll(() => picture.evaluate((node: HTMLImageElement) => node.naturalWidth))
+    .toBeGreaterThan(0);
+
+test("a pasted picture stays in the browser until the post is saved", async ({
+  page,
+}, info) => {
+  const { request } = page;
+  const name = `wait-${info.project.name}-${Date.now().toString(36)}`;
+  const html = `<p>Words</p><img src="data:image/png;base64,${PNG.toString("base64")}" alt="A dot" data-name="${name}.png">`;
+  await signIn(page);
+  const open = async () => {
+    await page.goto("/admin/blogs/new");
+    await page.getByRole("tab", { name: "English" }).click();
+    const form = page.getByRole("form", { name: "English post" });
+    const editor = form.getByRole("textbox", { name: "Post", exact: true });
+    await editor.click();
+    await paste(editor, html);
+    const picture = editor.getByRole("img", { name: "A dot" });
+    await expect(picture).toHaveAttribute("src", /^blob:/);
+    await loaded(picture);
+    return { form, picture };
+  };
+
+  // It opens in another tab, and no longer does once this page is gone.
+  const first = await open();
+  const address = (await first.picture.getAttribute("src")) ?? "";
+  const opens = async () => {
+    const popup = page.waitForEvent("popup");
+    await page.evaluate((url) => void window.open(url), address);
+    const tab = await popup;
+    await tab.waitForLoadState();
+    const shown = await tab.locator("img").count();
+    await tab.close();
+    return shown;
+  };
+  expect(await opens()).toBe(1);
+  page.on("dialog", (dialog) => void dialog.accept());
+  await page.reload();
+  expect(await opens()).toBe(0);
+  expect(await find(request, name)).toEqual([]);
+
+  const { form, picture } = await open();
+  // On a phone it is in the menu.
+  const preview = form.getByRole("button", { name: "Preview", exact: true });
+  if (await preview.isVisible()) await preview.click();
+  else {
+    await form.getByRole("button", { name: "Insert and more tools" }).click();
+    await page.getByRole("menuitem", { name: /^Preview/ }).click();
+  }
+  await loaded(
+    page
+      .getByRole("region", { name: "Preview of the post" })
+      .getByRole("img", { name: "A dot" }),
+  );
+  await page.keyboard.press("Escape");
+
+  // One that can't be sent stops the save, and nothing is lost.
+  await form.getByLabel(/^Title/).fill(name);
+  await form.getByLabel(/^Slug/).fill(name);
+  await form.getByLabel(/^Summary/).fill("Written by a test, then removed.");
+  await page.route("**/api/media/upload/**", (route) => route.abort());
+  const save = page.getByRole("button", { name: "Create English post" });
+  await save.click();
+  await expect(form.getByRole("alert").first()).toContainText(
+    "could not be added, so nothing was saved",
+  );
+  await expect(picture).toHaveAttribute("src", /^blob:/);
+  await page.unroute("**/api/media/upload/**");
+  await save.click();
+  await expect(page).toHaveURL(/\/admin\/blogs\/(?!new)/);
+
+  const files = await find(request, name);
+  expect(names(files)).toEqual([`${name}.png`]);
+  const [post] = await dataOf<Post[]>(
+    await request.get(`/api/posts?searchTerm=${name}`),
+  );
+  expect(post?.body).toContain(files[0]?.url);
+  expect(post?.body).not.toContain("blob:");
+  // An address of a browser tab never gets into a post.
+  const refused = await request.patch(`/api/posts/${post?.id ?? ""}`, {
+    data: {
+      title: name,
+      slug: name,
+      language: "EN",
+      excerpt: "Written by a test, then removed.",
+      body: `<img src="${address}" alt="">`,
+    },
+  });
+  expect(await refused.text()).toContain("was not uploaded");
+  await request.delete(`/api/posts/${post?.id ?? ""}`);
+  for (const { id } of files) await request.delete(`/api/media/${id}`);
+});
+
+test("each pasted picture is a new file, and languages share categories", async ({
   page,
 }, info) => {
   const { request } = page;
@@ -242,8 +357,7 @@ test("both languages share pasted pictures and categories", async ({
     }),
   );
 
-  // A picture nobody has pasted before: its bytes carry the time.
-  const bytes = Buffer.concat([PNG, Buffer.from(stamp)]).toString("base64");
+  const bytes = PNG.toString("base64");
   const picture = (alt: string) =>
     `<p>${alt}</p><img src="data:image/png;base64,${bytes}" alt="${alt}" data-name="${slug}.png">`;
   const write = async (language: "Bengali" | "English", alt: string) => {
@@ -253,26 +367,9 @@ test("both languages share pasted pictures and categories", async ({
     await form.getByLabel(/^Summary/).fill("Written by a test, then removed.");
     const editor = form.getByRole("textbox", { name: "Post", exact: true });
     await editor.click();
-    // Twice in one go, which must not make two files either.
-    await editor.evaluate(
-      (node, html) => {
-        const clipboardData = new DataTransfer();
-        clipboardData.setData("text/html", html);
-        clipboardData.setData("text/plain", "text");
-        node.dispatchEvent(
-          new ClipboardEvent("paste", {
-            clipboardData,
-            bubbles: true,
-            cancelable: true,
-          }),
-        );
-      },
-      picture(alt) + picture(alt),
-    );
-    await expect(
-      form.locator(`input[name=body][value*="/media/public/"]`),
-    ).toHaveCount(1);
-    await expect(form.locator("figure[data-pending]")).toHaveCount(0);
+    // Twice in one go: still two files.
+    await paste(editor, picture(alt) + picture(alt));
+    await expect(editor.getByRole("img", { name: alt })).toHaveCount(2);
   };
 
   await page.goto("/admin/blogs/new");
@@ -297,13 +394,15 @@ test("both languages share pasted pictures and categories", async ({
   await expect(page).toHaveURL(/\/admin\/blogs\/(?!new)/);
 
   const files = await find(request, slug);
-  expect(names(files)).toEqual([`${slug}.png`]);
+  expect(names(files)).toEqual(
+    ["-1", "-2", "-3", ""].map((end) => `${slug}${end}.png`),
+  );
   const saved = await dataOf<(Post & { language: string })[]>(
     await request.get(`/api/posts?searchTerm=${slug}`),
   );
   expect(saved).toHaveLength(2);
   for (const post of saved) {
-    expect(post.body.split(files[0]?.url ?? "-")).toHaveLength(3);
+    expect(files.filter(({ url }) => post.body.includes(url))).toHaveLength(2);
     // Each language describes the picture in its own words.
     expect(post.body).toContain(
       post.language === "BN" ? "বাংলা বর্ণনা" : "English words",

@@ -137,7 +137,7 @@ export function postPage(post: PostFile, others: PostFile[]): string {
     title,
     `<header class="bar"><nav aria-label="Posts"><a href="/">All posts</a>${links.join("")}</nav><span id="status" role="status" class="note"></span><button type="button" class="main" data-copy="post" data-name="Blog">Copy blog</button></header>
 <main><p class="note">${label}</p><h1 lang="${tag}">${escape(title)}</h1>${problemList(post.problems)}
-<p class="note">Copy the fields one by one, then use Copy blog and paste into Post. Pictures in the text upload by themselves; the cover you choose by hand.</p>
+<p class="note">Copy the fields one by one, then use Copy blog and paste into Post. Pictures in the text are uploaded when you save; the cover you choose by hand.</p>
 ${fields(post)}${post.cover ? `<p><img src="${post.cover.src}" alt="${escape(post.meta?.coverAlt ?? "")}"></p>` : ""}
 <article lang="${tag}">${post.html}</article></main><script>${SCRIPT}</script>`,
   );

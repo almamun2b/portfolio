@@ -14,6 +14,7 @@ import type { ActionResult, FieldErrors } from "@/lib/action-result";
 import type { LoadSchema } from "./browser-schema";
 import { FormStateProvider } from "./form-state";
 import { FormAlert } from "./submit-button";
+import { useBeforeSend } from "./use-before-send";
 import { useUnsaved, type UnsavedOptions } from "./use-unsaved";
 import { useValidation } from "./use-validation";
 
@@ -32,6 +33,8 @@ type FormAction<T> = (
  *    time, and its answer counts even if the form is gone by then;
  *  - `schema` checks the fields in the browser first, with the Zod schema the
  *    action uses (use-validation.ts); it loads once the form is touched;
+ *  - a field can add a step between that check and sending: the editor uploads
+ *    its pasted pictures there (use-before-send.ts);
  *  - field errors, from there or from the server's own check, reach the fields
  *    through context (`aria-invalid` / `aria-describedby`); focus moves to the
  *    first invalid field;
@@ -76,6 +79,7 @@ export function ActionForm<T = undefined>({
   const ref = useRef<HTMLFormElement>(null);
   const alertRef = useRef<HTMLDivElement>(null);
   const { unsaved, read, markSaved } = useUnsaved(ref, guard);
+  const steps = useBeforeSend();
   const { errors, check, show, remember } = useValidation(
     ref,
     schema,
@@ -96,8 +100,8 @@ export function ActionForm<T = undefined>({
 
   const submit = (form: HTMLFormElement) => {
     if (sending) return;
-    const data = new FormData(form);
-    const text = read();
+    let data = new FormData(form);
+    let text = read();
     startSending(async () => {
       const found = await check(data);
       if (found && Object.keys(found).length > 0) {
@@ -105,8 +109,17 @@ export function ActionForm<T = undefined>({
         setStopped({ errors: found });
         return;
       }
-      remember(data);
       setStopped(null);
+      if (steps.any()) {
+        const problem = await steps.run();
+        if (problem) {
+          setSent({ ok: false, error: problem });
+          return;
+        }
+        data = new FormData(form);
+        text = read();
+      }
+      remember(data);
       const answer = await action(null, data);
       setSent(answer);
       // Here and not in an effect: a window that was closed while its form was
@@ -159,7 +172,9 @@ export function ActionForm<T = undefined>({
       : [];
 
   return (
-    <FormStateProvider value={{ errors, pending, unsaved }}>
+    <FormStateProvider
+      value={{ errors, pending, unsaved, beforeSend: steps.add }}
+    >
       <form
         noValidate
         {...form}

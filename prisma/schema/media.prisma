@@ -42,9 +42,6 @@ model MediaAsset {
   height       Int?
   // Seconds, for video and audio.
   duration     Int?
-  // SHA-256 of the file as it was picked, before the browser made it smaller
-  // (src/components/media/fingerprint.ts). Null for files from before it.
-  fingerprint  String?
   uploadedBy   User?           @relation("Uploads", fields: [uploadedById], references: [id], onDelete: SetNull)
   // Kept apart from the audit log so the page can name the uploader.
   uploadedById String?
@@ -56,7 +53,6 @@ model MediaAsset {
   @@index([kind, createdAt])
   @@index([createdAt])
   @@index([uploadedById])
-  @@index([fingerprint])
 }
 
 // Every address a file has or had, without its extension: a store may keep the

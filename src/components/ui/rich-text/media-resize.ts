@@ -4,6 +4,7 @@ import type { EditorView } from "@tiptap/pm/view";
 
 import { AUDIO_MIN, MEDIA_MAX, sideFor } from "@/lib/rich-text/media-size";
 
+import { isBusy } from "./nodes";
 import {
   isAudio,
   isMedia,
@@ -109,7 +110,7 @@ function resizeView(view: EditorView, isLocked: () => boolean) {
   const show = (next: number | null) => {
     const element = next === null ? null : mediaElement(view, next);
     const busy =
-      next !== null && Boolean(view.state.doc.nodeAt(next)?.attrs.pending);
+      next !== null && isBusy(view.state.doc.nodeAt(next)?.attrs ?? {});
     pos = next;
     if (element !== media) {
       observer.disconnect();

@@ -33,8 +33,8 @@ export function MediaSource({
 }) {
   const id = useId();
   const name = NAMES[type] ?? "File";
-  // A pasted picture that is not stored has no address to show.
-  const saved = /^(?:https?:|\/)/i.test(src) ? src : "";
+  // One pasted a moment ago shows its `blob:` address, which ends with the page.
+  const saved = /^(?:https?:|blob:|\/)/i.test(src) ? src : "";
   const [text, setText] = useState(saved);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);

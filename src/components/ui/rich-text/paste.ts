@@ -1,10 +1,6 @@
 import type { EditorView } from "@tiptap/pm/view";
 
-/** Files that are on their way in, by the id their placeholder node carries. */
-export const pendingFiles = new Map<string, File>();
-
-let counter = 0;
-const newId = () => `up-${Date.now().toString(36)}-${counter++}`;
+import { fromDataUri, newId, type WaitingFiles } from "./waiting-files";
 
 const MEDIA_NODE = { IMAGE: "mediaImage", VIDEO: "mediaVideo" } as const;
 export const kindOf = (file: File) =>
@@ -16,17 +12,21 @@ const boundary = (view: EditorView, pos: number) => {
   return $pos.depth ? $pos.after(1) : pos;
 };
 
-/** Puts one placeholder per file into the document; the upload hook turns each into a real block. */
-export function insertFiles(view: EditorView, files: File[], pos: number) {
+/** Puts one block per file into the document. The files stay in this browser tab until the post is saved. */
+export function insertFiles(
+  view: EditorView,
+  files: File[],
+  pos: number,
+  waiting: WaitingFiles,
+) {
   const { schema } = view.state;
   const nodes = files.flatMap((file) => {
     const type = schema.nodes[MEDIA_NODE[kindOf(file)]];
     if (!type) return [];
     const id = newId();
-    pendingFiles.set(id, file);
     const attrs = {
       pending: id,
-      src: URL.createObjectURL(file),
+      src: waiting.add(id, file),
       alt: file.name.replace(/\.[^.]+$/, ""),
     };
     return [type.create(attrs)];
@@ -45,21 +45,30 @@ const wanted = (files: FileList | null | undefined) =>
  * Paste: pictures copied on their own (a screenshot, "Copy image") become blocks. When the clipboard also carries
  * text, the text wins and its pictures come in through `cleanPastedHtml`.
  */
-export function handlePaste(view: EditorView, event: ClipboardEvent) {
+export function handlePaste(
+  view: EditorView,
+  event: ClipboardEvent,
+  waiting: WaitingFiles,
+) {
   const files = wanted(event.clipboardData?.files);
   if (!files.length || event.clipboardData?.getData("text/plain").trim())
     return false;
   event.preventDefault();
-  return insertFiles(view, files, view.state.selection.from);
+  return insertFiles(view, files, view.state.selection.from, waiting);
 }
 
 /** Drop: files from the desktop become blocks where they land. Moving a block inside the editor is left alone. */
-export function handleDrop(view: EditorView, event: DragEvent, moved: boolean) {
+export function handleDrop(
+  view: EditorView,
+  event: DragEvent,
+  moved: boolean,
+  waiting: WaitingFiles,
+) {
   const files = wanted(event.dataTransfer?.files);
   if (moved || !files.length) return false;
   event.preventDefault();
   const at = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
-  return insertFiles(view, files, at ?? view.state.selection.from);
+  return insertFiles(view, files, at ?? view.state.selection.from, waiting);
 }
 
 /** The look of the page the text comes from, which would not fit this site. */
@@ -79,11 +88,11 @@ export function dropForeignStyles(html: string) {
 const TRACKING = 3; // px: an image this small is a tracking pixel, not content
 
 /**
- * Pasted web pages and documents carry their pictures as <img>. Each one becomes a placeholder block that
- * remembers where the picture is (`source`); the upload hook then fetches and stores it. Page scripts, styles and
- * metadata are dropped, and a link that only wraps a picture is unwrapped.
+ * Pasted web pages and documents carry their pictures as <img>. Each one becomes a block of its own:
+ * one written into the text (`data:`) is a file right away, any other remembers where it is (`source`) and is then
+ * fetched. Page scripts, styles and metadata are dropped, and a link that only wraps a picture is unwrapped.
  */
-export function cleanPastedHtml(html: string) {
+export function cleanPastedHtml(html: string, waiting: WaitingFiles) {
   const doc = new DOMParser().parseFromString(html, "text/html");
   doc
     .querySelectorAll(
@@ -103,11 +112,22 @@ export function cleanPastedHtml(html: string) {
     }
     const figure = doc.createElement("figure");
     figure.dataset.kind = "mediaImage";
-    figure.dataset.pending = newId();
-    figure.dataset.source = src;
-    figure.dataset.src = src;
-    figure.dataset.alt = img.getAttribute("alt") ?? "";
-    figure.dataset.name = img.dataset.name ?? "";
+    const id = newId();
+    const alt = img.getAttribute("alt") ?? "";
+    const name = img.dataset.name ?? "";
+    figure.dataset.pending = id;
+    figure.dataset.alt = alt;
+    figure.dataset.name = name;
+    if (src.startsWith("data:")) {
+      try {
+        figure.dataset.src = waiting.add(id, fromDataUri(src, name || alt));
+      } catch {
+        figure.dataset.failed = "This picture can't be read.";
+      }
+    } else {
+      figure.dataset.source = src;
+      figure.dataset.src = src;
+    }
     const caption = img
       .closest("figure")
       ?.querySelector("figcaption")

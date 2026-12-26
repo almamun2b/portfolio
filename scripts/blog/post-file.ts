@@ -55,7 +55,7 @@ const TYPES: Record<string, string> = {
 const fileName = (language: PostLanguage) =>
   `post.${POST_LANGUAGE[language].tag}.md`;
 
-/** A picture from the post's images folder, inside the page itself: the editor uploads it when it is pasted. */
+/** A picture from the post's images folder, inside the page itself: the editor uploads it when the post is saved. */
 function pictureIn(folder: string) {
   return (name: string): string | null => {
     const type = TYPES[path.extname(name).toLowerCase()];

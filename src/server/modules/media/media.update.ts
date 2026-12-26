@@ -160,7 +160,7 @@ export async function replaceMedia({
   const actor = await assertAccess("media");
   const before = await repo.findTarget(id);
   if (!before) throw gone();
-  const { width, height, duration, fingerprint, ...sent } = upload;
+  const { width, height, duration, ...sent } = upload;
   const file = await checkArrived(sent);
   if (file.rule.kind !== before.kind || file.visibility !== before.visibility)
     throw AppError.badRequest(
@@ -178,7 +178,6 @@ export async function replaceMedia({
           width: width ?? null,
           height: height ?? null,
           duration: duration ?? null,
-          fingerprint: fingerprint ?? null,
         },
         size: width && height ? { width, height } : null,
         replaced: true,
