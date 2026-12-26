@@ -1,4 +1,3 @@
-import AxeBuilder from "@axe-core/playwright";
 import {
   expect,
   test,
@@ -6,11 +5,14 @@ import {
   type Browser,
   type Page,
 } from "@playwright/test";
-import { env } from "../../src/env-node";
+import {
+  EMAIL,
+  PASSWORD,
+  adminSession,
+  expectNoSeriousA11yIssues,
+} from "./helpers";
 
 // One post in English and Bengali, made through the API and removed afterwards.
-const EMAIL = env.E2E_ADMIN_EMAIL;
-const PASSWORD = env.E2E_ADMIN_PASSWORD;
 
 test.describe.configure({ mode: "serial", timeout: 60_000 });
 test.skip(!EMAIL || !PASSWORD, "Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD.");
@@ -44,13 +46,7 @@ test.beforeAll(async ({ playwright }, testInfo) => {
   title.BN = `E2E বাংলা ${stamp}`;
   admin = await playwright.request.newContext({
     baseURL: testInfo.project.use.baseURL,
-  });
-  const { csrfToken } = (await (await admin.get("/api/auth/csrf")).json()) as {
-    csrfToken: string;
-  };
-  await admin.post("/api/auth/callback/credentials", {
-    form: { csrfToken, email: EMAIL ?? "", password: PASSWORD ?? "" },
-    maxRedirects: 0,
+    storageState: await adminSession(),
   });
 });
 
@@ -155,14 +151,7 @@ test("a post leads to its translation, and both are accessible", async ({
   );
   for (const path of [`/bn/blog/${slug}`, "/blog"]) {
     await page.goto(path);
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-      .analyze();
-    expect(
-      violations
-        .filter((v) => v.impact === "serious" || v.impact === "critical")
-        .map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`),
-    ).toEqual([]);
+    await expectNoSeriousA11yIssues(page);
   }
 });
 
@@ -184,9 +173,8 @@ async function write(
 test("a post is written in both languages on one page", async ({
   browser,
 }, info) => {
-  // The session of this file's setup: sign-ins are limited per address.
   const context = await browser.newContext({
-    storageState: await admin.storageState(),
+    storageState: await adminSession(),
   });
   const page = await context.newPage();
   const stamp = `${info.project.name}-${Date.now().toString(36)}`;
@@ -218,14 +206,7 @@ test("a post is written in both languages on one page", async ({
   );
   await page.getByRole("button", { name: "Create English post" }).click();
   await expect(page).toHaveURL(/\/admin\/blogs\/(?!new)/);
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-    .analyze();
-  expect(
-    violations
-      .filter((v) => v.impact === "serious" || v.impact === "critical")
-      .map((v) => v.id),
-  ).toEqual([]);
+  await expectNoSeriousA11yIssues(page);
 
   // The next new post starts empty.
   await page.goto("/admin/blogs");

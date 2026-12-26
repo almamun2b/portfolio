@@ -1,11 +1,5 @@
 import { test, type Page } from "@playwright/test";
-import {
-  EMAIL,
-  PASSWORD,
-  expect,
-  expectAccessible,
-  signIn,
-} from "./media-helpers";
+import { EMAIL, PASSWORD, expect, expectAccessible, signIn } from "./helpers";
 
 // Putting categories in order. It works on the whole list, so it runs after the
 // other tests (playwright.config.ts; alone with `--no-deps`), and each device

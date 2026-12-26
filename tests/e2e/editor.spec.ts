@@ -1,12 +1,10 @@
-import AxeBuilder from "@axe-core/playwright";
+import type { Editor } from "@tiptap/core";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { env } from "../../src/env-node";
+import { EMAIL, PASSWORD, expectNoSeriousA11yIssues, signIn } from "./helpers";
 
 // Every tool of the rich text editor, on its page of the UI kit: what it does
 // to the HTML, from the toolbar or the + menu (whichever the width leaves it
 // in) and by keyboard.
-const EMAIL = env.E2E_ADMIN_EMAIL;
-const PASSWORD = env.E2E_ADMIN_PASSWORD;
 
 test.describe.configure({ mode: "default", timeout: 90_000 });
 test.skip(!EMAIL || !PASSWORD, "needs a seeded admin");
@@ -15,20 +13,14 @@ let page: Page;
 const problems: string[] = [];
 
 test.beforeAll(async ({ browser }, info) => {
-  // One page for the whole file: signing in is rate limited.
+  // One page for the whole file.
   const context = await browser.newContext({
     baseURL: info.project.use.baseURL,
     viewport: info.project.use.viewport,
   });
   page = await context.newPage();
   page.on("pageerror", (error) => problems.push(error.message));
-  await page.goto("/admin/sign-in");
-  const field = (label: RegExp) =>
-    page.getByLabel(label).filter({ visible: true });
-  await field(/^Email/).fill(EMAIL ?? "");
-  await field(/^Password/).fill(PASSWORD ?? "");
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/admin$/);
+  await signIn(page);
 });
 test.afterAll(() => page.context().close());
 test.afterEach(() => {
@@ -43,6 +35,33 @@ const stored = (part: string | RegExp) =>
   part instanceof RegExp
     ? expect.poll(html).toMatch(part)
     : expect.poll(html).toContain(part);
+
+/** Nothing is left to happen: the editor's own selection is the one on screen. */
+async function settled() {
+  // Closing a window, changing the text and taking the focus back each wait
+  // for the next frame.
+  await page.evaluate(async () => {
+    for (let frame = 0; frame < 4; frame += 1)
+      await new Promise((done) => requestAnimationFrame(done));
+  });
+  await expect
+    .poll(() =>
+      text().evaluate((element) => {
+        const { view } = (element as unknown as { editor: Editor }).editor;
+        const { selection } = view.state;
+        const shown = getSelection();
+        // A picture or cells have no caret to compare.
+        if (!("$cursor" in selection) || !view.hasFocus()) return true;
+        if (!shown?.anchorNode || !shown.focusNode) return false;
+        return (
+          view.posAtDOM(shown.anchorNode, shown.anchorOffset) ===
+            selection.anchor &&
+          view.posAtDOM(shown.focusNode, shown.focusOffset) === selection.head
+        );
+      }),
+    )
+    .toBe(true);
+}
 
 /** Presses a tool wherever it is; `option` is what its ▾ lists. */
 async function press(name: string, option?: { list: string; name: string }) {
@@ -75,15 +94,19 @@ async function begin(source: string) {
   await page.getByRole("button", { name: "Apply" }).click();
   await expect(area).toBeHidden();
   await expect(text()).toBeFocused();
+  await settled();
 }
 
 /**
- * Moves the caret, and waits until the editor knows: the browser reports it a
- * moment later, and the next key can be faster than that on a slow machine.
+ * Moves the caret, and waits until the editor knows. A tool gives the focus
+ * back to the text one frame later and puts its old selection back with it, so
+ * that has to be over before the key; afterwards the browser reports the new
+ * place a moment late, and the next key could be faster than that.
  */
 async function caret(key: string) {
+  await settled();
   await page.keyboard.press(key);
-  await page.waitForTimeout(100);
+  await settled();
 }
 const all = () => caret("ControlOrMeta+a");
 
@@ -489,17 +512,7 @@ test("colours of another page are left behind when pasted", async () => {
 
 test("the toolbar, the + menu and every window pass axe", async () => {
   await begin("<p>Hello</p>");
-  const check = async (what: string) => {
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-      .analyze();
-    expect(
-      violations
-        .filter((v) => v.impact === "serious" || v.impact === "critical")
-        .map((v) => `${v.id}: ${v.nodes[0]?.html ?? ""}`),
-      what,
-    ).toEqual([]);
-  };
+  const check = (what: string) => expectNoSeriousA11yIssues(page, what);
   await bar().getByRole("button", { name: "Insert and more tools" }).click();
   await check("+ menu");
   await page.keyboard.press("Escape");

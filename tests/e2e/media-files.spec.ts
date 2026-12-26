@@ -7,7 +7,7 @@ import {
   PASSWORD,
   PNG,
   signIn,
-} from "./media-helpers";
+} from "./helpers";
 
 // Names, replacing and deleting files in the library, and what the editor and
 // the two languages of a post do with them.

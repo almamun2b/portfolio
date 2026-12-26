@@ -1,11 +1,8 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { env } from "../../src/env-node";
+import { EMAIL, PASSWORD, expectNoSeriousA11yIssues, signIn } from "./helpers";
 
 // CMS flows: contact messages, project/blog categories, projects, blog posts,
 // settings. They need a seeded admin and a database, like admin.spec.ts.
-const EMAIL = env.E2E_ADMIN_EMAIL;
-const PASSWORD = env.E2E_ADMIN_PASSWORD;
 
 test.describe.configure({ mode: "serial", timeout: 90_000 });
 test.skip(!EMAIL || !PASSWORD, "Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD.");
@@ -24,27 +21,6 @@ const post = { title: `E2E Post ${stamp}`, slug: `e2e-post-${stamp}` };
 
 const field = (page: Page, label: RegExp | string) =>
   page.getByLabel(label).filter({ visible: true });
-
-async function expectNoSeriousA11yIssues(page: Page) {
-  // The title streams in with the page, a moment after the address changes.
-  await expect(page).toHaveTitle(/\S/);
-  const axe = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-    .analyze();
-  expect(
-    axe.violations
-      .filter((v) => v.impact === "serious" || v.impact === "critical")
-      .map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`),
-  ).toEqual([]);
-}
-
-async function signIn(page: Page) {
-  await page.goto("/admin/sign-in");
-  await field(page, /^Email/).fill(EMAIL ?? "");
-  await field(page, /^Password/).fill(PASSWORD ?? "");
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/admin$/);
-}
 
 /** One closes and the next moves under the pointer, where it would wait; so all of them go. */
 async function dismissToasts(page: Page) {

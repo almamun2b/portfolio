@@ -1,11 +1,9 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
-import { env } from "../../src/env-node";
+import { EMAIL, PASSWORD, signInByRequest } from "./helpers";
 
 // The JSON API under /api. The first group needs nothing but a running app;
 // the second signs in and so needs a seeded admin (E2E_ADMIN_*), like the
 // admin console flows.
-const EMAIL = env.E2E_ADMIN_EMAIL;
-const PASSWORD = env.E2E_ADMIN_PASSWORD;
 
 test("the health check answers in the standard envelope", async ({
   request,
@@ -53,25 +51,14 @@ test.describe("with a session", () => {
   );
   test.describe.configure({ mode: "serial" });
 
-  // One sign-in for the whole group (the sign-in endpoint is rate limited),
-  // through the same credentials endpoint the form posts to.
+  // Through the same credentials endpoint the form posts to.
   let admin: APIRequestContext;
 
   test.beforeAll(async ({ playwright }, testInfo) => {
     admin = await playwright.request.newContext({
       baseURL: testInfo.project.use.baseURL,
     });
-    const csrf = (await (await admin.get("/api/auth/csrf")).json()) as {
-      csrfToken: string;
-    };
-    const response = await admin.post("/api/auth/callback/credentials", {
-      form: {
-        csrfToken: csrf.csrfToken,
-        email: EMAIL ?? "",
-        password: PASSWORD ?? "",
-      },
-      maxRedirects: 0,
-    });
+    const response = await signInByRequest(admin);
     expect(response.status()).toBe(302);
     expect(response.headers()["set-cookie"]).toContain("session-token");
   });

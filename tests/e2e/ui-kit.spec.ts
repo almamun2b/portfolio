@@ -1,12 +1,14 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { env } from "../../src/env-node";
-import { expectAccessible } from "./media-helpers";
+import {
+  EMAIL,
+  PASSWORD,
+  a11yViolations,
+  expectAccessible,
+  signIn,
+} from "./helpers";
 
 // The UI kit shows every component, so it is where they are tested: each page
 // is checked with axe, and the custom controls are worked by keyboard.
-const EMAIL = env.E2E_ADMIN_EMAIL;
-const PASSWORD = env.E2E_ADMIN_PASSWORD;
 
 // In order on one worker; a failure signs in again and carries on.
 test.describe.configure({ mode: "default", timeout: 90_000 });
@@ -28,7 +30,7 @@ let page: Page;
 const problems: string[] = [];
 
 test.beforeAll(async ({ browser }, info) => {
-  // One page for the whole file: signing in is rate limited.
+  // One page for the whole file.
   const context = await browser.newContext({
     baseURL: info.project.use.baseURL,
     viewport: info.project.use.viewport,
@@ -38,13 +40,7 @@ test.beforeAll(async ({ browser }, info) => {
   page.on("console", (message) => {
     if (message.type() === "error") problems.push(message.text());
   });
-  await page.goto("/admin/sign-in");
-  const field = (label: RegExp) =>
-    page.getByLabel(label).filter({ visible: true });
-  await field(/^Email/).fill(EMAIL ?? "");
-  await field(/^Password/).fill(PASSWORD ?? "");
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/admin$/);
+  await signIn(page);
 });
 test.afterAll(() => page.context().close());
 
@@ -71,11 +67,9 @@ for (const section of SECTIONS) {
   test(`kit page ${section} is accessible and fits`, async () => {
     problems.length = 0;
     await open(section);
-    const axe = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-      .analyze();
+    const violations = await a11yViolations(page);
     expect(
-      axe.violations.map(
+      violations.map(
         (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`,
       ),
     ).toEqual([]);
@@ -176,9 +170,7 @@ test("emoji and special characters go in at the cursor of a field", async () => 
   const search = emoji.getByRole("textbox", { name: "Search emoji" });
   await expect(search).toBeFocused();
   await expect(emoji).toBeInViewport({ ratio: 1 });
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-    .analyze();
+  const violations = await a11yViolations(page);
   expect(violations.map(({ id }) => id)).toEqual([]);
   await search.fill("rocket");
   await page.keyboard.press("Enter");
@@ -476,6 +468,8 @@ test("a date is picked by keyboard and a limit is respected", async () => {
   await open("/dates");
   const trigger = button(/^Any day/);
   await trigger.click();
+  // The calendar takes the focus once it is open.
+  await expect(page.locator('[role="grid"] button:focus')).toBeVisible();
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Enter");
   await expect(button(/^Any day: \d+ \w+ \d{4}/)).toBeFocused();
