@@ -1,4 +1,5 @@
 import type { Paginated, MediaDetailDTO, MediaDTO } from "@/lib/dto";
+import { partsOf } from "@/lib/media/pathname";
 import type { MediaDriver } from "@/lib/media/storage-config";
 import type { MediaListParams } from "@/lib/schemas/media";
 import { CACHE_TAGS } from "@/server/core/cache";
@@ -98,8 +99,15 @@ export async function findFile(
     row && {
       driver: driverOf(row.driver),
       pathname: row.pathname,
-      // Another file always gets another address, so these two tell them apart.
-      etag: `"${row.id}-${row.size.toString(36)}"`,
+      // A file that is replaced gets another name, which tells the two apart
+      // where the address stays the same (/resume.pdf).
+      etag: `"${row.id}-${row.size.toString(36)}-${partsOf(url).name}"`,
     }
   );
+}
+
+/** Which file of the library is at an address. */
+export async function findFileId(url: string): Promise<string | null> {
+  await requireAccess("media");
+  return (await repo.findByUrl(url))?.id ?? null;
 }

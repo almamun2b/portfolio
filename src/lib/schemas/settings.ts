@@ -69,10 +69,10 @@ export const profileFormSchema = z.object({
   resumeHref: z
     .string()
     .trim()
-    .regex(/^\/[^\s]+\.pdf$/, "Use a path like /resume.pdf.")
+    .regex(/^\/[^\s]+\.pdf$/, "The resume has to be a PDF.")
     .refine(
       (path) => !isPrivateMediaUrl(path),
-      "Visitors can't open a private file. Upload it as a public one.",
+      "Visitors can't open a private file. Choose a public one.",
     ),
   resumeFileName: text(120),
   languages: linesField().default([]),

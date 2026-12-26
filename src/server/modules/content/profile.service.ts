@@ -10,6 +10,7 @@ import {
   skillGroups as rawSkills,
 } from "@/content/services";
 import { yearsSince } from "@/lib/dates";
+import { RESUME_HREF } from "@/lib/resume";
 import { CACHE_TAGS } from "@/server/core/cache";
 import {
   readAssistantEnabled,
@@ -60,8 +61,18 @@ export async function getProfile(): Promise<Profile> {
   const years = String(yearsSince(profile.careerStart));
   return {
     ...profile,
+    // The site links to one address; the file behind it can change.
+    resume: { ...profile.resume, href: RESUME_HREF },
     about: profile.about.map((p) => p.replaceAll("{years}", years)),
   };
+}
+
+/** Where the CV behind /resume.pdf is: a file of the library, or /resume.pdf itself until one is uploaded. */
+export async function getResumeSource(): Promise<string> {
+  "use cache";
+  cacheTag(CACHE_TAGS.SETTINGS);
+  cacheLife("days");
+  return (await readProfile()).resume.href;
 }
 
 export async function getSocials(): Promise<Social[]> {

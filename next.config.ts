@@ -88,6 +88,8 @@ const isDev = env.NODE_ENV === "development";
 const nextConfig: NextConfig = {
   output: "standalone",
   outputFileTracingRoot: root,
+  // Read by path, which the build can miss (media.controller.ts).
+  outputFileTracingIncludes: { "/resume.pdf": ["./src/assets/resume.pdf"] },
   turbopack: { root },
   poweredByHeader: false,
   typedRoutes: true,

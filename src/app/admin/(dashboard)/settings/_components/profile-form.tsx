@@ -15,9 +15,11 @@ const loadSchema = () =>
 
 export function ProfileForm({
   profile,
+  resumeId,
   techOptions,
 }: {
   profile: ProfileFormInput;
+  resumeId: string | null;
   techOptions: { value: string; label: string }[];
 }) {
   const router = useRouter();
@@ -38,7 +40,7 @@ export function ProfileForm({
       </Card>
       <Card className="flex flex-col gap-5 p-5 sm:p-6">
         <h2 className="text-lg font-semibold">Contact and availability</h2>
-        <ProfileContactFields profile={profile} />
+        <ProfileContactFields profile={profile} resumeId={resumeId} />
       </Card>
       <div className="flex justify-end">
         <SubmitButton pendingLabel="Saving">

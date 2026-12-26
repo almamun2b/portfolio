@@ -1,8 +1,10 @@
 import "server-only";
 import type { NextRequest } from "next/server";
+import { readFile as readFromDisk } from "node:fs/promises";
+import nodePath from "node:path";
 import { z } from "zod";
 import type { UpdatedMediaDTO } from "@/lib/dto";
-import { mediaUrl, parseKey } from "@/lib/media/pathname";
+import { MEDIA_ROUTE, mediaUrl, parseKey } from "@/lib/media/pathname";
 import {
   mediaBodySchema,
   mediaIdSchema,
@@ -18,6 +20,7 @@ import {
   problemOf,
   type MediaStorage,
 } from "@/server/core/storage";
+import { getResumeSource } from "@/server/modules/content/profile.service";
 import { getStaff } from "@/server/modules/auth/auth.guard";
 import { movedTo } from "./media.addresses";
 import { mediaTags } from "./media.constants";
@@ -171,7 +174,17 @@ export async function readFileRoute(
   req: NextRequest,
   { params }: { params: Promise<{ path: string[] }> },
 ): Promise<Response> {
-  const path = (await params).path.join("/");
+  return readFile(req, (await params).path.join("/"));
+}
+
+/** `cache` is the Cache-Control of a public file. */
+async function readFile(
+  req: NextRequest,
+  path: string,
+  // A day: long enough for a CDN to help, short enough for a deleted file to
+  // disappear.
+  cache = "public, max-age=86400, s-maxage=86400",
+): Promise<Response> {
   const key = parseKey(path);
   if (!key || key.temporary) return missingFile();
   const isPrivate = key.visibility === "PRIVATE";
@@ -193,11 +206,7 @@ export async function readFileRoute(
     const headers = {
       "X-Content-Type-Options": "nosniff",
       ETag: etag,
-      // A day: long enough for a CDN to help, short enough for a deleted
-      // file to disappear.
-      "Cache-Control": isPrivate
-        ? "private, no-store"
-        : "public, max-age=86400, s-maxage=86400",
+      "Cache-Control": isPrivate ? "private, no-store" : cache,
     };
     if (knows(req.headers.get("if-none-match"), etag))
       return new Response(null, { status: 304, headers });
@@ -219,4 +228,24 @@ export async function readFileRoute(
       headers: { "Cache-Control": "private, no-store" },
     });
   }
+}
+
+/** Asked again each time, so a new CV shows at once; one that is unchanged costs only the question. */
+const ALWAYS_ASK = "public, max-age=0, must-revalidate";
+
+/**
+ * The CV at /resume.pdf: the file chosen in Settings, or the one that comes
+ * with the site. The file is given right here, so the address stays the same.
+ */
+export async function readResumeRoute(req: NextRequest): Promise<Response> {
+  const source = await getResumeSource();
+  const folder = `${MEDIA_ROUTE}/`;
+  if (source.startsWith(folder))
+    return readFile(req, source.slice(folder.length), ALWAYS_ASK);
+  const first = await readFromDisk(
+    nodePath.join(process.cwd(), "src/assets/resume.pdf"),
+  );
+  return new Response(new Uint8Array(first), {
+    headers: { "Content-Type": "application/pdf", "Cache-Control": ALWAYS_ASK },
+  });
 }

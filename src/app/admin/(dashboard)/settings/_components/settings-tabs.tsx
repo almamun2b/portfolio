@@ -12,6 +12,7 @@ import { SyncFilesCard } from "./sync-files-card";
 
 export function SettingsTabs({
   profile,
+  resumeId,
   socials,
   assistantEnabled,
   storage,
@@ -19,6 +20,8 @@ export function SettingsTabs({
   techOptions,
 }: {
   profile: ProfileFormInput;
+  /** The resume's file in the library, once one was uploaded. */
+  resumeId: string | null;
   socials: Record<string, string>;
   assistantEnabled: boolean;
   /** Null for someone who may not change it, as below. */
@@ -40,7 +43,11 @@ export function SettingsTabs({
         ) : null}
       </TabsList>
       <TabsPanel value="profile">
-        <ProfileForm profile={profile} techOptions={techOptions} />
+        <ProfileForm
+          profile={profile}
+          resumeId={resumeId}
+          techOptions={techOptions}
+        />
       </TabsPanel>
       <TabsPanel value="socials">
         <SocialsForm socials={socials} />
