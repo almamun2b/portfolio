@@ -225,6 +225,7 @@ test("separate project and blog categories, a project, and a post go from draft 
   await editor.click();
   await page.keyboard.type("Hello from the editor");
   await page.getByRole("button", { name: "Bold" }).click();
+  await expect(editor).toBeFocused();
   await page.keyboard.type(" and bold text");
   // What the newer tools write has to come through the server unchanged.
   const styled = [
