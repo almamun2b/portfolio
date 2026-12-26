@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
-import { isAdminRole } from "@/lib/auth/safe-path";
+import { isRole } from "@/lib/auth/permissions";
 import {
   SESSION_ABSOLUTE_MS,
   judgeSession,
@@ -79,7 +79,7 @@ export async function validateSession(
 ): Promise<ValidSession | null> {
   const row = await sessions.findByTokenHash(sha256(token));
   if (!row) return null;
-  if (row.user.status !== "ACTIVE" || !isAdminRole(row.user.role)) return null;
+  if (row.user.status !== "ACTIVE" || !isRole(row.user.role)) return null;
   if (judgeSession(row) !== "valid") return null;
   if (needsTouch(row)) {
     // Throttled bookkeeping: the response doesn't wait for it.

@@ -16,7 +16,7 @@ import {
 } from "./blog-categories.service";
 
 export const createBlogCategoryAction = adminAction(
-  "blogCategory.create",
+  "blogCategories.create",
   createBlogCategorySchema,
   async (data) => {
     await createBlogCategory(data);
@@ -25,7 +25,7 @@ export const createBlogCategoryAction = adminAction(
 );
 
 export const updateBlogCategoryAction = adminAction(
-  "blogCategory.update",
+  "blogCategories.update",
   updateBlogCategorySchema,
   async (data) => {
     await updateBlogCategory(data);
@@ -34,7 +34,7 @@ export const updateBlogCategoryAction = adminAction(
 );
 
 export const deleteBlogCategoryAction = adminAction(
-  "blogCategory.delete",
+  "blogCategories.delete",
   blogCategoryIdSchema,
   async (data) => {
     await deleteBlogCategory(data.id);
@@ -43,7 +43,7 @@ export const deleteBlogCategoryAction = adminAction(
 );
 
 export const reorderBlogCategoriesAction = adminAction(
-  "blogCategory.reorder",
+  "blogCategories.reorder",
   reorderBlogCategoriesSchema,
   async (data) => {
     await reorderBlogCategories(data.ids);

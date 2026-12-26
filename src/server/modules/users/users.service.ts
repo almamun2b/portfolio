@@ -9,7 +9,7 @@ import { CACHE_TAGS } from "@/server/core/cache";
 import { AppError } from "@/server/core/errors/app-error";
 import { transaction, type Tx } from "@/server/core/transaction";
 import { hashPassword } from "@/server/core/password";
-import { assertAdmin, requireAdmin } from "@/server/modules/auth/auth.guard";
+import { assertAccess, requireAccess } from "@/server/modules/auth/auth.guard";
 import { cacheLife, cacheTag } from "next/cache";
 import "server-only";
 import * as sessions from "../sessions/sessions.repository";
@@ -31,7 +31,7 @@ const gone = () => AppError.notFound("That user no longer exists.");
 export async function listUsers(
   params: UserListParams,
 ): Promise<Paginated<UserDTO>> {
-  await requireAdmin();
+  await requireAccess("users");
   return listUsersCached(params);
 }
 
@@ -48,7 +48,7 @@ async function listUsersCached(
 
 /** Null when the id doesn't exist (the page responds with notFound()). */
 export async function getUserById(id: string): Promise<UserDTO | null> {
-  await requireAdmin();
+  await requireAccess("users");
   return getUserByIdCached(id);
 }
 
@@ -65,8 +65,9 @@ async function getUserByIdCached(id: string): Promise<UserDTO | null> {
 // by the action/route wrapper, so a service stays pure business logic.
 
 export async function createUser(input: CreateUserInput): Promise<UserDTO> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("users");
   const email = input.email.trim().toLowerCase();
+  const role = input.role ?? "EDITOR";
   if (await repo.emailExists(email)) throw emailTaken();
   const passwordHash = await hashPassword(input.password);
   try {
@@ -75,6 +76,7 @@ export async function createUser(input: CreateUserInput): Promise<UserDTO> {
         {
           name: input.name.trim(),
           email,
+          role,
           passwordHash,
           passwordChangedAt: new Date(),
         },
@@ -86,7 +88,7 @@ export async function createUser(input: CreateUserInput): Promise<UserDTO> {
           action: "user.create",
           targetType: "user",
           targetId: created.id,
-          metadata: { email },
+          metadata: { email, role },
         },
         tx,
       );
@@ -100,14 +102,21 @@ export async function createUser(input: CreateUserInput): Promise<UserDTO> {
 }
 
 export async function updateUser(input: UpdateUserInput): Promise<UserDTO> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("users");
   const before = await repo.findById(input.id);
   if (!before) throw gone();
   const email = input.email.trim().toLowerCase();
   const name = input.name.trim();
+  const role = input.role ?? before.role;
+  if (role !== before.role && before.id === actor.id)
+    throw AppError.conflict("You can't change your own role.", {
+      role: ["Another admin has to change your role."],
+    });
   try {
     const row = await transaction(async (tx) => {
-      const updated = await repo.update(input.id, { name, email }, tx);
+      if (role !== "ADMIN" && before.role === "ADMIN")
+        await assertAnotherActiveAdmin(tx, input.id);
+      const updated = await repo.update(input.id, { name, email, role }, tx);
       await writeAudit(
         {
           actorId: actor.id,
@@ -115,8 +124,8 @@ export async function updateUser(input: UpdateUserInput): Promise<UserDTO> {
           targetType: "user",
           targetId: input.id,
           metadata: {
-            from: { name: before.name, email: before.email },
-            to: { name, email },
+            from: { name: before.name, email: before.email, role: before.role },
+            to: { name, email, role },
           },
         },
         tx,
@@ -149,7 +158,7 @@ export async function setUserStatus(
   id: string,
   status: "ACTIVE" | "DISABLED",
 ): Promise<UserDTO> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("users");
   if (id === actor.id && status === "DISABLED") {
     throw AppError.conflict("You can't disable your own account.");
   }
@@ -180,7 +189,7 @@ export async function setUserStatus(
 }
 
 export async function deleteUser(id: string): Promise<void> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("users");
   if (id === actor.id) {
     throw AppError.conflict("You can't delete your own account.");
   }
@@ -208,7 +217,7 @@ export async function setUserPassword(
   id: string,
   password: string,
 ): Promise<void> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("users");
   if (id === actor.id) {
     throw AppError.conflict("Change your own password from your account page.");
   }

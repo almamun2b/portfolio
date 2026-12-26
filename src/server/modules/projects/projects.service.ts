@@ -11,7 +11,7 @@ import { writeAudit } from "@/server/core/audit";
 import { CACHE_TAGS } from "@/server/core/cache";
 import { AppError } from "@/server/core/errors/app-error";
 import { transaction } from "@/server/core/transaction";
-import { assertAdmin, requireAdmin } from "@/server/modules/auth/auth.guard";
+import { assertAccess, requireAccess } from "@/server/modules/auth/auth.guard";
 import { cacheLife, cacheTag } from "next/cache";
 import "server-only";
 import { claimSlug, forgetSlug, moveSlug } from "../content/slug-redirects";
@@ -32,7 +32,7 @@ const gone = () => AppError.notFound("That project no longer exists.");
 export async function listProjects(
   params: ProjectListParams,
 ): Promise<Paginated<ProjectAdminDTO>> {
-  await requireAdmin();
+  await requireAccess("projects");
   return listProjectsCached(params);
 }
 
@@ -49,7 +49,7 @@ async function listProjectsCached(
 export async function getProjectById(
   id: string,
 ): Promise<ProjectAdminDTO | null> {
-  await requireAdmin();
+  await requireAccess("projects");
   return getProjectByIdCached(id);
 }
 
@@ -125,7 +125,7 @@ function publishedAtFor(
 export async function createProject(
   input: ProjectInput,
 ): Promise<ProjectAdminDTO> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("projects");
   const parsed = projectBodySchema.parse(input);
   await assertCategories(parsed.categoryIds);
   const data = await toData(parsed);
@@ -166,7 +166,7 @@ export async function createProject(
 export async function updateProject(
   input: UpdateProjectInput,
 ): Promise<ProjectAdminDTO> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("projects");
   const { id, ...rest } = input;
   const parsed = projectBodySchema.parse(rest);
   const before = await repo.findById(id);
@@ -215,7 +215,7 @@ export async function updateProject(
 }
 
 export async function deleteProject(id: string): Promise<void> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("projects");
   const target = await repo.findById(id);
   if (!target) throw gone();
   await transaction(async (tx) => {

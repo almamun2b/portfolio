@@ -8,7 +8,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
-import { requireAdmin } from "@/server/modules/auth/auth.guard";
+import { requireAccess } from "@/server/modules/auth/auth.guard";
 import { listUserSessions } from "@/server/modules/sessions/sessions.service";
 import { ChangePasswordForm } from "./_components/change-password-form";
 import { ProfileCard } from "./_components/profile-card";
@@ -16,7 +16,7 @@ import { ProfileCard } from "./_components/profile-card";
 export const metadata: Metadata = { title: "Account" };
 
 export default async function AccountPage() {
-  const admin = await requireAdmin();
+  const admin = await requireAccess("account");
   const sessions = await listUserSessions(admin.id);
 
   return (
@@ -29,6 +29,7 @@ export default async function AccountPage() {
         name={admin.name}
         email={admin.email}
         imageUrl={admin.imageUrl}
+        role={admin.role}
       />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <Card>

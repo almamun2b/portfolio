@@ -9,6 +9,8 @@ import {
 } from "@/lib/schemas/content";
 import {
   assistantEnabledSchema,
+  EDITOR_POSTS,
+  type EditorPosts,
   socialsStoredSchema,
   type ProfileFormInput,
   type profileFormSchema,
@@ -43,6 +45,12 @@ export async function readAssistantEnabled(): Promise<boolean> {
 export async function readStorageDriver(): Promise<MediaDriver | null> {
   const value = await repo.read("storage");
   return value === undefined ? null : z.enum(MEDIA_DRIVERS).parse(value);
+}
+
+/** Every post, until an admin decides otherwise. */
+export async function readEditorPosts(): Promise<EditorPosts> {
+  const value = await repo.read("editors");
+  return value === undefined ? "all" : z.enum(EDITOR_POSTS).parse(value);
 }
 
 type ProfileForm = z.output<typeof profileFormSchema>;

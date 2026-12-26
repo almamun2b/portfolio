@@ -10,20 +10,47 @@ import { postSelect, postSummarySelect, type PostRow } from "./posts.model";
 
 const connect = (ids: string[]) => ids.map((id) => ({ id }));
 
+/** Written by someone else, or by an account that is gone. */
+const notBy = (authorId: string) => ({
+  OR: [{ authorId: null }, { authorId: { not: authorId } }],
+});
+
+/** Leaves out the posts that have a copy by someone else. */
+async function onlyBy(authorId: string | undefined) {
+  if (!authorId) return {};
+  const others = await db.post.findMany({
+    where: notBy(authorId),
+    select: { slug: true },
+    distinct: ["slug"],
+  });
+  return { slug: { notIn: others.map(({ slug }) => slug) } };
+}
+
 // ---- admin -----------------------------------------------------------------
 
-export async function findPage(params: PostListParams) {
+/** Whether someone else wrote a language of this post. False for a slug nobody uses. */
+export async function hasOtherAuthor(
+  slug: string,
+  authorId: string,
+  client: Tx = db,
+): Promise<boolean> {
+  return (await client.post.count({ where: { slug, ...notBy(authorId) } })) > 0;
+}
+
+/** `authorId`: only posts that are entirely by this person. */
+export async function findPage(params: PostListParams, authorId?: string) {
   const { data, meta } = await new QueryBuilder(db.post)
     .search({
       searchText: params.searchTerm,
       fields: [...POST_SEARCHABLE_FIELDS],
     })
     .filter({ status: params.status, language: params.language })
-    .where(
-      params.categoryId
+    .where({
+      ...(params.categoryId
         ? { blogCategories: { some: { id: params.categoryId } } }
-        : {},
-    )
+        : {}),
+      ...(await onlyBy(authorId)),
+    })
     .orderBy([{ [params.sortBy]: params.sortOrder }, { id: "asc" }])
     .paginate({ page: params.page, limit: params.limit })
     .select(postSelect)
@@ -32,17 +59,21 @@ export async function findPage(params: PostListParams) {
 }
 
 /** The slugs of one list page, and how many there are. A post is listed when either copy matches. */
-export async function findSlugPage({
-  page,
-  limit,
-  searchTerm,
-  status,
-  categoryId,
-  sortBy,
-  sortOrder,
-}: PostListParams): Promise<{ slugs: string[]; total: number }> {
+export async function findSlugPage(
+  {
+    page,
+    limit,
+    searchTerm,
+    status,
+    categoryId,
+    sortBy,
+    sortOrder,
+  }: PostListParams,
+  authorId?: string,
+): Promise<{ slugs: string[]; total: number }> {
   const where = {
     status,
+    ...(await onlyBy(authorId)),
     ...(categoryId ? { blogCategories: { some: { id: categoryId } } } : {}),
     ...(searchTerm
       ? {

@@ -13,7 +13,7 @@ import { formatBytes } from "@/lib/files";
 import { formatDateTime, formatDuration } from "@/lib/format";
 import { KIND_LABELS } from "@/lib/media/rules";
 import { DRIVER_LABELS } from "@/lib/media/storage-config";
-import { requireAdmin } from "@/server/modules/auth/auth.guard";
+import { requireAccess } from "@/server/modules/auth/auth.guard";
 import { getMediaById } from "@/server/modules/media/media.service";
 import { CopyLink } from "./_components/copy-link";
 import { MediaDetailsForm } from "./_components/media-details-form";
@@ -92,7 +92,7 @@ function Usage({ usage, visibility }: MediaDetailDTO) {
 export default async function MediaDetailPage({
   params,
 }: PageProps<"/admin/media/[id]">) {
-  await requireAdmin();
+  await requireAccess("media");
   const { id } = await params;
   const media = await getMediaById(id);
   if (!media) notFound();

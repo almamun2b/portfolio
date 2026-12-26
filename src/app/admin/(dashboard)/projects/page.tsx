@@ -7,7 +7,7 @@ import { SearchInput } from "@/components/ui/search-input";
 import { ButtonLink } from "@/components/ui/button-link";
 import { projectListParamsSchema } from "@/lib/schemas/projects";
 import { first, firstOf, withParams } from "@/lib/url-state";
-import { requireAdmin } from "@/server/modules/auth/auth.guard";
+import { requireAccess } from "@/server/modules/auth/auth.guard";
 import { listProjects } from "@/server/modules/projects/projects.service";
 import { listAllProjectCategories } from "@/server/modules/project-categories/project-categories.service";
 import { Plus } from "lucide-react";
@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "Projects" };
 export default async function ProjectsPage({
   searchParams,
 }: PageProps<"/admin/projects">) {
-  await requireAdmin();
+  await requireAccess("projects");
   const query = await searchParams;
   const params = projectListParamsSchema.parse(
     firstOf(query, [

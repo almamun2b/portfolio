@@ -1,14 +1,16 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
+import { can } from "@/lib/auth/permissions";
 import type { SessionDTO } from "@/lib/dto";
 import { writeAudit } from "@/server/core/audit";
 import { CACHE_TAGS } from "@/server/core/cache";
 import { AppError } from "@/server/core/errors/app-error";
 import { transaction } from "@/server/core/transaction";
 import {
-  assertAdmin,
+  assertAccess,
   getSession,
-  requireAdmin,
+  requireAccess,
+  type StaffUser,
 } from "@/server/modules/auth/auth.guard";
 import { toSessionDTO } from "./sessions.model";
 import * as repo from "./sessions.repository";
@@ -21,9 +23,13 @@ async function listActiveSessionsCached(userId: string) {
   return rows.map(toSessionDTO);
 }
 
+/** What it takes to see or end sessions: your own are part of your account. */
+const neededFor = (userId: string, staff: StaffUser) =>
+  userId === staff.id ? "account" : "users";
+
 /** Active (not revoked, not expired) sessions of one user. */
 export async function listUserSessions(userId: string): Promise<SessionDTO[]> {
-  await requireAdmin();
+  await requireAccess(neededFor(userId, await requireAccess("account")));
   const currentId = (await getSession())?.sessionId;
   const rows = await listActiveSessionsCached(userId);
   return rows.map((r) => ({ ...r, current: r.id === currentId }));
@@ -32,9 +38,11 @@ export async function listUserSessions(userId: string): Promise<SessionDTO[]> {
 export async function revokeSession(
   sessionId: string,
 ): Promise<{ userId: string }> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("account");
   const row = await repo.findById(sessionId);
-  if (!row) throw AppError.notFound("That session no longer exists.");
+  // Someone else's session is as good as gone to an editor.
+  if (!row || !can(actor.role, neededFor(row.userId, actor)))
+    throw AppError.notFound("That session no longer exists.");
   if ((await getSession())?.sessionId === sessionId) {
     throw AppError.conflict("That's this device. Use Sign out instead.");
   }
@@ -60,7 +68,8 @@ export async function revokeSession(
 export async function revokeAllSessions(
   userId: string,
 ): Promise<{ count: number }> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("account");
+  await assertAccess(neededFor(userId, actor));
   const keep =
     userId === actor.id ? (await getSession())?.sessionId : undefined;
   return transaction(async (tx) => {

@@ -2,7 +2,8 @@
 
 import type { ComponentProps } from "react";
 import { Tabs, TabsList, TabsPanel, TabsTrigger } from "@/components/ui/tabs";
-import type { ProfileFormInput } from "@/lib/schemas/settings";
+import type { EditorPosts, ProfileFormInput } from "@/lib/schemas/settings";
+import { EditorsForm } from "./editors-form";
 import { ProfileForm } from "./profile-form";
 import { AssistantForm } from "./assistant-form";
 import { SocialsForm } from "./socials-form";
@@ -14,12 +15,15 @@ export function SettingsTabs({
   socials,
   assistantEnabled,
   storage,
+  editorPosts,
   techOptions,
 }: {
   profile: ProfileFormInput;
   socials: Record<string, string>;
   assistantEnabled: boolean;
-  storage: ComponentProps<typeof SyncFilesCard>;
+  /** Null for someone who may not change it, as below. */
+  storage: ComponentProps<typeof SyncFilesCard> | null;
+  editorPosts: EditorPosts | null;
   techOptions: { value: string; label: string }[];
 }) {
   return (
@@ -28,7 +32,12 @@ export function SettingsTabs({
         <TabsTrigger value="profile">Profile</TabsTrigger>
         <TabsTrigger value="socials">Social links</TabsTrigger>
         <TabsTrigger value="assistant">Assistant</TabsTrigger>
-        <TabsTrigger value="storage">File storage</TabsTrigger>
+        {storage ? (
+          <TabsTrigger value="storage">File storage</TabsTrigger>
+        ) : null}
+        {editorPosts ? (
+          <TabsTrigger value="editors">Editors</TabsTrigger>
+        ) : null}
       </TabsList>
       <TabsPanel value="profile">
         <ProfileForm profile={profile} techOptions={techOptions} />
@@ -39,12 +48,19 @@ export function SettingsTabs({
       <TabsPanel value="assistant">
         <AssistantForm enabled={assistantEnabled} />
       </TabsPanel>
-      <TabsPanel value="storage">
-        <div className="flex flex-col gap-6">
-          <StorageForm {...storage} />
-          <SyncFilesCard {...storage} />
-        </div>
-      </TabsPanel>
+      {storage ? (
+        <TabsPanel value="storage">
+          <div className="flex flex-col gap-6">
+            <StorageForm {...storage} />
+            <SyncFilesCard {...storage} />
+          </div>
+        </TabsPanel>
+      ) : null}
+      {editorPosts ? (
+        <TabsPanel value="editors">
+          <EditorsForm editorPosts={editorPosts} />
+        </TabsPanel>
+      ) : null}
     </Tabs>
   );
 }

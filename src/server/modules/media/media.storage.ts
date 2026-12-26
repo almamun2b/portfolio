@@ -13,7 +13,7 @@ import {
   problemOf,
   type MediaStorage,
 } from "@/server/core/storage";
-import { requireAdmin } from "@/server/modules/auth/auth.guard";
+import { requireAccess } from "@/server/modules/auth/auth.guard";
 import { readStorageDriver } from "@/server/modules/settings/settings.model";
 import * as repo from "./media.repository";
 
@@ -34,7 +34,7 @@ export const uploadDriver = async (): Promise<MediaDriver> =>
 
 /** For the media page: why nothing can be uploaded, or null. */
 export async function uploadProblem(): Promise<string | null> {
-  await requireAdmin();
+  await requireAccess("media");
   return problemOf(await uploadDriver());
 }
 
@@ -67,7 +67,7 @@ export async function listStorageChoices(): Promise<{
   /** Files in the current store that Sync would bring to the right folder. */
   misplaced: number;
 }> {
-  await requireAdmin();
+  await requireAccess("storage");
   const current = await uploadDriver();
   const [stored, misplaced] = await Promise.all([
     repo.countByDriver(),

@@ -2,7 +2,7 @@ import type { Paginated, MediaDetailDTO, MediaDTO } from "@/lib/dto";
 import type { MediaDriver } from "@/lib/media/storage-config";
 import type { MediaListParams } from "@/lib/schemas/media";
 import { CACHE_TAGS } from "@/server/core/cache";
-import { requireAdmin } from "@/server/modules/auth/auth.guard";
+import { requireAccess } from "@/server/modules/auth/auth.guard";
 import { cacheLife, cacheTag } from "next/cache";
 import "server-only";
 import { driverOf, toMediaDTO } from "./media.model";
@@ -13,7 +13,7 @@ import * as repo from "./media.repository";
 export async function listMedia(
   params: MediaListParams,
 ): Promise<Paginated<MediaDTO>> {
-  await requireAdmin();
+  await requireAccess("media");
   return listMediaCached(params);
 }
 
@@ -32,7 +32,7 @@ export async function getMediaTotals(): Promise<{
   count: number;
   size: number;
 }> {
-  await requireAdmin();
+  await requireAccess("media");
   return getMediaTotalsCached();
 }
 
@@ -45,7 +45,7 @@ async function getMediaTotalsCached() {
 
 /** Null when the id doesn't exist (the page responds with notFound()). */
 export async function getMediaById(id: string): Promise<MediaDetailDTO | null> {
-  await requireAdmin();
+  await requireAccess("media");
   return getMediaByIdCached(id);
 }
 

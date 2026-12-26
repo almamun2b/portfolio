@@ -100,7 +100,7 @@ export function UserRowActions({
           Delete
         </DropdownItem>
       </Dropdown>
-      <UserOverlays user={user} panels={panels} />
+      <UserOverlays user={user} isSelf={isSelf} panels={panels} />
     </>
   );
 }

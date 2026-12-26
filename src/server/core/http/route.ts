@@ -2,15 +2,16 @@ import "server-only";
 import type { NextRequest } from "next/server";
 import type { z } from "zod";
 import type { PaginationMeta } from "@/lib/dto";
+import { can, permissionOf, type GuardedName } from "@/lib/auth/permissions";
 import { expireTags } from "@/server/core/cache";
 import { AppError } from "@/server/core/errors/app-error";
 import { normalizeError } from "@/server/core/errors/normalize";
 import { toFieldErrors } from "@/server/core/errors/zod-error";
 import { logger, newRequestId } from "@/server/core/logger";
 import {
-  getAdmin,
   getSession,
-  type AdminUser,
+  getStaff,
+  type StaffUser,
 } from "@/server/modules/auth/auth.guard";
 import { assertSameOrigin, readBody } from "./request";
 import { fail, ok } from "./response";
@@ -31,16 +32,20 @@ interface Parts<P, Q, B> {
   body: B;
 }
 
-interface Config<
+/**
+ * "admin" needs a signed-in user whose role allows it, by the first part of
+ * the name ("posts.create" needs `posts`); "public" needs nothing. The name is
+ * also what the logs show.
+ */
+type Access =
+  { name: GuardedName; auth: "admin" } | { name: string; auth: "public" };
+
+type Config<
   T,
   P extends z.ZodType,
   Q extends z.ZodType,
   B extends z.ZodType,
-> {
-  /** Used in logs, e.g. "users.create". */
-  name: string;
-  /** "admin" needs a signed-in admin; "public" needs nothing. */
-  auth: "admin" | "public";
+> = Access & {
   params?: P;
   query?: Q;
   body?: B;
@@ -52,10 +57,10 @@ interface Config<
     input: Parts<z.output<P>, z.output<Q>, z.output<B>>,
     result: T,
   ) => readonly string[];
-}
+};
 
 interface Ctx<P, Q, B> extends Parts<P, Q, B> {
-  admin: AdminUser | null;
+  staff: StaffUser | null;
   req: NextRequest;
 }
 
@@ -85,13 +90,11 @@ function parse<S extends z.ZodType>(schema: S | undefined, value: unknown) {
   return parsed.data;
 }
 
-async function authenticate(
-  required: "admin" | "public",
-): Promise<AdminUser | null> {
-  if (required === "public") return null;
-  const admin = await getAdmin();
-  if (admin) return admin;
-  // A signed-in non-admin must not learn the API exists.
+async function authenticate(access: Access): Promise<StaffUser | null> {
+  if (access.auth === "public") return null;
+  const staff = await getStaff();
+  if (staff && can(staff.role, permissionOf(access.name))) return staff;
+  // Someone signed in without the permission must not learn the API exists.
   if (await getSession()) throw AppError.notFound("Not found.");
   throw AppError.unauthorized();
 }
@@ -110,7 +113,7 @@ export function apiRoute<
     const started = Date.now();
     try {
       assertSameOrigin(req);
-      const admin = await authenticate(config.auth);
+      const staff = await authenticate(config);
       const input: Parts<z.output<P>, z.output<Q>, z.output<B>> = {
         params: parse(config.params, await context.params),
         query: parse(
@@ -119,11 +122,11 @@ export function apiRoute<
         ),
         body: parse(config.body, config.body ? await readBody(req) : undefined),
       };
-      const result = await handler({ ...input, admin, req });
+      const result = await handler({ ...input, staff, req });
       if (config.tags) expireTags(config.tags(input, result));
       logger.info("route.ok", {
         route: config.name,
-        actorId: admin?.id,
+        actorId: staff?.id,
         requestId,
         ms: Date.now() - started,
       });

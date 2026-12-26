@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
+import { ROLE_LABELS } from "@/lib/auth/permissions";
 import { formatDateTime, formatRelative } from "@/lib/format";
 import type { Paginated, UserDTO } from "@/lib/dto";
 import type { UserListParams } from "@/lib/schemas/users";
@@ -44,6 +45,12 @@ function columns(currentUserId: string): Column<UserDTO>[] {
           </div>
         </div>
       ),
+    },
+    {
+      id: "role",
+      header: "Role",
+      sortKey: "role",
+      cell: (u) => ROLE_LABELS[u.role],
     },
     {
       id: "status",

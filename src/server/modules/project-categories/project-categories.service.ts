@@ -10,7 +10,7 @@ import { writeAudit } from "@/server/core/audit";
 import { CACHE_TAGS } from "@/server/core/cache";
 import { AppError } from "@/server/core/errors/app-error";
 import { transaction } from "@/server/core/transaction";
-import { assertAdmin, requireAdmin } from "@/server/modules/auth/auth.guard";
+import { assertAccess, requireAccess } from "@/server/modules/auth/auth.guard";
 import { cacheLife, cacheTag } from "next/cache";
 import "server-only";
 import {
@@ -30,7 +30,7 @@ const gone = () => AppError.notFound("That category no longer exists.");
 export async function listProjectCategories(
   params: ProjectCategoryListParams,
 ): Promise<Paginated<ProjectCategoryDTO>> {
-  await requireAdmin();
+  await requireAccess("projectCategories");
   return listProjectCategoriesCached(params);
 }
 
@@ -48,7 +48,7 @@ async function listProjectCategoriesCached(
 export async function listAllProjectCategories(): Promise<
   ProjectCategoryDTO[]
 > {
-  await requireAdmin();
+  await requireAccess("projectCategories");
   return listAllProjectCategoriesCached();
 }
 
@@ -63,7 +63,7 @@ async function listAllProjectCategoriesCached(): Promise<ProjectCategoryDTO[]> {
 export async function getProjectCategoryById(
   id: string,
 ): Promise<ProjectCategoryDTO | null> {
-  await requireAdmin();
+  await requireAccess("projectCategories");
   return getProjectCategoryByIdCached(id);
 }
 
@@ -82,7 +82,7 @@ async function getProjectCategoryByIdCached(
 export async function createProjectCategory(
   input: ProjectCategoryInput,
 ): Promise<ProjectCategoryDTO> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("projectCategories");
   const data = projectCategoryBodySchema.parse(input);
   try {
     const row = await transaction(async (tx) => {
@@ -119,7 +119,7 @@ export async function createProjectCategory(
 export async function updateProjectCategory(
   input: UpdateProjectCategoryInput,
 ): Promise<ProjectCategoryDTO> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("projectCategories");
   const { id, ...rest } = input;
   const data = projectCategoryBodySchema.parse(rest);
   const before = await repo.findById(id);
@@ -159,7 +159,7 @@ export async function updateProjectCategory(
 }
 
 export async function deleteProjectCategory(id: string): Promise<void> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("projectCategories");
   const target = await repo.findById(id);
   if (!target) throw gone();
   if (target._count.projects > 0) {
@@ -184,7 +184,7 @@ export async function deleteProjectCategory(id: string): Promise<void> {
 
 /** Puts the categories of one list page in the order of `ids`. */
 export async function reorderProjectCategories(ids: string[]): Promise<void> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("projectCategories");
   await transaction(async (tx) => {
     const rows = await repo.findOrder(tx);
     const changes = renumber(rows, ids);

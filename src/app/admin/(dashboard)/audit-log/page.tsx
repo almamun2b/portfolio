@@ -17,7 +17,7 @@ import { formatDateTime } from "@/lib/format";
 import { auditListParamsSchema } from "@/lib/schemas/audit";
 import { first, firstOf, withParams } from "@/lib/url-state";
 import { listAuditLogs } from "@/server/modules/audit/audit.service";
-import { requireAdmin } from "@/server/modules/auth/auth.guard";
+import { requireAccess } from "@/server/modules/auth/auth.guard";
 
 export const metadata: Metadata = { title: "Audit log" };
 
@@ -77,7 +77,7 @@ const columns: Column<AuditLogDTO>[] = [
 export default async function AuditLogPage({
   searchParams,
 }: PageProps<"/admin/audit-log">) {
-  await requireAdmin();
+  await requireAccess("audit");
   const query = await searchParams;
   const params = auditListParamsSchema.parse(
     firstOf(query, ["page", "limit", "searchTerm", "area", "sortOrder"]),

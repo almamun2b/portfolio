@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "@/components/ui/toast-store";
+import { ROLE_LABELS, type Role } from "@/lib/auth/permissions";
 import { setProfileImageAction } from "@/server/modules/account/account.actions";
 
 /** Who you are signed in as, and your profile picture. */
@@ -16,10 +17,12 @@ export function ProfileCard({
   name,
   email,
   imageUrl,
+  role,
 }: {
   name: string | null;
   email: string;
   imageUrl: string | null;
+  role: Role;
 }) {
   const router = useRouter();
   const [saving, startTransition] = useTransition();
@@ -74,9 +77,9 @@ export function ProfileCard({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h2 className="truncate text-xl font-semibold">
-                {name ?? "Admin"}
+                {name ?? "Unnamed"}
               </h2>
-              <Badge>Admin</Badge>
+              <Badge>{ROLE_LABELS[role]}</Badge>
             </div>
             <p className="truncate text-sm text-muted-foreground">{email}</p>
           </div>

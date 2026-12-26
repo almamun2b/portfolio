@@ -3,6 +3,7 @@ import {
   assistantEnabledSchema,
   profileFormSchema,
   updateSocialsSchema,
+  type EditorPosts,
   type ProfileFormInput,
 } from "@/lib/schemas/settings";
 import type { MediaDriver } from "@/lib/media/storage-config";
@@ -11,7 +12,7 @@ import { CACHE_TAGS } from "@/server/core/cache";
 import { AppError } from "@/server/core/errors/app-error";
 import { transaction } from "@/server/core/transaction";
 import { problemOf } from "@/server/core/storage";
-import { assertAdmin, requireAdmin } from "@/server/modules/auth/auth.guard";
+import { assertAccess, requireAccess } from "@/server/modules/auth/auth.guard";
 import { cacheLife, cacheTag } from "next/cache";
 import type { z } from "zod";
 import "server-only";
@@ -19,6 +20,7 @@ import { withCurrentAddresses } from "../media/media.addresses";
 import {
   readProfile,
   readAssistantEnabled,
+  readEditorPosts,
   readSocials,
   toProfile,
   toSocials,
@@ -33,7 +35,7 @@ export interface SettingsDTO {
 
 /** The stored documents, raw (`{years}` unexpanded), for the settings editor. */
 export async function getSettings(): Promise<SettingsDTO> {
-  await requireAdmin();
+  await requireAccess("settings");
   return getSettingsCached();
 }
 
@@ -50,7 +52,7 @@ async function getSettingsCached(): Promise<SettingsDTO> {
 }
 
 export async function updateProfile(input: ProfileFormInput): Promise<Profile> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("settings");
   const form = profileFormSchema.parse(input);
   const profile = toProfile({
     ...form,
@@ -75,7 +77,7 @@ export async function updateProfile(input: ProfileFormInput): Promise<Profile> {
 export async function updateSocials(
   input: z.input<typeof updateSocialsSchema>,
 ): Promise<Social[]> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("settings");
   const socials = toSocials(updateSocialsSchema.parse(input));
   await transaction(async (tx) => {
     await repo.write("socials", socials, tx);
@@ -93,7 +95,7 @@ export async function updateSocials(
 }
 
 export async function updateAssistantEnabled(input: boolean): Promise<boolean> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("settings");
   const assistantEnabled = assistantEnabledSchema.parse(input);
   await transaction(async (tx) => {
     await repo.write("assistant", assistantEnabled, tx);
@@ -114,7 +116,7 @@ export async function updateAssistantEnabled(input: boolean): Promise<boolean> {
 export async function updateStorageDriver(
   driver: MediaDriver,
 ): Promise<MediaDriver> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("storage");
   const problem = problemOf(driver);
   if (problem) throw AppError.validation(problem, { mediaDriver: [problem] });
   await transaction(async (tx) => {
@@ -131,4 +133,33 @@ export async function updateStorageDriver(
     );
   });
   return driver;
+}
+
+/** Read on every request an editor makes, so a change counts at once. */
+export async function getEditorPosts(): Promise<EditorPosts> {
+  "use cache";
+  cacheTag(CACHE_TAGS.SETTINGS);
+  cacheLife("admin");
+  return readEditorPosts();
+}
+
+/** Which posts editors may change. For admins: an editor could lift the limit. */
+export async function updateEditorPosts(
+  editorPosts: EditorPosts,
+): Promise<EditorPosts> {
+  const actor = await assertAccess("editorAccess");
+  await transaction(async (tx) => {
+    await repo.write("editors", editorPosts, tx);
+    await writeAudit(
+      {
+        actorId: actor.id,
+        action: "settings.update",
+        targetType: "settings",
+        targetId: "editors",
+        metadata: { editorPosts },
+      },
+      tx,
+    );
+  });
+  return editorPosts;
 }

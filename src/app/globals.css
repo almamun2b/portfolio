@@ -13,6 +13,10 @@
    (the mobile drawer is outside it and always shows labels). */
 @custom-variant rail (&:where([data-admin-sidebar="collapsed"] *));
 @custom-variant collapsed (&:where([data-admin-sidebar="collapsed"] #admin-sidebar *));
+/* What an editor may not open. The signed-in user's block names the role, so
+   the menu itself needs no request data. The server refuses the page anyway. */
+@custom-variant editor (html:has([data-role="EDITOR"]) &);
+
 /* The admin's list pages fill the window and only the list scrolls, where the
    window has room for that. Phones, tablets and short windows scroll the page. */
 @custom-variant admin-list {

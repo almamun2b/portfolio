@@ -4,6 +4,7 @@ import type {
   PostDTO,
   PostGroupDTO,
 } from "@/lib/dto";
+import { can } from "@/lib/auth/permissions";
 import { EDITOR_LANGUAGES } from "@/lib/post-language";
 import { wrapTables } from "@/lib/rich-text/tables";
 import {
@@ -15,9 +16,14 @@ import {
 import { writeAudit } from "@/server/core/audit";
 import { CACHE_TAGS } from "@/server/core/cache";
 import { AppError } from "@/server/core/errors/app-error";
-import { transaction } from "@/server/core/transaction";
+import { transaction, type Tx } from "@/server/core/transaction";
 import { htmlToText, sanitizePostHtml } from "@/server/core/rich-text";
-import { assertAdmin, requireAdmin } from "@/server/modules/auth/auth.guard";
+import {
+  assertAccess,
+  requireAccess,
+  type StaffUser,
+} from "@/server/modules/auth/auth.guard";
+import { getEditorPosts } from "@/server/modules/settings/settings.service";
 import { cacheLife, cacheTag } from "next/cache";
 import "server-only";
 import { claimSlug, forgetSlug, moveSlug } from "../content/slug-redirects";
@@ -33,34 +39,52 @@ const slugTaken = () =>
   });
 const gone = () => AppError.notFound("That post no longer exists.");
 
+/**
+ * The one author whose posts this person may see and change, when Settings
+ * keeps editors to their own; undefined when they may change every post. The
+ * languages of a post belong together, so one by someone else closes them all.
+ */
+async function authorLimit(staff: StaffUser): Promise<string | undefined> {
+  if (can(staff.role, "editorAccess")) return undefined;
+  return (await getEditorPosts()) === "own" ? staff.id : undefined;
+}
+
+/** Whether the post is closed to someone who may only change their own. */
+const isClosed = async (slug: string, limit: string | undefined, tx?: Tx) =>
+  limit !== undefined && (await repo.hasOtherAuthor(slug, limit, tx));
+
 // ---- reads -----------------------------------------------------------------
 
 /** The article as the site would show it, cleaned the way saving does. */
 export async function previewPost(body: string): Promise<string> {
-  await assertAdmin();
+  await assertAccess("posts");
   return wrapTables(await withCurrentAddresses(sanitizePostHtml(body)));
 }
 
 export async function listPosts(
   params: PostListParams,
 ): Promise<Paginated<PostDTO>> {
-  await requireAdmin();
-  return listPostsCached(params);
+  const staff = await requireAccess("posts");
+  return listPostsCached(params, await authorLimit(staff));
 }
 
 async function listPostsCached(
   params: PostListParams,
+  authorId?: string,
 ): Promise<Paginated<PostDTO>> {
   "use cache";
   cacheTag(CACHE_TAGS.POSTS);
   cacheLife("admin");
-  const { rows, meta } = await repo.findPage(params);
+  const { rows, meta } = await repo.findPage(params, authorId);
   return { data: rows.map(toPostDTO), meta };
 }
 
 export async function getPostById(id: string): Promise<PostDTO | null> {
-  await requireAdmin();
-  return getPostByIdCached(id);
+  const staff = await requireAccess("posts");
+  const post = await getPostByIdCached(id);
+  if (post && (await isClosed(post.slug, await authorLimit(staff))))
+    return null;
+  return post;
 }
 
 async function getPostByIdCached(id: string): Promise<PostDTO | null> {
@@ -75,17 +99,18 @@ async function getPostByIdCached(id: string): Promise<PostDTO | null> {
 export async function listPostGroups(
   params: PostListParams,
 ): Promise<Paginated<PostGroupDTO>> {
-  await requireAdmin();
-  return listPostGroupsCached(params);
+  const staff = await requireAccess("posts");
+  return listPostGroupsCached(params, await authorLimit(staff));
 }
 
 async function listPostGroupsCached(
   params: PostListParams,
+  authorId?: string,
 ): Promise<Paginated<PostGroupDTO>> {
   "use cache";
   cacheTag(CACHE_TAGS.POSTS);
   cacheLife("admin");
-  const { slugs, total } = await repo.findSlugPage(params);
+  const { slugs, total } = await repo.findSlugPage(params, authorId);
   const rows = await repo.findSummaries(slugs);
   const data = slugs.flatMap((slug) => {
     const found = EDITOR_LANGUAGES.flatMap((language) =>
@@ -107,8 +132,11 @@ async function listPostGroupsCached(
 
 /** Every copy of the post that has this id; null when it is gone. */
 export async function getPostCopies(id: string): Promise<PostCopiesDTO | null> {
-  await requireAdmin();
-  return getPostCopiesCached(id);
+  const staff = await requireAccess("posts");
+  const copies = await getPostCopiesCached(id);
+  const slug = (copies?.EN ?? copies?.BN)?.slug;
+  if (slug && (await isClosed(slug, await authorLimit(staff)))) return null;
+  return copies;
 }
 
 async function getPostCopiesCached(id: string): Promise<PostCopiesDTO | null> {
@@ -172,12 +200,15 @@ async function assertCategories(ids: string[] = []): Promise<void> {
 }
 
 export async function createPost(input: PostInput): Promise<PostDTO> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("posts");
   const parsed = postBodySchema.parse(input);
   const data = await toData(parsed);
   await assertCategories(parsed.categoryIds);
+  const limit = await authorLimit(actor);
   try {
     const row = await transaction(async (tx) => {
+      // Adding a language to someone else's post would be changing it.
+      if (await isClosed(data.slug, limit, tx)) throw slugTaken();
       await claimSlug(tx, "POST", data.slug);
       const translation = await repo.findTranslation(data.slug, tx);
       const categoryIds =
@@ -230,16 +261,19 @@ export async function createPost(input: PostInput): Promise<PostDTO> {
 }
 
 export async function updatePost(input: UpdatePostInput): Promise<PostDTO> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("posts");
   const { id, ...rest } = input;
   const parsed = postBodySchema.parse(rest);
   const data = await toData(parsed);
   const { categoryIds } = parsed;
   const before = await repo.findById(id);
-  if (!before) throw gone();
+  const limit = await authorLimit(actor);
+  if (!before || (await isClosed(before.slug, limit))) throw gone();
   await assertCategories(categoryIds);
   try {
     const row = await transaction(async (tx) => {
+      if (data.slug !== before.slug && (await isClosed(data.slug, limit, tx)))
+        throw slugTaken();
       const updated = await repo.update(
         id,
         {
@@ -300,9 +334,10 @@ export async function deletePost(
   id: string,
   { everyCopy = false }: { everyCopy?: boolean } = {},
 ): Promise<void> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("posts");
   const target = await repo.findById(id);
-  if (!target) throw gone();
+  if (!target || (await isClosed(target.slug, await authorLimit(actor))))
+    throw gone();
   await transaction(async (tx) => {
     const copies = await repo.findForDelete(
       everyCopy ? { slug: target.slug } : { id },
@@ -334,9 +369,14 @@ export async function setFeaturedPost(
   id: string,
   featured: boolean,
 ): Promise<void> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("posts");
   const target = await repo.findById(id);
   if (!target) throw gone();
+  // It takes the place of whatever post is there now.
+  if ((await authorLimit(actor)) !== undefined)
+    throw AppError.forbidden(
+      "Only someone who can change every post can choose the featured one.",
+    );
   const { slug } = target;
   await transaction(async (tx) => {
     await repo.setFeatured(slug, featured, tx);

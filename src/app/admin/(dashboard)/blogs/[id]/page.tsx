@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { FreshOnVisit } from "@/components/admin/fresh-on-visit";
-import { requireAdmin } from "@/server/modules/auth/auth.guard";
+import { requireAccess } from "@/server/modules/auth/auth.guard";
 import { listAllBlogCategories } from "@/server/modules/blog-categories/blog-categories.service";
 import { getPostCopies } from "@/server/modules/posts/posts.service";
 import { PostEditor } from "../_components/post-editor";
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Edit post" };
 export default async function EditPostPage({
   params,
 }: PageProps<"/admin/blogs/[id]">) {
-  await requireAdmin();
+  await requireAccess("posts");
   const { id } = await params;
   const [copies, categories] = await Promise.all([
     getPostCopies(id),

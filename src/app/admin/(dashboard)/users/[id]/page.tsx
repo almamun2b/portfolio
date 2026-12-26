@@ -6,9 +6,10 @@ import { Avatar } from "@/components/ui/avatar";
 import { BackLink } from "@/components/ui/back-link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ROLE_LABELS } from "@/lib/auth/permissions";
 import { formatDateTime } from "@/lib/format";
 import { listAuditForTarget } from "@/server/modules/audit/audit.service";
-import { requireAdmin } from "@/server/modules/auth/auth.guard";
+import { requireAccess } from "@/server/modules/auth/auth.guard";
 import { listUserSessions } from "@/server/modules/sessions/sessions.service";
 import { getUserById } from "@/server/modules/users/users.service";
 import { UserRowActions } from "../_components/user-row-actions";
@@ -39,7 +40,7 @@ const when = (iso: string | null) =>
 export default async function UserDetailPage({
   params,
 }: PageProps<"/admin/users/[id]">) {
-  const admin = await requireAdmin();
+  const admin = await requireAccess("users");
   const { id } = await params;
   const user = await getUserById(id);
   if (!user) notFound();
@@ -88,7 +89,7 @@ export default async function UserDetailPage({
           <CardContent>
             <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Fact label="Role">
-                <Badge>Admin</Badge>
+                <Badge>{ROLE_LABELS[user.role]}</Badge>
               </Fact>
               <Fact label="Status">
                 <UserStatusBadge status={user.status} />

@@ -13,10 +13,15 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
+import { can, type Permission } from "@/lib/auth/permissions";
 
 // The single registry of admin modules. It drives the sidebar, the dashboard's
 // module cards, and the breadcrumbs. A new module is one entry here plus its
 // route folder under src/app/admin/(dashboard)/ (ARCHITECTURE.md › Modules).
+
+/** Leaves a link out for a role that can't open it. */
+export const navVisibility = ({ permission }: NavItem): string | undefined =>
+  can("EDITOR", permission) ? undefined : "editor:hidden";
 
 export interface NavItem {
   href: string;
@@ -25,6 +30,8 @@ export interface NavItem {
   icon: LucideIcon;
   /** Where the menu goes when the module opens on a page below `href`. */
   start?: string;
+  /** What it takes to open it. */
+  permission: Permission;
   /** "soon" modules render a Coming soon page and a badge. */
   status: "ready" | "soon";
 }
@@ -40,6 +47,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       {
         href: "/admin",
+        permission: "dashboard",
         label: "Dashboard",
         description: "Activity and system overview.",
         icon: LayoutDashboard,
@@ -52,6 +60,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       {
         href: "/admin/projects",
+        permission: "projects",
         label: "Projects",
         description: "Case studies and portfolio work.",
         icon: FolderKanban,
@@ -59,6 +68,7 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       {
         href: "/admin/project-categories",
+        permission: "projectCategories",
         label: "Project categories",
         description: "Categories shown on /projects and case studies.",
         icon: FolderTree,
@@ -66,6 +76,7 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       {
         href: "/admin/professions",
+        permission: "professions",
         label: "Professions",
         description: "Roles, experience, and services.",
         icon: BriefcaseBusiness,
@@ -78,6 +89,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       {
         href: "/admin/blogs",
+        permission: "posts",
         label: "Posts",
         description: "Articles and notes.",
         icon: Newspaper,
@@ -85,6 +97,7 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       {
         href: "/admin/blog-categories",
+        permission: "blogCategories",
         label: "Blog categories",
         description: "Categories shown on /blog and posts.",
         icon: Tags,
@@ -97,6 +110,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       {
         href: "/admin/media",
+        permission: "media",
         label: "Media",
         description: "Images, videos, audio and documents.",
         icon: Images,
@@ -109,6 +123,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       {
         href: "/admin/messages",
+        permission: "messages",
         label: "Inbox",
         description: "What visitors sent through the contact form.",
         icon: Inbox,
@@ -121,13 +136,15 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       {
         href: "/admin/users",
+        permission: "users",
         label: "Users",
-        description: "Add, edit, disable, and remove admin accounts.",
+        description: "Add, edit, disable, and remove accounts.",
         icon: Users,
         status: "ready",
       },
       {
         href: "/admin/audit-log",
+        permission: "audit",
         label: "Audit log",
         description: "Who signed in and what changed.",
         icon: ScrollText,
@@ -135,6 +152,7 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       {
         href: "/admin/settings",
+        permission: "settings",
         label: "Settings",
         description: "Site-wide configuration.",
         icon: Settings,
@@ -142,6 +160,7 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       {
         href: "/admin/ui-kit",
+        permission: "uiKit",
         start: "/admin/ui-kit/buttons",
         label: "UI kit",
         description: "Every component, with its variants and states.",

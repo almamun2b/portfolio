@@ -18,7 +18,7 @@ import {
   problemOf,
   type MediaStorage,
 } from "@/server/core/storage";
-import { getAdmin } from "@/server/modules/auth/auth.guard";
+import { getStaff } from "@/server/modules/auth/auth.guard";
 import { movedTo } from "./media.addresses";
 import { mediaTags } from "./media.constants";
 import { deleteMedia } from "./media.delete";
@@ -175,7 +175,7 @@ export async function readFileRoute(
   const key = parseKey(path);
   if (!key || key.temporary) return missingFile();
   const isPrivate = key.visibility === "PRIVATE";
-  if (isPrivate && !(await getAdmin())) return missingFile();
+  if (isPrivate && !(await getStaff())) return missingFile();
   try {
     const file = await findFile(mediaUrl(path));
     if (!file) return await redirectToFile(mediaUrl(path));

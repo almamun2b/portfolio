@@ -11,7 +11,7 @@ import { AppError } from "@/server/core/errors/app-error";
 import { transaction } from "@/server/core/transaction";
 import { consume, minutes } from "@/server/core/rate-limit";
 import { getClientIp, getUserAgent } from "@/server/core/request-context";
-import { assertAdmin, requireAdmin } from "@/server/modules/auth/auth.guard";
+import { assertAccess, requireAccess } from "@/server/modules/auth/auth.guard";
 import { cacheLife, cacheTag } from "next/cache";
 import "server-only";
 import { toMessageDTO } from "./messages.model";
@@ -52,7 +52,7 @@ export async function submitContactMessage(
 export async function listMessages(
   params: MessageListParams,
 ): Promise<Paginated<MessageDTO>> {
-  await requireAdmin();
+  await requireAccess("messages");
   return listMessagesCached(params);
 }
 
@@ -67,7 +67,7 @@ async function listMessagesCached(
 }
 
 export async function getMessageById(id: string): Promise<MessageDTO | null> {
-  await requireAdmin();
+  await requireAccess("messages");
   return getMessageByIdCached(id);
 }
 
@@ -85,7 +85,7 @@ export async function setMessageStatus(
   id: string,
   status: "NEW" | "READ" | "ARCHIVED",
 ): Promise<MessageDTO> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("messages");
   const before = await repo.findById(id);
   if (!before) throw gone();
   if (before.status === status) return toMessageDTO(before);
@@ -107,7 +107,7 @@ export async function setMessageStatus(
 }
 
 export async function deleteMessage(id: string): Promise<void> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("messages");
   const target = await repo.findById(id);
   if (!target) throw gone();
   await transaction(async (tx) => {
@@ -137,7 +137,7 @@ export async function changeMessages(
   ids: string[],
   change: (typeof MESSAGE_BULK_CHANGES)[number],
 ): Promise<{ count: number }> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("messages");
   const { from, to } = BULK_CHANGES[change];
   return transaction(async (tx) => {
     const rows = await repo.findByIds(ids, from, tx);
@@ -163,7 +163,7 @@ export async function changeMessages(
 export async function deleteMessages(
   ids: string[],
 ): Promise<{ count: number }> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("messages");
   return transaction(async (tx) => {
     const rows = await repo.findByIds(ids, undefined, tx);
     await writeAudits(

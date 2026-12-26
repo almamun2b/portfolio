@@ -16,7 +16,7 @@ import {
 } from "./project-categories.service";
 
 export const createProjectCategoryAction = adminAction(
-  "projectCategory.create",
+  "projectCategories.create",
   createProjectCategorySchema,
   async (data) => {
     await createProjectCategory(data);
@@ -25,7 +25,7 @@ export const createProjectCategoryAction = adminAction(
 );
 
 export const updateProjectCategoryAction = adminAction(
-  "projectCategory.update",
+  "projectCategories.update",
   updateProjectCategorySchema,
   async (data) => {
     await updateProjectCategory(data);
@@ -34,7 +34,7 @@ export const updateProjectCategoryAction = adminAction(
 );
 
 export const deleteProjectCategoryAction = adminAction(
-  "projectCategory.delete",
+  "projectCategories.delete",
   projectCategoryIdSchema,
   async (data) => {
     await deleteProjectCategory(data.id);
@@ -43,7 +43,7 @@ export const deleteProjectCategoryAction = adminAction(
 );
 
 export const reorderProjectCategoriesAction = adminAction(
-  "projectCategory.reorder",
+  "projectCategories.reorder",
   reorderProjectCategoriesSchema,
   async (data) => {
     await reorderProjectCategories(data.ids);

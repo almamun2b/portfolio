@@ -1,6 +1,3 @@
-/** Only the Admin role exists today; the check stays so a future role is denied by default. */
-export const isAdminRole = (role: string): boolean => role === "ADMIN";
-
 export const ADMIN_HOME = "/admin";
 export const ADMIN_SIGN_IN = "/admin/sign-in";
 

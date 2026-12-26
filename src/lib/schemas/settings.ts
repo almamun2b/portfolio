@@ -10,6 +10,7 @@ export const SETTING_KEYS = [
   "socials",
   "assistant",
   "storage",
+  "editors",
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
@@ -20,6 +21,13 @@ export const updateAssistantSchema = z.object({
 
 export const updateStorageSchema = z.object({
   mediaDriver: z.enum(MEDIA_DRIVERS, "Choose where new files go."),
+});
+
+/** Which posts an editor may change. */
+export const EDITOR_POSTS = ["all", "own"] as const;
+export type EditorPosts = (typeof EDITOR_POSTS)[number];
+export const updateEditorsSchema = z.object({
+  editorPosts: z.enum(EDITOR_POSTS, "Choose what editors may change."),
 });
 
 const text = (max: number) => z.string().trim().min(1, "Required.").max(max);

@@ -2,9 +2,14 @@
 
 import { UserPlus } from "lucide-react";
 import { ActionForm } from "@/components/forms/action-form";
-import { PasswordField, TextField } from "@/components/forms/form-fields";
+import {
+  PasswordField,
+  SelectField,
+  TextField,
+} from "@/components/forms/form-fields";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
+import { ROLE_LABELS, ROLES } from "@/lib/auth/permissions";
 import { createUserAction } from "@/server/modules/users/users.actions";
 
 export function CreateUserForm({
@@ -29,6 +34,14 @@ export function CreateUserForm({
         type="email"
         inputMode="email"
         autoComplete="off"
+        required
+      />
+      <SelectField
+        name="role"
+        label="Role"
+        defaultValue="EDITOR"
+        hint="Editors manage the content and the inbox, but not users, the audit log or file storage."
+        options={ROLES.map((value) => ({ value, label: ROLE_LABELS[value] }))}
         required
       />
       <PasswordField

@@ -11,9 +11,11 @@ import type { UserPanels } from "./use-user-panels";
 /** Everything a user's row menu can open. Content mounts only while open. */
 export function UserOverlays({
   user,
+  isSelf,
   panels,
 }: {
   user: UserDTO;
+  isSelf: boolean;
   panels: UserPanels;
 }) {
   const { panel, close, done, status, remove, disabling } = panels;
@@ -30,7 +32,12 @@ export function UserOverlays({
         description={user.email}
       >
         {panel === "edit" ? (
-          <EditUserForm user={user} onDone={done} onCancel={close} />
+          <EditUserForm
+            user={user}
+            isSelf={isSelf}
+            onDone={done}
+            onCancel={close}
+          />
         ) : null}
       </Drawer>
       <Dialog

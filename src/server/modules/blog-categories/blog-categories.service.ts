@@ -10,7 +10,7 @@ import { writeAudit } from "@/server/core/audit";
 import { CACHE_TAGS } from "@/server/core/cache";
 import { AppError } from "@/server/core/errors/app-error";
 import { transaction } from "@/server/core/transaction";
-import { assertAdmin, requireAdmin } from "@/server/modules/auth/auth.guard";
+import { assertAccess, requireAccess } from "@/server/modules/auth/auth.guard";
 import { cacheLife, cacheTag } from "next/cache";
 import "server-only";
 import { isUniqueViolation, toBlogCategoryDTO } from "./blog-categories.model";
@@ -27,7 +27,7 @@ const gone = () => AppError.notFound("That category no longer exists.");
 export async function listBlogCategories(
   params: BlogCategoryListParams,
 ): Promise<Paginated<BlogCategoryDTO>> {
-  await requireAdmin();
+  await requireAccess("blogCategories");
   return listBlogCategoriesCached(params);
 }
 
@@ -43,7 +43,7 @@ async function listBlogCategoriesCached(
 
 /** Every blog category, ordered, for pickers in the post form. */
 export async function listAllBlogCategories(): Promise<BlogCategoryDTO[]> {
-  await requireAdmin();
+  await requireAccess("blogCategories");
   return listAllBlogCategoriesCached();
 }
 
@@ -58,7 +58,7 @@ async function listAllBlogCategoriesCached(): Promise<BlogCategoryDTO[]> {
 export async function getBlogCategoryById(
   id: string,
 ): Promise<BlogCategoryDTO | null> {
-  await requireAdmin();
+  await requireAccess("blogCategories");
   return getBlogCategoryByIdCached(id);
 }
 
@@ -77,7 +77,7 @@ async function getBlogCategoryByIdCached(
 export async function createBlogCategory(
   input: BlogCategoryInput,
 ): Promise<BlogCategoryDTO> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("blogCategories");
   const data = blogCategoryBodySchema.parse(input);
   try {
     const row = await transaction(async (tx) => {
@@ -114,7 +114,7 @@ export async function createBlogCategory(
 export async function updateBlogCategory(
   input: UpdateBlogCategoryInput,
 ): Promise<BlogCategoryDTO> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("blogCategories");
   const { id, ...rest } = input;
   const data = blogCategoryBodySchema.parse(rest);
   const before = await repo.findById(id);
@@ -154,7 +154,7 @@ export async function updateBlogCategory(
 }
 
 export async function deleteBlogCategory(id: string): Promise<void> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("blogCategories");
   const target = await repo.findById(id);
   if (!target) throw gone();
   if (target._count.posts > 0) {
@@ -179,7 +179,7 @@ export async function deleteBlogCategory(id: string): Promise<void> {
 
 /** Puts the categories of one list page in the order of `ids`. */
 export async function reorderBlogCategories(ids: string[]): Promise<void> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("blogCategories");
   await transaction(async (tx) => {
     const rows = await repo.findOrder(tx);
     const changes = renumber(rows, ids);

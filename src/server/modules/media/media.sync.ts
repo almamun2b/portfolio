@@ -18,7 +18,7 @@ import {
   problemOf,
   type MediaStorage,
 } from "@/server/core/storage";
-import { assertAdmin } from "@/server/modules/auth/auth.guard";
+import { assertAccess } from "@/server/modules/auth/auth.guard";
 import { copyFile, NameTakenError } from "./media.copy";
 import { driverOf } from "./media.model";
 import * as repo from "./media.repository";
@@ -101,7 +101,7 @@ export async function syncMedia({
   mediaDriver,
   after,
 }: SyncMediaInput): Promise<SyncStep> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("storage");
   if (mediaDriver !== (await uploadDriver()))
     throw AppError.conflict(
       `New files don't go to ${DRIVER_LABELS[mediaDriver]} any more. Reload the page and try again.`,

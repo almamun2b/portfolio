@@ -1,7 +1,7 @@
 import type { AuditLogDTO, Paginated } from "@/lib/dto";
 import type { AuditListParams } from "@/lib/schemas/audit";
 import { CACHE_TAGS } from "@/server/core/cache";
-import { requireAdmin } from "@/server/modules/auth/auth.guard";
+import { requireAccess } from "@/server/modules/auth/auth.guard";
 import { cacheLife, cacheTag } from "next/cache";
 import "server-only";
 import { toAuditDTO } from "./audit.model";
@@ -10,7 +10,7 @@ import * as repo from "./audit.repository";
 export async function listAuditLogs(
   params: AuditListParams,
 ): Promise<Paginated<AuditLogDTO>> {
-  await requireAdmin();
+  await requireAccess("audit");
   return listAuditLogsCached(params);
 }
 
@@ -30,7 +30,7 @@ export async function listAuditForTarget(
   targetId: string,
   limit = 8,
 ): Promise<AuditLogDTO[]> {
-  await requireAdmin();
+  await requireAccess("audit");
   return listAuditForTargetCached(targetType, targetId, limit);
 }
 

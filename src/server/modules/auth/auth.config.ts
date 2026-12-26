@@ -34,7 +34,6 @@ interface AppToken {
   /** DB id of the Session row. */
   sessionId?: string;
   uid?: string;
-  role?: "ADMIN";
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -74,7 +73,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           name: signingIn.name,
           email: signingIn.email,
           uid: signingIn.id,
-          role: "ADMIN",
           sid: created.token,
           sessionId: created.sessionId,
         };
@@ -88,7 +86,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       const token = raw as typeof raw & AppToken;
       session.sessionId = token.sessionId ?? "";
       session.user.id = token.uid ?? "";
-      session.user.role = token.role ?? "ADMIN";
       return session;
     },
   },

@@ -8,7 +8,7 @@ import { AppError } from "@/server/core/errors/app-error";
 import { transaction } from "@/server/core/transaction";
 import { logger } from "@/server/core/logger";
 import { here, openStorage } from "@/server/core/storage";
-import { assertAdmin } from "@/server/modules/auth/auth.guard";
+import { assertAccess } from "@/server/modules/auth/auth.guard";
 import * as addresses from "./media-address.repository";
 import { reserveAddress } from "./media.addresses";
 import { driverOf, toMediaDTO } from "./media.model";
@@ -135,7 +135,7 @@ async function removeReplaced({ pathname, driver, environment }: Target) {
 export async function updateMedia(
   input: UpdateMediaInput,
 ): Promise<UpdatedMediaDTO> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("media");
   const before = await repo.findTarget(input.id);
   if (!before) throw gone();
   const current = partsOf(before.url).name;
@@ -157,7 +157,7 @@ export async function replaceMedia({
   id,
   upload,
 }: ReplaceMediaInput): Promise<UpdatedMediaDTO> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("media");
   const before = await repo.findTarget(id);
   if (!before) throw gone();
   const { width, height, duration, fingerprint, ...sent } = upload;

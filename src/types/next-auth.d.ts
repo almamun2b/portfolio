@@ -4,10 +4,7 @@ declare module "next-auth" {
   interface Session {
     /** DB id of the Session row (not secret): "current device" in the UI. */
     sessionId: string;
-    user: { id: string; role: "ADMIN" } & DefaultSession["user"];
-  }
-
-  interface User {
-    role?: "ADMIN";
+    /** The role isn't here: the guards read it from the database, so a change counts at once. */
+    user: { id: string } & DefaultSession["user"];
   }
 }

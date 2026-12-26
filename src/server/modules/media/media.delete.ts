@@ -6,7 +6,7 @@ import { AppError } from "@/server/core/errors/app-error";
 import { transaction } from "@/server/core/transaction";
 import { logger } from "@/server/core/logger";
 import { here } from "@/server/core/storage";
-import { assertAdmin } from "@/server/modules/auth/auth.guard";
+import { assertAccess } from "@/server/modules/auth/auth.guard";
 import * as addresses from "./media-address.repository";
 import { driverOf } from "./media.model";
 import * as repo from "./media.repository";
@@ -51,7 +51,7 @@ async function remove(
 }
 
 export async function deleteMedia(id: string): Promise<void> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("media");
   const target = await repo.findTarget(id);
   if (!target) throw AppError.notFound("That file no longer exists.");
   await remove(target, actor.id);
@@ -61,7 +61,7 @@ export async function deleteMedia(id: string): Promise<void> {
 export async function deleteMediaFiles(
   ids: string[],
 ): Promise<DeletedMediaDTO> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("media");
   // One that is gone already is what was asked for.
   const targets = await repo.findTargets(ids);
   const result: DeletedMediaDTO = { deleted: 0, kept: [] };

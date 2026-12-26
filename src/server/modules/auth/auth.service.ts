@@ -1,4 +1,5 @@
 import "server-only";
+import type { Role } from "@/lib/auth/permissions";
 import { signInSchema } from "@/lib/schemas/auth";
 import { writeAudit } from "@/server/core/audit";
 import { consume, minutes, peek, reset } from "@/server/core/rate-limit";
@@ -23,7 +24,7 @@ export interface AuthUser {
   id: string;
   email: string;
   name: string | null;
-  role: "ADMIN";
+  role: Role;
 }
 
 async function limits(email: string) {

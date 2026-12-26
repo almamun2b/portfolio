@@ -6,7 +6,7 @@ import { FilterSelect } from "@/components/ui/filter-select";
 import { SearchInput } from "@/components/ui/search-input";
 import { userListParamsSchema } from "@/lib/schemas/users";
 import { firstOf, first, withParams } from "@/lib/url-state";
-import { requireAdmin } from "@/server/modules/auth/auth.guard";
+import { requireAccess } from "@/server/modules/auth/auth.guard";
 import { listUsers } from "@/server/modules/users/users.service";
 import { AddUserButton } from "./_components/add-user-button";
 import { UsersTable } from "./_components/users-table";
@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Users" };
 export default async function UsersPage({
   searchParams,
 }: PageProps<"/admin/users">) {
-  const admin = await requireAdmin();
+  const admin = await requireAccess("users");
   const query = await searchParams;
   const params = userListParamsSchema.parse(
     firstOf(query, [

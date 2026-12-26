@@ -30,7 +30,7 @@ import {
   type MediaStorage,
   type UploadRequest,
 } from "@/server/core/storage";
-import { assertAdmin } from "@/server/modules/auth/auth.guard";
+import { assertAccess } from "@/server/modules/auth/auth.guard";
 import { reserveAddress, type Address } from "./media.addresses";
 import { firstBytes } from "./media.bytes";
 import * as addresses from "./media-address.repository";
@@ -97,7 +97,7 @@ async function findCopy(fingerprint: string): Promise<MediaDTO | null> {
 export async function prepareUpload(
   input: PrepareUploadInput,
 ): Promise<{ target: UploadTarget } | { existing: MediaDTO }> {
-  await assertAdmin();
+  await assertAccess("media");
   const existing =
     input.reuse && input.visibility === "PUBLIC"
       ? await findCopy(input.reuse)
@@ -230,7 +230,7 @@ export async function saveUpload({
   driver,
   ...details
 }: SaveUploadInput): Promise<MediaDTO> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("media");
   const file = await checkArrived({ pathname, driver });
   const created = await keepArrived(
     file,

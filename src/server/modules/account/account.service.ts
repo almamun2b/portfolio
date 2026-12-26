@@ -4,7 +4,7 @@ import { AppError } from "@/server/core/errors/app-error";
 import { transaction } from "@/server/core/transaction";
 import { hashPassword, verifyPassword } from "@/server/core/password";
 import { consume, minutes } from "@/server/core/rate-limit";
-import { assertAdmin } from "@/server/modules/auth/auth.guard";
+import { assertAccess } from "@/server/modules/auth/auth.guard";
 import * as media from "../media/media.repository";
 import * as sessions from "../sessions/sessions.repository";
 import * as users from "../users/users.repository";
@@ -15,7 +15,7 @@ export async function changeOwnPassword(
   newPassword: string,
   currentSessionId: string,
 ): Promise<{ userId: string }> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("account");
   const limit = await consume(`pwchange:${actor.id}`, 5, 15 * 60 * 1000);
   if (!limit.allowed) {
     throw AppError.rateLimited(
@@ -62,7 +62,7 @@ export async function changeOwnPassword(
 export async function setProfileImage(
   mediaId: string | null,
 ): Promise<{ userId: string }> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("account");
   if (mediaId) {
     const image = await media.findById(mediaId);
     if (image?.kind !== "IMAGE" || image.visibility !== "PUBLIC")
