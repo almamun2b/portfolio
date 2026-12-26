@@ -107,3 +107,16 @@ test("search engines, feed readers and agents find their files", async ({
     expect(await response.text(), path).toContain(text);
   }
 });
+
+test("the light theme passes the same accessibility check", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("theme", "light");
+  });
+  for (const route of ["/", "/projects", "/contact"]) {
+    await page.goto(route);
+    await expect(page.locator("html")).toHaveClass(/\blight\b/);
+    await expectNoSeriousA11yIssues(page, route);
+  }
+});
