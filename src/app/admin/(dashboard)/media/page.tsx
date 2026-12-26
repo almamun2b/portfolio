@@ -4,7 +4,6 @@ import { FilterSelect } from "@/components/ui/filter-select";
 import { ListBody, ListRegion } from "@/components/ui/list-region";
 import { PageHeader } from "@/components/ui/page-header";
 import { SearchInput } from "@/components/ui/search-input";
-import { formatBytes } from "@/lib/files";
 import { KIND_LABELS, MEDIA_KINDS } from "@/lib/media/rules";
 import { mediaListParamsSchema } from "@/lib/schemas/media";
 import { first, firstOf, withParams } from "@/lib/url-state";
@@ -18,8 +17,12 @@ import { MediaGrid } from "./_components/media-grid";
 import { MediaSort } from "./_components/media-sort";
 import { StorageHelp } from "./_components/storage-help";
 import { UploadDialog } from "./_components/upload-dialog";
+import { librarySummary } from "./_components/library-summary";
 
 export const metadata: Metadata = { title: "Media" };
+
+/** The filters share a row of their own until the search field fits beside them. */
+const FILTER = "min-w-0 sm:w-auto xl:w-44";
 
 export default async function MediaPage({
   searchParams,
@@ -33,13 +36,14 @@ export default async function MediaPage({
       "searchTerm",
       "kind",
       "visibility",
+      "usage",
       "sortBy",
       "sortOrder",
     ]),
   );
   const [data, totals, problem] = await Promise.all([
     listMedia(params),
-    getMediaTotals(),
+    getMediaTotals(params.usage),
     uploadProblem(),
   ]);
   if (data.meta.total > 0 && params.page > data.meta.totalPage) {
@@ -54,15 +58,11 @@ export default async function MediaPage({
     <ListRegion>
       <PageHeader
         title="Media"
-        description={
-          totals.count === 0
-            ? "Images, videos, audio and documents for posts and projects."
-            : `${String(totals.count)} ${totals.count === 1 ? "file" : "files"}, ${formatBytes(totals.size)} used.`
-        }
+        description={librarySummary(totals, params.usage)}
         actions={problem === null ? <UploadDialog /> : undefined}
       />
       {problem === null ? null : <StorageHelp problem={problem} />}
-      <div className="flex flex-wrap gap-3 sm:items-center lg:flex-nowrap">
+      <div className="flex flex-wrap gap-3 sm:items-center xl:flex-nowrap">
         <SearchInput
           action="/admin/media"
           label="Search media"
@@ -71,17 +71,19 @@ export default async function MediaPage({
           preserve={{
             kind: params.kind,
             visibility: params.visibility,
+            usage: params.usage,
             sortBy: first(query.sortBy),
             sortOrder: first(query.sortOrder),
             limit: first(query.limit),
           }}
         />
-        <div className="grid grid-cols-2 gap-3 sm:flex">
+        <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-4 xl:flex xl:w-auto">
           <FilterSelect
             param="kind"
             label="Filter by type"
             value={params.kind}
             allLabel="All types"
+            className={FILTER}
             options={MEDIA_KINDS.map((kind) => ({
               value: kind,
               label: `${KIND_LABELS[kind]}s`.replace("Audios", "Audio"),
@@ -92,9 +94,21 @@ export default async function MediaPage({
             label="Filter by who can open it"
             value={params.visibility}
             allLabel="Public and private"
+            className={FILTER}
             options={[
               { value: "PUBLIC", label: "Public" },
               { value: "PRIVATE", label: "Private" },
+            ]}
+          />
+          <FilterSelect
+            param="usage"
+            label="Filter by use"
+            value={params.usage}
+            allLabel="All files"
+            className={FILTER}
+            options={[
+              { value: "USED", label: "In use" },
+              { value: "UNUSED", label: "Not used" },
             ]}
           />
           <MediaSort sortBy={params.sortBy} sortOrder={params.sortOrder} />

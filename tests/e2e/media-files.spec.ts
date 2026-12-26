@@ -234,6 +234,100 @@ test("a file is renamed, replaced everywhere, and deleted with others", async ({
   await request.delete(`/api/media/${again?.id ?? ""}`);
 });
 
+test("the library shows only the files that nothing uses", async ({
+  page,
+}, info) => {
+  const { request } = page;
+  const name = `unused-${info.project.name}-${Date.now().toString(36)}`;
+  const using = (usage: "USED" | "UNUSED") =>
+    find(request, `${name}&usage=${usage}`);
+  await signIn(page);
+  await uploadCopies(page, name, 4);
+  // .png is unused; -1 to -3 are used by drafts, which count too.
+  const [cover, inText, shot] = await find(request, name);
+  if (!cover || !inText || !shot) throw new Error("Files expected.");
+  expect(await using("UNUSED")).toHaveLength(4);
+  expect(await using("USED")).toHaveLength(0);
+
+  const post = await createPost(request, {
+    title: `Unused ${name}`,
+    slug: name,
+    language: "BN",
+    coverUrl: cover.url,
+    coverAlt: "Cover",
+    body: `<p>Text</p><img src="${inText.url}" alt="In the text">`,
+  });
+  const [category] = await dataOf<{ id: string }[]>(
+    await request.get("/api/project-categories"),
+  );
+  const project = await dataOf<{ id: string }>(
+    await request.post("/api/projects", {
+      data: {
+        title: `Unused ${name}`,
+        slug: name,
+        tagline: "Written by a test, then removed.",
+        summary: "Written by a test, then removed again.",
+        context: "personal",
+        contribution: "owner",
+        role: "Developer",
+        year: "2026",
+        stack: ["nextjs"],
+        problem: "Written by a test.",
+        approach: "One",
+        outcomes: "One",
+        categoryIds: [category?.id],
+        media: [{ src: shot.url, alt: "A screenshot", device: "desktop" }],
+      },
+    }),
+  );
+  expect(names(await using("USED"))).toEqual(names([cover, inText, shot]));
+  expect(names(await using("UNUSED"))).toEqual([`${name}.png`]);
+
+  // A renamed file is still in use: everything that shows it was changed too.
+  await dataOf(
+    await request.patch(`/api/media/${inText.id}`, {
+      data: { name: inText.name, fileName: `${name}-moved` },
+    }),
+  );
+  expect(names(await using("UNUSED"))).toEqual([`${name}.png`]);
+
+  // Filter, select all, delete.
+  await page.goto(`/admin/media?searchTerm=${name}`);
+  const list = page.getByRole("list", { name: "Files" });
+  await expect(list.getByRole("listitem")).toHaveCount(4);
+  await page.getByLabel("Filter by use").selectOption({ label: "Not used" });
+  await expect(page).toHaveURL(/usage=UNUSED/);
+  await expect(list.getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByText(/^\d+ files? not used, /)).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole("checkbox", { name: /^Select all/ }).check();
+  await page
+    .getByRole("toolbar", { name: /selected/ })
+    .getByRole("button", { name: "Delete" })
+    .click();
+  await page
+    .getByRole("dialog", { name: "Delete 1 file?" })
+    .getByRole("button", { name: "Delete 1 file" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "No files match" }),
+  ).toBeVisible();
+  await page.getByLabel("Filter by use").selectOption({ label: "In use" });
+  await expect(list.getByRole("listitem")).toHaveCount(3);
+
+  // Whatever lets go of a file puts it back on the list.
+  for (const path of [`posts/${post.id}`, `projects/${project.id}`])
+    expect((await request.delete(`/api/${path}`)).ok()).toBe(true);
+  const left = await using("UNUSED");
+  expect(left).toHaveLength(3);
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "No files match" }),
+  ).toBeVisible();
+  for (const { id } of left)
+    expect((await request.delete(`/api/media/${id}`)).ok()).toBe(true);
+});
+
 /** Pastes HTML into an editor, as text copied from a page. */
 const paste = (editor: Locator, html: string) =>
   editor.evaluate((node, value) => {

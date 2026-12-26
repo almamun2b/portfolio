@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { MEDIA_KINDS, MEDIA_VISIBILITIES } from "@/lib/media/rules";
+import {
+  MEDIA_KINDS,
+  MEDIA_USAGES,
+  MEDIA_VISIBILITIES,
+} from "@/lib/media/rules";
 import { MEDIA_DRIVERS } from "@/lib/media/storage-config";
 import { idSchema, listBase, sortByParam, sortOrder } from "./common";
 import { fileNameOf } from "@/lib/media/pathname";
@@ -11,6 +15,7 @@ export const mediaListParamsSchema = z.object({
   ...listBase,
   kind: z.enum(MEDIA_KINDS).optional().catch(undefined),
   visibility: z.enum(MEDIA_VISIBILITIES).optional().catch(undefined),
+  usage: z.enum(MEDIA_USAGES).optional().catch(undefined),
   sortBy: sortByParam(MEDIA_SORT_KEYS, "createdAt"),
   sortOrder,
 });

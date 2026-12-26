@@ -266,8 +266,16 @@ test("an admin changes and removes their profile picture", async ({
   await page.reload();
   await expect(image).toBeVisible();
 
+  const unused = async () => {
+    const answer = await page.request.get(
+      `/api/media?usage=UNUSED&searchTerm=${stamp}`,
+    );
+    return ((await answer.json()) as { data: unknown[] }).data.length;
+  };
+  expect(await unused()).toBe(0);
   await page.getByRole("button", { name: "Remove" }).click();
   await expect(page.getByText("Profile picture removed.")).toBeVisible();
+  expect(await unused()).toBe(1);
   await expect(image).toHaveCount(0);
 
   await page.goto(`/admin/media?searchTerm=${stamp}`);

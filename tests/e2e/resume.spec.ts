@@ -42,10 +42,10 @@ test("a resume uploaded in Settings is the one the site gives", async ({
         data: { profile: Profile };
       }
     ).data.profile;
-  const files = async () =>
+  const files = async (filter = "") =>
     (
       (await (
-        await request.get(`/api/media?limit=10&searchTerm=${name}`)
+        await request.get(`/api/media?limit=10&searchTerm=${name}${filter}`)
       ).json()) as { data: { id: string; url: string }[] }
     ).data;
   const before = await settings();
@@ -110,6 +110,7 @@ test("a resume uploaded in Settings is the one the site gives", async ({
     });
     expect(next.status()).toBe(200);
     expect(await next.text()).toBe(content("b"));
+    expect(await files("&usage=UNUSED")).toEqual([]);
     expect(await files()).toHaveLength(1);
   } finally {
     await request.put("/api/settings/profile", { data: toForm(before) });
