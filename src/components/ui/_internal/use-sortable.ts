@@ -20,6 +20,7 @@ interface Drag {
 }
 
 const EDGE = 80;
+const PAGE_TOP = 64;
 
 /**
  * Putting rows in order with a mouse, a finger (pointer events, so touch
@@ -114,19 +115,29 @@ export function useSortable<
     );
   };
 
-  /** Keeps a box scrolling while the pointer rests near its top or bottom. */
+  /** Keeps the box, or else the page, scrolling while the pointer rests near its top or bottom. */
   const watchEdges = (from: number) => {
     frame.current = requestAnimationFrame(() => {
-      const scroller = scrollBox();
-      if (!scroller) return;
+      const around = scrollBox();
       const { y, from: startY } = pointer.current;
-      const rect = scroller.getBoundingClientRect();
+      const rect = around?.getBoundingClientRect() ?? {
+        // Below a top bar that stays in place.
+        top: PAGE_TOP,
+        bottom: window.innerHeight,
+        height: window.innerHeight,
+      };
       const edge = Math.min(EDGE, rect.height / 4);
-      const before = scroller.scrollTop;
+      const before = scrolled();
       // Only towards an edge: picking up the last row doesn't scroll.
-      if (y < rect.top + edge && y < startY) scroller.scrollTop -= 8;
-      else if (y > rect.bottom - edge && y > startY) scroller.scrollTop += 8;
-      if (scroller.scrollTop !== before) follow(from);
+      const by =
+        y < rect.top + edge && y < startY
+          ? -8
+          : y > rect.bottom - edge && y > startY
+            ? 8
+            : 0;
+      // At once: the page may have smooth scrolling.
+      if (by) (around ?? window).scrollBy({ top: by, behavior: "instant" });
+      if (scrolled() !== before) follow(from);
       watchEdges(from);
     });
   };
@@ -161,18 +172,12 @@ export function useSortable<
       middles: all.map((rect) => rect.top + rect.height / 2 + top),
     };
     setDrag({ id, from, to: from, offset: 0, height: own?.height ?? 0 });
-    if (scrollBox()) watchEdges(from);
+    watchEdges(from);
   };
 
   const onPointerMove = (event: PointerEvent<HTMLButtonElement>) => {
     if (!drag) return;
     pointer.current.y = event.clientY;
-    if (!scrollBox()) {
-      // Near the top or bottom of the window the page follows along.
-      if (event.clientY < EDGE) window.scrollBy(0, -12);
-      else if (event.clientY > window.innerHeight - EDGE)
-        window.scrollBy(0, 12);
-    }
     follow(drag.from);
   };
 

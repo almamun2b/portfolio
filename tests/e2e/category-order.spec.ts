@@ -148,17 +148,20 @@ async function open(query = "") {
 
 /** Drags row `from` just past the middle of row `to`, by mouse or finger. */
 async function drag(from: number, to: number) {
+  await handle(from).scrollIntoViewIfNeeded();
   const start = await handle(from).boundingBox();
-  const target = await rows().nth(to).boundingBox();
+  let target = await rows().nth(to).boundingBox();
   if (!start || !target) throw new Error("The rows are not on screen");
   const x = start.x + start.width / 2;
   const y = start.y + start.height / 2;
-  const end = target.y + target.height * (to > from ? 0.8 : 0.2);
-  const steps = [1, 2, 3, 4, 5].map((n) => y + ((end - y) * n) / 5);
+  const part = to > from ? 0.8 : 0.2;
+  const path = (a: number, b: number) =>
+    [1, 2, 3, 4, 5].map((n) => a + ((b - a) * n) / 5);
+  const end = target.y + target.height * part;
   if (!touch) {
     await page.mouse.move(x, y);
     await page.mouse.down();
-    for (const at of steps) await page.mouse.move(x, at);
+    for (const at of path(y, end)) await page.mouse.move(x, at);
     await page.mouse.up();
     return;
   }
@@ -169,7 +172,17 @@ async function drag(from: number, to: number) {
       touchPoints: at === undefined ? [] : [{ x, y: at }],
     });
   await finger("touchStart", y);
-  for (const at of steps) await finger("touchMove", at);
+  // A row that is out of sight: rest near the edge until the page brings it in.
+  const { height = 0 } = page.viewportSize() ?? {};
+  const edge = Math.min(Math.max(end, 100), height - 40);
+  for (const at of path(y, edge)) await finger("touchMove", at);
+  if (edge !== end) {
+    await expect(rows().nth(to)).toBeInViewport({ ratio: 0.9 });
+    target = await rows().nth(to).boundingBox();
+    if (!target) throw new Error("The row is gone");
+    for (const at of path(edge, target.y + target.height * part))
+      await finger("touchMove", at);
+  }
   await finger("touchEnd");
 }
 
