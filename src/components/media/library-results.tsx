@@ -92,7 +92,7 @@ export function LibraryResults({
               <IconButton
                 size="icon-xs"
                 variant="ghost"
-                label={`Edit the description of ${media.name}`}
+                label={`Edit the alt text (description) of ${media.name}`}
                 className="absolute right-0.5 bottom-0.5"
                 onClick={() => {
                   onDescribe(media);

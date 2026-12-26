@@ -7,13 +7,10 @@ import { useRef, useState, type RefObject } from "react";
 import type { RichDoc } from "@/lib/rich-text/schema";
 import { cn } from "cn";
 
-import {
-  blockCommands,
-  type BlockCommand,
-  type UrlMediaKind,
-} from "./commands";
+import { blockCommands, type BlockCommand } from "./commands";
 import { editorExtensions } from "./extensions";
 import { FindPanel } from "./find-panel";
+import type { UrlMediaKind } from "./media-commands";
 import { SelectionMenus } from "./menus";
 import { cleanDoc } from "./clean-doc";
 import type { PickMedia, UploadMedia, UploadWaiting } from "./nodes";
@@ -44,9 +41,9 @@ export interface RichTextEditorProps {
   /** The language it is written in, when that isn't the page's. */
   lang?: string | undefined;
   invalid?: boolean;
-  /** Opens the media library; without it there are no image or video blocks. */
+  /** Opens the media library; without it that choice is off. */
   pickMedia?: PickMedia;
-  /** Stores one file in the library; without it pasted and dropped files are ignored. */
+  /** Stores one file in the library; without it files of the device can't be added. */
   uploadMedia?: UploadMedia;
   /** Gets what sends the pasted and dropped files; call it when the text is saved. */
   uploadRef?: RefObject<UploadWaiting | null>;
@@ -181,7 +178,13 @@ export function RichTextEditor({
 }: RichTextEditorProps) {
   const [urlKind, setUrlKind] = useState<UrlMediaKind | null>(null);
   const [files] = useState(() => new WaitingFiles());
-  const [commands] = useState(() => blockCommands(pickMedia, setUrlKind));
+  const [commands] = useState(() =>
+    blockCommands({
+      files: uploadMedia ? files : undefined,
+      pick: pickMedia,
+      openUrl: setUrlKind,
+    }),
+  );
   // Next keeps a page you leave, but its editor goes; coming back starts a new
   // one, which goes on with this.
   const left = useRef<JSONContent>(null);

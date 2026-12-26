@@ -14,6 +14,7 @@ export async function PostAuthor() {
         src={portrait}
         alt=""
         sizes="44px"
+        decoding="sync"
         className="size-11 rounded-full border border-border-strong object-cover"
       />
       <div lang="en" className="flex flex-col text-sm leading-snug">

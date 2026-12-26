@@ -16,12 +16,15 @@ export function ProjectCard({
   project,
   headingLevel = 3,
   priority = false,
+  inView,
   className,
 }: {
   project: Project;
   headingLevel?: 2 | 3;
   /** The first card of a page, whose picture is seen right away. */
   priority?: boolean;
+  /** In the first row of a page. */
+  inView?: boolean;
   className?: string;
 }) {
   const Heading = headingLevel === 2 ? "h2" : "h3";
@@ -39,6 +42,7 @@ export function ProjectCard({
       <ProjectCover
         project={project}
         priority={priority}
+        {...(inView === undefined ? {} : { inView })}
         sizes="(min-width: 1280px) 26rem, (min-width: 768px) 45vw, 92vw"
       />
       <div className="flex flex-1 flex-col gap-3 px-3">

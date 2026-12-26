@@ -41,8 +41,8 @@ function mediaIssue(node: CheckNode, pos: number): A11yIssue[] {
     return [
       {
         pos,
-        title: "Picture without a description",
-        help: "Select the picture and say what it shows.",
+        title: "Picture without alt text (description)",
+        help: "Select the picture and write its alt text: what it shows.",
         about: about ?? "",
       },
     ];

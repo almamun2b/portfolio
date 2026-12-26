@@ -47,7 +47,11 @@ export const DEFAULT_SHOT_SIZE = {
 
 export const shotInputSchema = z.object({
   src: imageUrlSchema,
-  alt: z.string().trim().min(1, "Describe the screenshot.").max(240),
+  alt: z
+    .string()
+    .trim()
+    .min(1, "Write the alt text: what the screenshot shows.")
+    .max(240),
   device: z.enum(SHOT_DEVICES),
   width: z.coerce.number().int().positive().max(10000).optional(),
   height: z.coerce.number().int().positive().max(10000).optional(),

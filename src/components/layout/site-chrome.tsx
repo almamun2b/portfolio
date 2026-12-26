@@ -9,6 +9,10 @@ import { SiteHeader } from "./site-header";
 export function SiteChrome({ children }: { children: ReactNode }) {
   return (
     <>
+      {/* The browser draws nothing until it has read down to #page-end. Drawn
+          in parts, a long page kept growing under the scrollbar on a reload.
+          React moves the link into <head>; browsers without it ignore it. */}
+      <link rel="expect" href="#page-end" blocking="render" />
       <a
         href="#main"
         className="fixed top-3 left-3 z-[100] -translate-y-24 rounded-full bg-gradient-button px-5 py-3 text-sm font-semibold text-primary-foreground shadow-button transition-transform focus-visible:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -23,6 +27,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
       </main>
       <SiteFooter />
       <FloatingActions />
+      <div id="page-end" hidden />
     </>
   );
 }

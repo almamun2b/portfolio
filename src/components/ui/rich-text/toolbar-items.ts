@@ -21,6 +21,7 @@ export interface ToolOption {
   /** Drawn before the name: "i, ii, iii". */
   sample?: string;
   active?: boolean;
+  disabled?: boolean;
   shortcut?: string;
   run: () => void;
 }
@@ -59,6 +60,8 @@ export interface ToolItem {
   color?: string;
   /** Never leaves the bar (the most used tools). */
   pinned?: boolean;
+  /** Gets a place in the bar only when the others have theirs. */
+  late?: boolean;
   /** At the right end of the bar. */
   end?: boolean;
   /** Only ever in the `+` menu: it is a rare tool. */

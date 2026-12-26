@@ -72,6 +72,7 @@ function alignTool({ editor, flags, side, setSide }: ToolContext): ToolItem {
 function lineHeightTool({ editor, flags }: ToolContext): ToolItem {
   return {
     id: "line-height",
+    late: true,
     group: "paragraph",
     section: "Paragraph",
     label: "Line height",
@@ -135,6 +136,7 @@ function listTools({ editor, flags }: ToolContext): ToolItem[] {
     {
       ...base,
       id: "Checklist",
+      late: true,
       label: "Checklist",
       icon: ListChecks,
       shortcut: "Mod+Shift+9",
@@ -144,6 +146,7 @@ function listTools({ editor, flags }: ToolContext): ToolItem[] {
     {
       ...base,
       id: "outdent",
+      late: true,
       label: "Decrease indent",
       icon: IndentDecrease,
       shortcut: "Mod+[",
@@ -153,6 +156,7 @@ function listTools({ editor, flags }: ToolContext): ToolItem[] {
     {
       ...base,
       id: "indent",
+      late: true,
       label: "Increase indent",
       icon: IndentIncrease,
       shortcut: "Mod+]",

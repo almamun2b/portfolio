@@ -6,7 +6,7 @@ import { kindOf } from "./paste";
 import { fromAddress, type WaitingFiles } from "./waiting-files";
 
 const AT_ONCE = 3;
-const MEDIA = ["mediaImage", "mediaVideo"];
+const MEDIA = ["mediaImage", "mediaVideo", "audioFile"];
 const LOST = "The file is no longer there. Paste it again.";
 
 type Attrs = Record<string, string>;
@@ -34,7 +34,8 @@ export function waitingMedia(
       const id = MEDIA.includes(node.type.name) ? text(node, "pending") : "";
       if (!id) return;
       for (const [name, value] of Object.entries(change(id, node) ?? {}))
-        if (node.attrs[name] !== value) tr.setNodeAttribute(pos, name, value);
+        if (name in node.attrs && node.attrs[name] !== value)
+          tr.setNodeAttribute(pos, name, value);
     });
     if (tr.docChanged) editor.view.dispatch(tr.setMeta("addToHistory", false));
   };

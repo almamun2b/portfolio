@@ -62,7 +62,7 @@ describe("the tools of the editor", () => {
   const context = {
     editor: { state: EditorState.create({ schema }) } as unknown as Editor,
     flags,
-    commands: blockCommands(undefined, () => undefined),
+    commands: blockCommands({ openUrl: () => undefined }),
     ink: "var(--ink-red)",
     mark: null,
     side: "center",
@@ -87,7 +87,8 @@ describe("the tools of the editor", () => {
     ...["Align left", "Align center", "Align right"],
     ...["Bulleted list", "Numbered list", "Checklist"],
     ...["Link", "Image", "Video", "Table", "Callout", "Divider"],
-    ...["Image from URL", "Video from URL", "Audio from URL"],
+    ...["Audio", "Upload from device", "Choose from media library"],
+    ...["Insert from URL"],
     // Added with the groups.
     ...["Text colour", "Justify", "Line height", "Clear formatting"],
     ...["Decrease indent", "Increase indent"],
@@ -108,6 +109,16 @@ describe("the tools of the editor", () => {
         expect(names(shown)).toContain(pinned);
     },
   );
+
+  it("keeps pictures, videos and sounds in the bar before the rarer tools", () => {
+    const shown = (width: number) =>
+      splitTools(tools, width).shown.map(({ label }) => label);
+    expect(shown(1168)).toEqual(
+      expect.arrayContaining(["Image", "Video", "Audio"]),
+    );
+    expect(shown(1168)).not.toContain("Line height");
+    expect(shown(1328)).toContain("Line height");
+  });
 
   it("gives every tool and choice an id of its own", () => {
     const ids = tools.flatMap((tool) => [
@@ -148,7 +159,7 @@ describe("checkA11y", () => {
   });
   it("finds pictures, headings and links that say too little", () => {
     expect(titles({ type: "mediaImage" })).toEqual([
-      "Picture without a description",
+      "Picture without alt text (description)",
     ]);
     expect(titles(h(2, "Start"), h(4, "Deep"))).toEqual([
       "Heading level skipped",
@@ -197,6 +208,10 @@ describe("mediaTarget", () => {
     ).toMatchObject({ type: "videoEmbed" });
     expect(mediaTarget("videoEmbed", "/media/public/a.mp4")).toMatchObject({
       type: "mediaVideo",
+    });
+    expect(mediaTarget("audioFile", "/media/public/a.mp3")).toEqual({
+      type: "audioFile",
+      src: "/media/public/a.mp3",
     });
     expect(
       mediaTarget("audioFile", "https://example.com/a.png"),

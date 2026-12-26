@@ -83,8 +83,8 @@ function ToolRow({
       <button
         type="button"
         role="menuitem"
-        disabled={tool.disabled}
-        title={tool.disabled ? tool.reason : undefined}
+        // Its button may be of no use here while one of its choices is.
+        disabled={options.list.every((option) => option.disabled)}
         aria-expanded={unfolded}
         onClick={() => {
           setUnfolded(!unfolded);

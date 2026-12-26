@@ -38,7 +38,7 @@ const markTool = (
 };
 
 export const inlineCode = (context: ToolContext) =>
-  markTool(context, "code", { group: "blocks" });
+  markTool(context, "code", { group: "blocks", late: true });
 
 export const textTools = (context: ToolContext): ToolItem[] => [
   ...markTool(context, "bold", { pinned: true }),
@@ -84,8 +84,16 @@ export function textMenuTools(context: ToolContext): ToolItem[] {
     ...item,
   });
   return [
-    ...markTool(context, "subscript", { group: "more", icon: Subscript }),
-    ...markTool(context, "superscript", { group: "more", icon: Superscript }),
+    ...markTool(context, "subscript", {
+      group: "more",
+      late: true,
+      icon: Subscript,
+    }),
+    ...markTool(context, "superscript", {
+      group: "more",
+      late: true,
+      icon: Superscript,
+    }),
     tool({
       id: "case",
       label: "Change case",
