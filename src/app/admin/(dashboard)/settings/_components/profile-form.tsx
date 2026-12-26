@@ -10,6 +10,9 @@ import { updateProfileAction } from "@/server/modules/settings/settings.actions"
 import { ProfileContactFields } from "./profile-contact-fields";
 import { ProfileIdentityFields } from "./profile-identity-fields";
 
+const loadSchema = () =>
+  import("@/lib/schemas/settings").then((m) => m.updateProfileSchema);
+
 export function ProfileForm({
   profile,
   techOptions,
@@ -21,6 +24,7 @@ export function ProfileForm({
   return (
     <ActionForm
       action={updateProfileAction}
+      schema={loadSchema}
       successMessage="Profile saved. The site updates right away."
       onSuccess={() => {
         router.refresh();

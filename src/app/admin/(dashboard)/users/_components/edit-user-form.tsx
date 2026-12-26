@@ -9,6 +9,9 @@ import type { UserDTO } from "@/lib/dto";
 import { ROLE_LABELS, ROLES } from "@/lib/auth/permissions";
 import { updateUserAction } from "@/server/modules/users/users.actions";
 
+const loadSchema = () =>
+  import("@/lib/schemas/users").then((m) => m.updateUserSchema);
+
 export function EditUserForm({
   user,
   isSelf,
@@ -23,6 +26,7 @@ export function EditUserForm({
   return (
     <ActionForm
       action={updateUserAction}
+      schema={loadSchema}
       successMessage="User updated."
       onSuccess={onDone}
       className="flex flex-col gap-5"

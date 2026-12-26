@@ -3,10 +3,10 @@ import type { NextRequest } from "next/server";
 import type { z } from "zod";
 import type { PaginationMeta } from "@/lib/dto";
 import { can, permissionOf, type GuardedName } from "@/lib/auth/permissions";
+import { toFieldErrors } from "@/lib/form-data";
 import { expireTags } from "@/server/core/cache";
 import { AppError } from "@/server/core/errors/app-error";
 import { normalizeError } from "@/server/core/errors/normalize";
-import { toFieldErrors } from "@/server/core/errors/zod-error";
 import { logger, newRequestId } from "@/server/core/logger";
 import {
   getSession,

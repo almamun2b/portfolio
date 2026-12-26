@@ -8,11 +8,15 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { Card } from "@/components/ui/card";
 import { updateAssistantAction } from "@/server/modules/settings/settings.actions";
 
+const loadSchema = () =>
+  import("@/lib/schemas/settings").then((m) => m.updateAssistantSchema);
+
 export function AssistantForm({ enabled }: { enabled: boolean }) {
   const router = useRouter();
   return (
     <ActionForm
       action={updateAssistantAction}
+      schema={loadSchema}
       successMessage="Assistant visibility saved. The public site updates right away."
       onSuccess={() => {
         router.refresh();

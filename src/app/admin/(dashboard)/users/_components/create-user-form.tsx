@@ -12,6 +12,9 @@ import { Button } from "@/components/ui/button";
 import { ROLE_LABELS, ROLES } from "@/lib/auth/permissions";
 import { createUserAction } from "@/server/modules/users/users.actions";
 
+const loadSchema = () =>
+  import("@/lib/schemas/users").then((m) => m.createUserSchema);
+
 export function CreateUserForm({
   onDone,
   onCancel,
@@ -22,6 +25,7 @@ export function CreateUserForm({
   return (
     <ActionForm
       action={createUserAction}
+      schema={loadSchema}
       successMessage="User created."
       onSuccess={onDone}
       className="flex flex-col gap-5"

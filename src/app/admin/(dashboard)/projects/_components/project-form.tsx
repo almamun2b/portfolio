@@ -16,6 +16,11 @@ import {
 import { ProjectBasicsFields } from "./project-fields-basics";
 import { ProjectStoryFields, type Option } from "./project-fields-story";
 
+const loadCreateSchema = () =>
+  import("@/lib/schemas/projects").then((m) => m.createProjectSchema);
+const loadUpdateSchema = () =>
+  import("@/lib/schemas/projects").then((m) => m.updateProjectSchema);
+
 const GUARD = {};
 
 /** Create (no `project`) or edit one project. */
@@ -33,6 +38,7 @@ export function ProjectForm({
     <ActionForm
       guard={GUARD}
       action={project ? updateProjectAction : createProjectAction}
+      schema={project ? loadUpdateSchema : loadCreateSchema}
       successMessage={project ? "Project saved." : "Project created."}
       onSuccess={(data) => {
         if (project) router.refresh();

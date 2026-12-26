@@ -23,6 +23,11 @@ import {
 import { CoverField } from "./cover-field";
 import { NOT_TYPED } from "./form-text";
 
+const loadCreateSchema = () =>
+  import("@/lib/schemas/posts").then((m) => m.createPostSchema);
+const loadUpdateSchema = () =>
+  import("@/lib/schemas/posts").then((m) => m.updatePostSchema);
+
 /**
  * One language of a post: its whole form, with its own save button. Without a
  * `postId` it creates that copy. The editor keeps the slug and the
@@ -61,6 +66,7 @@ export function PostForm({
     <ActionForm
       ref={formRef}
       action={postId ? updatePostAction : createPostAction}
+      schema={postId ? loadUpdateSchema : loadCreateSchema}
       successMessage={`${name} post ${postId ? "saved" : "created"}.`}
       onSuccess={onSaved}
       guard={{ ignore: NOT_TYPED, also: sharedChanged }}

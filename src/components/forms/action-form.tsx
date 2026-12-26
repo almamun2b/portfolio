@@ -10,10 +10,12 @@ import {
   type ComponentProps,
 } from "react";
 import { toast } from "@/components/ui/toast";
-import type { ActionResult } from "@/lib/action-result";
+import type { ActionResult, FieldErrors } from "@/lib/action-result";
+import type { LoadSchema } from "./browser-schema";
 import { FormStateProvider } from "./form-state";
 import { FormAlert } from "./submit-button";
 import { useUnsaved, type UnsavedOptions } from "./use-unsaved";
+import { useValidation } from "./use-validation";
 
 type FormAction<T> = (
   prevState: ActionResult<T> | null,
@@ -28,7 +30,9 @@ type FormAction<T> = (
  *  - with JS it submits in a transition and keeps what was typed, because
  *    React would otherwise reset the fields after every action; one submit at a
  *    time, and its answer counts even if the form is gone by then;
- *  - field errors come back from the server's Zod result and reach the fields
+ *  - `schema` checks the fields in the browser first, with the Zod schema the
+ *    action uses (use-validation.ts); it loads once the form is touched;
+ *  - field errors, from there or from the server's own check, reach the fields
  *    through context (`aria-invalid` / `aria-describedby`); focus moves to the
  *    first invalid field;
  *  - other failures show as an alert (with the reference id for support), and so
@@ -36,13 +40,14 @@ type FormAction<T> = (
  *  - `guard` asks before unsaved changes are left behind;
  *  - success toasts, optionally resets the form, and calls `onSuccess`.
  *
- * Validation lives on the server only, so no Zod ships to the browser. The
- * form is `noValidate`: browser bubbles differ per browser and say less than
- * our messages, so the server's inline errors are the one consistent voice
+ * The server's check is the one that counts; the browser's only answers sooner.
+ * The form is `noValidate`: browser bubbles differ per browser and say less than
+ * our messages, so the schema's inline errors are the one consistent voice
  * (`required` / `type=email` stay for semantics and mobile keyboards).
  */
 export function ActionForm<T = undefined>({
   action,
+  schema,
   successMessage,
   onSuccess,
   resetOnSuccess = false,
@@ -52,6 +57,8 @@ export function ActionForm<T = undefined>({
   ...form
 }: {
   action: FormAction<T>;
+  /** Loads the schema of the action. Declare it outside the component, so it stays the same function. */
+  schema: LoadSchema;
   successMessage?: string;
   onSuccess?: (data: T) => void;
   resetOnSuccess?: boolean;
@@ -65,9 +72,18 @@ export function ActionForm<T = undefined>({
   const [sending, startSending] = useTransition();
   const result = sent ?? state;
   const pending = sending || posting;
+  const failure = result && !result.ok ? result : null;
   const ref = useRef<HTMLFormElement>(null);
   const alertRef = useRef<HTMLDivElement>(null);
   const { unsaved, read, markSaved } = useUnsaved(ref, guard);
+  const { errors, check, show, remember } = useValidation(
+    ref,
+    schema,
+    result,
+    failure?.fieldErrors ?? {},
+  );
+  /** The last check in the browser that stopped a submit. */
+  const [stopped, setStopped] = useState<{ errors: FieldErrors } | null>(null);
   // Messages for fields that can't show them. Without this the form would
   // fail in silence.
   const [unseen, setUnseen] = useState<string[]>([]);
@@ -83,6 +99,14 @@ export function ActionForm<T = undefined>({
     const data = new FormData(form);
     const text = read();
     startSending(async () => {
+      const found = await check(data);
+      if (found && Object.keys(found).length > 0) {
+        show(found);
+        setStopped({ errors: found });
+        return;
+      }
+      remember(data);
+      setStopped(null);
       const answer = await action(null, data);
       setSent(answer);
       // Here and not in an effect: a window that was closed while its form was
@@ -94,19 +118,16 @@ export function ActionForm<T = undefined>({
     });
   };
 
-  const showFailure = useEffectEvent((failed: ActionResult<T>) => {
+  const showFailure = useEffectEvent((fieldErrors: FieldErrors) => {
     const shown = (ref.current?.textContent ?? "").replace(
       alertRef.current?.textContent ?? "",
       "",
     );
     setUnseen(
-      failed.ok
-        ? []
-        : Object.values(failed.fieldErrors ?? {})
-            .flatMap((messages) => messages.slice(0, 1))
-            .filter((message) => !shown.includes(message)),
+      Object.values(fieldErrors)
+        .flatMap((messages) => messages.slice(0, 1))
+        .filter((message) => !shown.includes(message)),
     );
-    if (failed.ok) return;
     const invalid = ref.current?.querySelector<HTMLElement>(
       '[aria-invalid="true"]',
     );
@@ -122,21 +143,23 @@ export function ActionForm<T = undefined>({
   useEffect(() => {
     if (!result || handled.current === result) return;
     handled.current = result;
-    showFailure(result);
-    if (result.ok && result === state) succeedLate(result.data);
+    if (!result.ok) showFailure(result.fieldErrors ?? {});
+    else if (result === state) succeedLate(result.data);
   }, [result, state]);
+  useEffect(() => {
+    if (stopped) showFailure(stopped.errors);
+  }, [stopped]);
 
-  const failure = result && !result.ok ? result : null;
-  const problems = failure
-    ? failure.fieldErrors
-      ? unseen
-      : [failure.error]
-    : [];
+  const problems = stopped
+    ? unseen
+    : failure
+      ? failure.fieldErrors
+        ? unseen
+        : [failure.error]
+      : [];
 
   return (
-    <FormStateProvider
-      value={{ errors: failure?.fieldErrors ?? {}, pending, unsaved }}
-    >
+    <FormStateProvider value={{ errors, pending, unsaved }}>
       <form
         noValidate
         {...form}

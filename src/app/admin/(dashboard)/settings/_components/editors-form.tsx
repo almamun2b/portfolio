@@ -9,6 +9,9 @@ import { RadioGroup } from "@/components/ui/radio-group";
 import type { EditorPosts } from "@/lib/schemas/settings";
 import { updateEditorsAction } from "@/server/modules/settings/settings.actions";
 
+const loadSchema = () =>
+  import("@/lib/schemas/settings").then((m) => m.updateEditorsSchema);
+
 const CHOICES: { value: EditorPosts; label: string; description: string }[] = [
   {
     value: "all",
@@ -28,6 +31,7 @@ export function EditorsForm({ editorPosts }: { editorPosts: EditorPosts }) {
   return (
     <ActionForm
       action={updateEditorsAction}
+      schema={loadSchema}
       successMessage="Editor access saved."
       onSuccess={() => {
         router.refresh();

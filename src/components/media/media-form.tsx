@@ -13,6 +13,9 @@ import { toast } from "@/components/ui/toast";
 import type { MediaDTO, UpdatedMediaDTO } from "@/lib/dto";
 import { updateMediaAction } from "@/server/modules/media/media.actions";
 
+const loadSchema = () =>
+  import("@/lib/schemas/media").then((m) => m.updateMediaSchema);
+
 const NAME_HINT =
   "The end of its link. If another file has the name, a number is added.";
 
@@ -56,6 +59,7 @@ export function MediaForm({
   return (
     <ActionForm<UpdatedMediaDTO>
       action={updateMediaAction}
+      schema={loadSchema}
       onSuccess={(saved) => {
         // The name can differ from the one that was typed.
         toast.success(

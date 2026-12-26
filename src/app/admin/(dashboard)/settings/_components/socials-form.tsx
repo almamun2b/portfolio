@@ -8,6 +8,9 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { Card } from "@/components/ui/card";
 import { updateSocialsAction } from "@/server/modules/settings/settings.actions";
 
+const loadSchema = () =>
+  import("@/lib/schemas/settings").then((m) => m.updateSocialsSchema);
+
 const NETWORKS = [
   { id: "github", label: "GitHub", placeholder: "https://github.com/you" },
   {
@@ -28,6 +31,7 @@ export function SocialsForm({ socials }: { socials: Record<string, string> }) {
   return (
     <ActionForm
       action={updateSocialsAction}
+      schema={loadSchema}
       successMessage="Social links saved."
       onSuccess={() => {
         router.refresh();

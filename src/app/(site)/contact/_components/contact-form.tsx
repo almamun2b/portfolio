@@ -10,6 +10,9 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
 import { submitContactAction } from "@/server/modules/messages/messages.actions";
 
+const loadSchema = () =>
+  import("@/lib/schemas/messages").then((m) => m.contactMessageSchema);
+
 const BODY_MAX = 4000;
 
 /**
@@ -116,6 +119,7 @@ function ContactForm({
   return (
     <ActionForm
       action={submitContactAction}
+      schema={loadSchema}
       onSuccess={onSent}
       className="flex flex-1 flex-col gap-5"
       aria-label="Contact form"

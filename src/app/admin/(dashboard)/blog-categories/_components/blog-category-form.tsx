@@ -11,6 +11,15 @@ import {
   updateBlogCategoryAction,
 } from "@/server/modules/blog-categories/blog-categories.actions";
 
+const loadCreateSchema = () =>
+  import("@/lib/schemas/blog-categories").then(
+    (m) => m.createBlogCategorySchema,
+  );
+const loadUpdateSchema = () =>
+  import("@/lib/schemas/blog-categories").then(
+    (m) => m.updateBlogCategorySchema,
+  );
+
 /** Create (no `category`) or edit one blog category. */
 export function BlogCategoryForm({
   category,
@@ -24,6 +33,7 @@ export function BlogCategoryForm({
   return (
     <ActionForm
       action={category ? updateBlogCategoryAction : createBlogCategoryAction}
+      schema={category ? loadUpdateSchema : loadCreateSchema}
       successMessage={
         category ? "Blog category updated." : "Blog category created."
       }

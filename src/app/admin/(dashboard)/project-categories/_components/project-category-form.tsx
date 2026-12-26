@@ -11,6 +11,15 @@ import {
   updateProjectCategoryAction,
 } from "@/server/modules/project-categories/project-categories.actions";
 
+const loadCreateSchema = () =>
+  import("@/lib/schemas/project-categories").then(
+    (m) => m.createProjectCategorySchema,
+  );
+const loadUpdateSchema = () =>
+  import("@/lib/schemas/project-categories").then(
+    (m) => m.updateProjectCategorySchema,
+  );
+
 /** Create (no `category`) or edit one project category. */
 export function ProjectCategoryForm({
   category,
@@ -26,6 +35,7 @@ export function ProjectCategoryForm({
       action={
         category ? updateProjectCategoryAction : createProjectCategoryAction
       }
+      schema={category ? loadUpdateSchema : loadCreateSchema}
       successMessage={
         category ? "Project category updated." : "Project category created."
       }

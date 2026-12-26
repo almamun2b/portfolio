@@ -8,10 +8,14 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { signInAction } from "@/server/modules/auth/auth.actions";
 import { NextField } from "./next-field";
 
+const loadSchema = () =>
+  import("@/lib/schemas/auth").then((m) => m.signInSchema);
+
 export function SignInForm() {
   return (
     <ActionForm
       action={signInAction}
+      schema={loadSchema}
       className="flex flex-col gap-5"
       aria-label="Sign in"
     >
