@@ -115,11 +115,20 @@ function createShapes(scene: Scene, palette: Palette) {
 }
 
 function createRenderer(canvas: HTMLCanvasElement) {
+  // Asked for here first: without WebGL, three.js writes an error to the
+  // console. The options repeat those below, which a given context ignores.
+  const context = canvas.getContext("webgl2", {
+    alpha: true,
+    antialias: false,
+    powerPreference: "low-power",
+  });
+  if (!context) return undefined;
   try {
     // No antialiasing: the scene is soft, ambient detail, and MSAA is the
     // costliest part of each frame on weak GPUs.
     return new WebGLRenderer({
       canvas,
+      context,
       alpha: true,
       antialias: false,
       powerPreference: "low-power",
