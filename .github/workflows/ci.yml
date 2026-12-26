@@ -69,6 +69,17 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
       - name: Smoke and admin tests (routes, a11y, redirects, sign-in, users) against the build
         run: pnpm test:e2e
+      - name: Lighthouse, against the minimum scores in lighthouserc.json
+        run: pnpm lighthouse
+      - name: Upload the Lighthouse reports
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: lighthouse-reports
+          path: .lighthouseci/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Upload Playwright traces
         if: failure()
         uses: actions/upload-artifact@v7.0.2
