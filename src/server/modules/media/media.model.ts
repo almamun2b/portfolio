@@ -60,3 +60,10 @@ export const usedInProjects = (url: string) =>
   ({
     media: { array_contains: [{ src: url }] },
   }) satisfies Prisma.ProjectWhereInput;
+
+/** The profile, when its CV is a file of the library and not one in /public. */
+export const usedAsCv = (url: string) =>
+  ({
+    key: "profile",
+    value: { path: ["resume", "href"], equals: url },
+  }) satisfies Prisma.SiteSettingWhereInput;

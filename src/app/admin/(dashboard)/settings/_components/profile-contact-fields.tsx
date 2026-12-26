@@ -59,7 +59,7 @@ export function ProfileContactFields({
         <TextField
           name="resumeHref"
           label="Resume path"
-          hint="A PDF under /public, like /resume.pdf."
+          hint="A PDF under /public, like /resume.pdf, or the link of a public PDF in the media library."
           defaultValue={profile.resumeHref}
           required
         />

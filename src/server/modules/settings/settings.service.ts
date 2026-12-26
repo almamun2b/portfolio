@@ -15,6 +15,7 @@ import { assertAdmin, requireAdmin } from "@/server/modules/auth/auth.guard";
 import { cacheLife, cacheTag } from "next/cache";
 import type { z } from "zod";
 import "server-only";
+import { withCurrentAddresses } from "../media/media.addresses";
 import {
   readProfile,
   readAssistantEnabled,
@@ -49,7 +50,12 @@ async function getSettingsCached(): Promise<SettingsDTO> {
 
 export async function updateProfile(input: ProfileFormInput): Promise<Profile> {
   const actor = await assertAdmin();
-  const profile = toProfile(profileFormSchema.parse(input));
+  const form = profileFormSchema.parse(input);
+  const profile = toProfile({
+    ...form,
+    // The CV may be a file of the library that was renamed since the form opened.
+    resumeHref: await withCurrentAddresses(form.resumeHref),
+  });
   await db.$transaction(async (tx) => {
     await tx.siteSetting.upsert({
       where: { key: "profile" },

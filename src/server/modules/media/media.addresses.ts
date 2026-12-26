@@ -120,7 +120,7 @@ export async function reserveAddress({
   }
 }
 
-/** Shows the file at `to` wherever it was shown at `from`, without counting as an edit of the post or project. */
+/** Shows the file at `to` wherever it was shown at `from`, without counting as an edit of what shows it. */
 export async function updateReferences(
   tx: Prisma.TransactionClient,
   from: string,
@@ -138,6 +138,11 @@ export async function updateReferences(
     const next = size ? resizeMedia(moved, to, size) : moved;
     await tx.$executeRaw`UPDATE "Post" SET "body" = ${next} WHERE "id" = ${id}`;
   }
+  // The CV link of the profile. Prisma can't change one key of a JSON column.
+  await tx.$executeRaw`
+    UPDATE "SiteSetting"
+    SET "value" = jsonb_set("value", '{resume,href}', to_jsonb(${to}::text))
+    WHERE "key" = 'profile' AND "value" #>> '{resume,href}' = ${from}`;
   const projects = await tx.project.findMany({
     where: { media: { array_contains: [{ src: from }] } },
     select: { id: true, media: true },

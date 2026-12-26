@@ -107,6 +107,12 @@ function parseRange(header: string | null, size: number) {
   };
 }
 
+/** Whether the browser says it has this version already. A CDN may have marked the tag as weak. */
+const knows = (header: string | null, etag: string) =>
+  (header ?? "")
+    .split(",")
+    .some((tag) => ["*", etag].includes(tag.trim().replace(/^W\//, "")));
+
 /** A whole file, or the part a player asked for so it can skip through. */
 async function fileResponse(
   storage: MediaStorage,
@@ -173,7 +179,7 @@ export async function readFileRoute(
   try {
     const file = await findFile(mediaUrl(path));
     if (!file) return await redirectToFile(mediaUrl(path));
-    const { driver, pathname } = file;
+    const { driver, pathname, etag } = file;
     const storage = await openStorage(driver);
     const { kind, mimeType } = key.rule;
     if (storage.temporaryUrl && (kind === "VIDEO" || kind === "AUDIO"))
@@ -184,14 +190,24 @@ export async function readFileRoute(
           "Cache-Control": "private, no-store",
         },
       });
-    return await fileResponse(storage, pathname, req.headers.get("range"), {
-      "Content-Type": mimeType,
+    const headers = {
       "X-Content-Type-Options": "nosniff",
+      ETag: etag,
       // A day: long enough for a CDN to help, short enough for a deleted
       // file to disappear.
       "Cache-Control": isPrivate
         ? "private, no-store"
         : "public, max-age=86400, s-maxage=86400",
+    };
+    if (knows(req.headers.get("if-none-match"), etag))
+      return new Response(null, { status: 304, headers });
+    // The rest of a download that began with another file starts over.
+    const since = req.headers.get("if-range");
+    const range =
+      since === null || since === etag ? req.headers.get("range") : null;
+    return await fileResponse(storage, pathname, range, {
+      "Content-Type": mimeType,
+      ...headers,
     });
   } catch (error) {
     logger.error("media.read_failed", {

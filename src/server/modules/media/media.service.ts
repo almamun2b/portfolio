@@ -12,6 +12,7 @@ import {
   driverOf,
   mediaSelect,
   toMediaDTO,
+  usedAsCv,
   usedInPosts,
   usedInProjects,
 } from "./media.model";
@@ -72,12 +73,14 @@ export async function getMediaById(id: string): Promise<MediaDetailDTO | null> {
 
 async function getMediaByIdCached(id: string): Promise<MediaDetailDTO | null> {
   "use cache";
-  // The usage list follows posts and projects too.
+  // The usage list follows everything that can show a file.
   cacheTag(
     CACHE_TAGS.MEDIA,
     CACHE_TAGS.media(id),
     CACHE_TAGS.POSTS,
     CACHE_TAGS.PROJECTS,
+    CACHE_TAGS.USERS,
+    CACHE_TAGS.SETTINGS,
   );
   cacheLife("admin");
   const row = await db.mediaAsset.findUnique({
@@ -97,27 +100,48 @@ async function getMediaByIdCached(id: string): Promise<MediaDetailDTO | null> {
   };
 }
 
-/** Every post and project that shows the file, straight from the database. */
+/** Everything that shows the file, straight from the database. */
 export async function findUsage(url: string): Promise<MediaDetailDTO["usage"]> {
   const select = { id: true, title: true, status: true } as const;
   const orderBy = { title: "asc" } as const;
-  const [posts, projects] = await Promise.all([
+  const [posts, projects, users, cv] = await Promise.all([
     db.post.findMany({ where: usedInPosts(url), select, orderBy }),
     db.project.findMany({ where: usedInProjects(url), select, orderBy }),
+    db.user.findMany({
+      where: { image: { url } },
+      select: { id: true, name: true, email: true },
+      orderBy: { email: "asc" },
+    }),
+    db.siteSetting.count({ where: usedAsCv(url) }),
   ]);
   return [
     ...posts.map((post) => ({ type: "post" as const, ...post })),
     ...projects.map((project) => ({ type: "project" as const, ...project })),
+    ...users.map(({ id, name, email }) => ({
+      type: "user" as const,
+      id,
+      title: name ?? email,
+    })),
+    ...(cv
+      ? [{ type: "profile" as const, id: "profile", title: "Your CV link" }]
+      : []),
   ];
 }
 
 /** Where the file at an address is; null when the library doesn't know it. Not for the public API. */
 export async function findFile(
   url: string,
-): Promise<{ driver: MediaDriver; pathname: string } | null> {
+): Promise<{ driver: MediaDriver; pathname: string; etag: string } | null> {
   const row = await db.mediaAsset.findUnique({
     where: { url },
-    select: { driver: true, pathname: true },
+    select: { id: true, size: true, driver: true, pathname: true },
   });
-  return row && { driver: driverOf(row.driver), pathname: row.pathname };
+  return (
+    row && {
+      driver: driverOf(row.driver),
+      pathname: row.pathname,
+      // Another file always gets another address, so these two tell them apart.
+      etag: `"${row.id}-${row.size.toString(36)}"`,
+    }
+  );
 }

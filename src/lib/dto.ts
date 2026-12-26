@@ -187,12 +187,12 @@ export interface MediaDTO {
   updatedAt: string;
 }
 
-/** A post or project that shows a media file. */
+/** What shows a media file: a post, a project, an account's picture, or the CV link of the profile. */
 export interface MediaUsageDTO {
-  type: "post" | "project";
+  type: "post" | "project" | "user" | "profile";
   id: string;
   title: string;
-  status: PublishStatusDTO;
+  status?: PublishStatusDTO;
 }
 
 /** What a change to a file gives back. */

@@ -24,7 +24,7 @@ type Target = NonNullable<Awaited<ReturnType<typeof findTarget>>>;
 const findTarget = (id: string) =>
   db.mediaAsset.findUnique({ where: { id }, select: targetSelect });
 
-/** Refuses while a post or project still shows the file, drafts included. */
+/** Refuses while anything still shows the file, drafts included. */
 async function remove(target: Target, actorId: string): Promise<void> {
   const { id, name, url, pathname, environment } = target;
   const usage = await findUsage(url);

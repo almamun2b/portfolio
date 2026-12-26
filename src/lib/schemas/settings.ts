@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isPrivateMediaUrl } from "@/lib/media/pathname";
 import { MEDIA_DRIVERS } from "@/lib/media/storage-config";
 import { emailSchema } from "./common";
 import { checkbox, csvField, linesField, optionalText } from "./form-helpers";
@@ -60,7 +61,11 @@ export const profileFormSchema = z.object({
   resumeHref: z
     .string()
     .trim()
-    .regex(/^\/[^\s]+\.pdf$/, "Use a path like /resume.pdf."),
+    .regex(/^\/[^\s]+\.pdf$/, "Use a path like /resume.pdf.")
+    .refine(
+      (path) => !isPrivateMediaUrl(path),
+      "Visitors can't open a private file. Upload it as a public one.",
+    ),
   resumeFileName: text(120),
   languages: linesField().default([]),
 });
