@@ -506,6 +506,57 @@ test("a picture in a post is changed for one from the library", async ({
   await request.delete(`/api/media/${file.id}`);
 });
 
+test("a picture copied to the other language is uploaded once", async ({
+  page,
+}, info) => {
+  const { request } = page;
+  const name = `copied-${info.project.name}-${Date.now().toString(36)}`;
+  await signIn(page);
+  await page.goto("/admin/blogs/new");
+  const formOf = (language: string) =>
+    page.getByRole("form", { name: `${language} post` });
+  const fill = async (language: string) => {
+    const form = formOf(language);
+    await form.getByLabel(/^Title/).fill(name);
+    await form.getByLabel(/^Slug/).fill(name);
+    await form.getByLabel(/^Summary/).fill("Written by a test, then removed.");
+    return form.getByRole("textbox", { name: "Post", exact: true });
+  };
+
+  const bengali = await fill("Bengali");
+  await bengali.click();
+  await paste(
+    bengali,
+    `<p>Words</p><img src="data:image/png;base64,${PNG.toString("base64")}" alt="A dot" data-name="${name}.png"><p>End</p>`,
+  );
+  await loaded(bengali.getByRole("img", { name: "A dot" }));
+  await bengali.focus();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press("ControlOrMeta+c");
+  await page.getByRole("tab", { name: "English" }).click();
+  const english = await fill("English");
+  await english.click();
+  await page.keyboard.press("ControlOrMeta+v");
+  await loaded(english.getByRole("img", { name: "A dot" }));
+
+  await page.locator("[role=tab][aria-selected=false]").first().click();
+  await page.getByRole("button", { name: "Create Bengali post" }).click();
+  await expect(page.getByText("Bengali post created.")).toBeVisible();
+  await page.getByRole("tab", { name: "English" }).click();
+  await page.getByRole("button", { name: "Create English post" }).click();
+  await expect(page).toHaveURL(/\/admin\/blogs\/(?!new)/);
+
+  const files = await find(request, name);
+  const posts = await dataOf<Post[]>(
+    await request.get(`/api/posts?searchTerm=${name}`),
+  );
+  expect(names(files)).toEqual([`${name}.png`]);
+  expect(posts).toHaveLength(2);
+  for (const { body } of posts) expect(body).toContain(files[0]?.url);
+  for (const { id } of posts) await request.delete(`/api/posts/${id}`);
+  for (const { id } of files) await request.delete(`/api/media/${id}`);
+});
+
 /** One second of silence, or a WebM file cut off after its header: enough to be recognised. */
 const wav = () => {
   const data = 8000;
@@ -605,6 +656,8 @@ test("pictures, videos and sounds come from the device, the library or an addres
     page.getByRole("dialog", { name: "Audio from URL" }),
   ).toBeVisible();
   await page.keyboard.press("Escape");
+  // The window lies in the form and has a Title of its own until it is gone.
+  await expect(form.getByLabel(/^Title/)).toHaveCount(1);
 
   await form.getByLabel(/^Title/).fill(name);
   await form.getByLabel(/^Slug/).fill(name);

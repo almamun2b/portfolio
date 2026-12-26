@@ -102,6 +102,8 @@ export function waitingMedia(
   /** Sends what is still in the text, a few at a time, and gives the text with the addresses of the library. */
   const uploadAll: UploadWaiting = async () => {
     await Promise.all(loading.values());
+    // A block copied here from the other language may have been sent with that one.
+    scan();
     const tried = new Set<string>();
     for (;;) {
       // Again until nothing is left: something can be pasted meanwhile.
