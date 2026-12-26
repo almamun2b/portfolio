@@ -2,9 +2,10 @@ import type { Editor } from "@tiptap/core";
 import type { LucideIcon } from "lucide-react";
 
 import type { TextSide } from "./align";
+import type { LetterCase } from "./change-case";
 import type { BlockCommand } from "./commands";
 import { blockTools, insertTools } from "./tools-blocks";
-import { colorTools, textMenuTools, textTools } from "./tools-text";
+import { caseTool, colorTools, textMenuTools, textTools } from "./tools-text";
 import { paragraphTools } from "./tools-paragraph";
 import { historyTools, moveTools, workTools } from "./tools-work";
 import type { EditorFlags } from "./use-editor-flags";
@@ -82,6 +83,9 @@ export interface ToolContext {
   /** The side the align button puts text on: the last one chosen. */
   side: TextSide;
   setSide: (side: TextSide) => void;
+  /** The case chosen last, which the button puts on again. */
+  letterCase: LetterCase;
+  setLetterCase: (letterCase: LetterCase) => void;
   open: (dialog: DialogName) => void;
   /** Without it there is no preview. */
   canPreview: boolean;
@@ -101,6 +105,7 @@ export function buildTools(context: ToolContext): ToolItem[] {
     ...paragraphTools(context),
     ...insertTools(context),
     ...blockTools(context),
+    caseTool(context),
     ...moveTools(context),
     ...textMenuTools(context),
     ...workTools(context),

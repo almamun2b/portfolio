@@ -394,9 +394,15 @@ test("special characters and emoji are searched and put at the cursor", async ()
 test("the case of letters changes and bold stays", async () => {
   await begin("<p>hello <strong>big</strong> world</p>");
   await all();
-  await press("Change case", { list: "Change case", name: "Title Case" });
+  await press("Change case", {
+    list: "Ways to change case",
+    name: "Title Case",
+  });
   await stored("<p>Hello <strong>Big</strong> World</p>");
-  await press("Change case", { list: "Change case", name: "UPPERCASE" });
+  await press("Change case", {
+    list: "Ways to change case",
+    name: "UPPERCASE",
+  });
   await stored("<p>HELLO <strong>BIG</strong> WORLD</p>");
 });
 
