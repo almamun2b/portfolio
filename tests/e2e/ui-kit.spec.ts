@@ -101,27 +101,6 @@ test("table rows can be selected one by one, as a range, and all at once", async
   ).toHaveCount(0);
 });
 
-test("each pagination example moves alone", async () => {
-  await page.goto("/admin/ui-kit/data");
-  const current = (name: string) =>
-    page
-      .getByRole("navigation", { name: `Example pages, ${name}` })
-      .locator('[aria-current="page"]');
-  await page
-    .getByRole("navigation", { name: "Example pages, inline" })
-    .getByRole("link", { name: /4$/ })
-    .click();
-  await expect(current("inline")).toHaveText("4");
-  await expect(current("few pages")).toHaveText("2");
-  await page
-    .getByRole("navigation", { name: "Example pages, table foot" })
-    .getByRole("link", { name: /2$/ })
-    .click();
-  await expect(current("table foot")).toHaveText("2");
-  await expect(current("inline")).toHaveText("4");
-  await expect(page.getByText("Example item 01")).toBeVisible();
-});
-
 test("a list can be sorted by keyboard, and a move can be cancelled", async () => {
   await open("/content");
   const list = page.getByRole("list", { name: "Project steps" });

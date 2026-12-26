@@ -13,7 +13,10 @@ import {
   linesField,
   slugSchema,
 } from "@/lib/schemas/form-helpers";
-import { profileFormSchema } from "@/lib/schemas/settings";
+import {
+  profileFormSchema,
+  updateAssistantSchema,
+} from "@/lib/schemas/settings";
 import {
   toProfile,
   toProfileForm,
@@ -193,5 +196,14 @@ describe("profile settings", () => {
       whatsapp: "12",
     });
     expect(result.success).toBe(false);
+  });
+});
+
+describe("assistant setting", () => {
+  it("reads the checkbox, and an unticked one means off", () => {
+    expect(
+      updateAssistantSchema.parse({ assistantEnabled: "on" }).assistantEnabled,
+    ).toBe(true);
+    expect(updateAssistantSchema.parse({}).assistantEnabled).toBe(false);
   });
 });
