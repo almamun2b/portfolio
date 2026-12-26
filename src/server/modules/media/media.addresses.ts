@@ -1,10 +1,8 @@
 import "server-only";
-import type { Prisma } from "@/generated/prisma/client";
 import { freeName, mediaUrl, partsOf } from "@/lib/media/pathname";
 import type { MediaExtension } from "@/lib/media/rules";
-import { db } from "@/server/core/db";
-import { resizeMedia } from "@/server/core/rich-text";
 import type { MediaStorage } from "@/server/core/storage";
+import * as repo from "./media-address.repository";
 
 // The addresses of files. Every one that is or was in use has a row, and the
 // row's key is the address itself: two uploads at the same moment can't both
@@ -27,24 +25,6 @@ export interface Address {
   fileName: string;
   /** Gives the name back when the file could not be stored after all. */
   release: () => Promise<void>;
-}
-
-/** Takes the address if nobody has it, or if it was given up long enough ago. */
-async function claim(path: string, ownerId?: string) {
-  const free: Prisma.MediaAddressWhereInput[] = [
-    { mediaId: null, updatedAt: { lt: longAgo() } },
-    ...(ownerId
-      ? [
-          { mediaId: ownerId, replaced: false },
-          { mediaId: ownerId, updatedAt: { lt: longAgo() } },
-        ]
-      : []),
-  ];
-  const [, { count }] = await db.$transaction([
-    db.mediaAddress.deleteMany({ where: { path, OR: free } }),
-    db.mediaAddress.createMany({ data: [{ path }], skipDuplicates: true }),
-  ]);
-  return count === 1;
 }
 
 /**
@@ -71,10 +51,7 @@ export async function reserveAddress({
   current?: string;
 }): Promise<Address | null> {
   const root = name.replace(/-\d{1,3}$/, "");
-  const rows = await db.mediaAddress.findMany({
-    where: { path: { startsWith: `${folder}/${root}` } },
-    select: { path: true, mediaId: true, replaced: true, updatedAt: true },
-  });
+  const rows = await repo.findStartingWith(`${folder}/${root}`);
   const known = new Set(rows.map(({ path }) => partsOf(path).name));
   const old = longAgo();
   const taken = new Set(
@@ -92,18 +69,13 @@ export async function reserveAddress({
     const path = `${folder}/${free}`;
     const fileName = `${free}.${extension}`;
     const pathname = `${prefix ? `${prefix}/` : ""}${folder}/${fileName}`;
-    if (await claim(path, ownerId)) {
+    if (await repo.claim(path, old, ownerId)) {
       const wasOwn = rows.some(
         (row) => row.path === path && row.mediaId !== null,
       );
       const release = async () => {
-        if (wasOwn && ownerId)
-          await db.mediaAddress.update({
-            where: { path },
-            data: { mediaId: ownerId },
-          });
-        else
-          await db.mediaAddress.deleteMany({ where: { path, mediaId: null } });
+        if (wasOwn && ownerId) await repo.assign(path, ownerId);
+        else await repo.release(path);
       };
       // Another site may share the store and have a file of that name in it.
       if ((await storage.stat(pathname)) === null)
@@ -120,48 +92,11 @@ export async function reserveAddress({
   }
 }
 
-/** Shows the file at `to` wherever it was shown at `from`, without counting as an edit of what shows it. */
-export async function updateReferences(
-  tx: Prisma.TransactionClient,
-  from: string,
-  to: string,
-  /** The new file's size on screen, when it is another picture. */
-  size?: { width: number; height: number } | null,
-): Promise<void> {
-  await tx.$executeRaw`UPDATE "Post" SET "coverUrl" = ${to} WHERE "coverUrl" = ${from}`;
-  const posts = await tx.post.findMany({
-    where: { body: { contains: from } },
-    select: { id: true, body: true },
-  });
-  for (const { id, body } of posts) {
-    const moved = body.replaceAll(from, to);
-    const next = size ? resizeMedia(moved, to, size) : moved;
-    await tx.$executeRaw`UPDATE "Post" SET "body" = ${next} WHERE "id" = ${id}`;
-  }
-  // The CV link of the profile. Prisma can't change one key of a JSON column.
-  await tx.$executeRaw`
-    UPDATE "SiteSetting"
-    SET "value" = jsonb_set("value", '{resume,href}', to_jsonb(${to}::text))
-    WHERE "key" = 'profile' AND "value" #>> '{resume,href}' = ${from}`;
-  const projects = await tx.project.findMany({
-    where: { media: { array_contains: [{ src: from }] } },
-    select: { id: true, media: true },
-  });
-  for (const { id, media } of projects) {
-    const shots = (media as { src: string }[]).map((shot) =>
-      shot.src === from ? { ...shot, src: to, ...(size ?? {}) } : shot,
-    );
-    await tx.$executeRaw`UPDATE "Project" SET "media" = ${JSON.stringify(shots)}::jsonb WHERE "id" = ${id}`;
-  }
-}
-
 /** The file that had this address before, as its address now; null when there is none. */
 export async function movedTo(url: string): Promise<string | null> {
-  const row = await db.mediaAddress.findUnique({
-    where: { path: partsOf(url).path },
-    select: { media: { select: { url: true } } },
-  });
-  return row?.media && row.media.url !== url ? row.media.url : null;
+  const { path } = partsOf(url);
+  const now = (await repo.findCurrent([path])).get(path);
+  return now && now !== url ? now : null;
 }
 
 const ADDRESS =
@@ -176,10 +111,6 @@ export async function withCurrentAddresses(text: string): Promise<string> {
     (text.match(ADDRESS) ?? []).map((url) => partsOf(url).path),
   );
   if (!paths.size) return text;
-  const rows = await db.mediaAddress.findMany({
-    where: { path: { in: [...paths] }, mediaId: { not: null } },
-    select: { path: true, media: { select: { url: true } } },
-  });
-  const now = new Map(rows.map(({ path, media }) => [path, media?.url]));
+  const now = await repo.findCurrent([...paths]);
   return text.replace(ADDRESS, (url) => now.get(partsOf(url).path) ?? url);
 }

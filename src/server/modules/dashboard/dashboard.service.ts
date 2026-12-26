@@ -1,10 +1,13 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { SESSION_IDLE_MS } from "@/lib/auth/session-policy";
 import type { DashboardStatsDTO } from "@/lib/dto";
 import { CACHE_TAGS } from "@/server/core/cache";
-import { db } from "@/server/core/db";
 import { requireAdmin } from "@/server/modules/auth/auth.guard";
+import * as messages from "../messages/messages.repository";
+import * as postRepo from "../posts/posts.repository";
+import * as projectRepo from "../projects/projects.repository";
+import * as sessions from "../sessions/sessions.repository";
+import * as users from "../users/users.repository";
 
 export async function getDashboardStats(): Promise<DashboardStatsDTO> {
   await requireAdmin();
@@ -15,7 +18,6 @@ async function getDashboardStatsCached(): Promise<DashboardStatsDTO> {
   "use cache";
   cacheTag(CACHE_TAGS.DASHBOARD);
   cacheLife("admin");
-  const now = Date.now();
   const [
     totalUsers,
     activeUsers,
@@ -27,21 +29,15 @@ async function getDashboardStatsCached(): Promise<DashboardStatsDTO> {
     publishedPosts,
     newMessages,
   ] = await Promise.all([
-    db.user.count(),
-    db.user.count({ where: { status: "ACTIVE" } }),
-    db.user.count({ where: { status: "DISABLED" } }),
-    db.session.count({
-      where: {
-        revokedAt: null,
-        expiresAt: { gt: new Date(now) },
-        lastSeenAt: { gt: new Date(now - SESSION_IDLE_MS) },
-      },
-    }),
-    db.project.count(),
-    db.project.count({ where: { status: "PUBLISHED" } }),
-    db.post.count(),
-    db.post.count({ where: { status: "PUBLISHED" } }),
-    db.message.count({ where: { status: "NEW" } }),
+    users.count(),
+    users.count("ACTIVE"),
+    users.count("DISABLED"),
+    sessions.countActive(),
+    projectRepo.count(),
+    projectRepo.count("PUBLISHED"),
+    postRepo.count(),
+    postRepo.count("PUBLISHED"),
+    messages.count("NEW"),
   ]);
   return {
     totalUsers,

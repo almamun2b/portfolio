@@ -3,12 +3,8 @@ import "server-only";
 import { isOwnImage } from "@/lib/media/own-image";
 import type { Project } from "@/lib/schemas/content";
 import { CACHE_TAGS } from "@/server/core/cache";
-import { db } from "@/server/core/db";
-import {
-  parseLinks,
-  parseShots,
-  projectSelect,
-} from "../projects/projects.model";
+import { parseLinks, parseShots } from "../projects/projects.model";
+import * as projects from "../projects/projects.repository";
 import { contentContextSchema, toCoverArt } from "./content.model";
 
 // Projects live in Postgres (admin: /admin/projects). Every getter reads the
@@ -21,11 +17,7 @@ async function listPublished(): Promise<Project[]> {
   "use cache";
   cacheTag(CACHE_TAGS.PROJECTS, CACHE_TAGS.PROJECT_CATEGORIES);
   cacheLife("days");
-  const rows = await db.project.findMany({
-    where: { status: "PUBLISHED" },
-    select: projectSelect,
-    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-  });
+  const rows = await projects.findPublished();
   return rows.map((row) => {
     const { context, contribution } = contentContextSchema.parse(row);
     return {
@@ -94,11 +86,7 @@ export async function getProjectDates(): Promise<ContentDates[]> {
   "use cache";
   cacheTag(CACHE_TAGS.PROJECTS);
   cacheLife("days");
-  const rows = await db.project.findMany({
-    where: { status: "PUBLISHED" },
-    select: { slug: true, publishedAt: true, createdAt: true, updatedAt: true },
-    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-  });
+  const rows = await projects.findPublishedDates();
   return rows.map(({ slug, publishedAt, createdAt, updatedAt }) => ({
     slug,
     publishedAt: (publishedAt ?? createdAt).toISOString(),

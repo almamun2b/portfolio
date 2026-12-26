@@ -1,5 +1,4 @@
 import "server-only";
-import type { Prisma } from "@/generated/prisma/client";
 import { cacheLife, cacheTag } from "next/cache";
 import {
   DRIVER_LABELS,
@@ -7,17 +6,16 @@ import {
   type MediaDriver,
 } from "@/lib/media/storage-config";
 import { CACHE_TAGS } from "@/server/core/cache";
-import { db } from "@/server/core/db";
 import { AppError } from "@/server/core/errors/app-error";
 import {
   environmentDriver,
   openStorage,
-  prefixOf,
   problemOf,
   type MediaStorage,
 } from "@/server/core/storage";
 import { requireAdmin } from "@/server/modules/auth/auth.guard";
 import { readStorageDriver } from "@/server/modules/settings/settings.model";
+import * as repo from "./media.repository";
 
 async function chosenDriver(): Promise<MediaDriver | null> {
   "use cache";
@@ -52,20 +50,6 @@ export async function requireStorage(
   return openStorage(driver);
 }
 
-/** Files that are in this store but not in this project's folder of it. */
-export function outsideFolder(driver: MediaDriver) {
-  const prefix = prefixOf(driver);
-  const folder = prefix && `${prefix}/`;
-  return {
-    driver,
-    NOT: {
-      OR: ["public/", "private/"].map((visibility) => ({
-        pathname: { startsWith: folder + visibility },
-      })),
-    },
-  } satisfies Prisma.MediaAssetWhereInput;
-}
-
 export interface StorageChoice {
   driver: MediaDriver;
   /** What is missing before it can be chosen. */
@@ -86,8 +70,8 @@ export async function listStorageChoices(): Promise<{
   await requireAdmin();
   const current = await uploadDriver();
   const [stored, misplaced] = await Promise.all([
-    db.mediaAsset.groupBy({ by: ["driver"], _count: true }),
-    db.mediaAsset.count({ where: outsideFolder(current) }),
+    repo.countByDriver(),
+    repo.countOutsideFolder(current),
   ]);
   return {
     current,
@@ -96,7 +80,7 @@ export async function listStorageChoices(): Promise<{
       driver,
       problem: problemOf(driver),
       isDefault: driver === environmentDriver,
-      files: stored.find((row) => row.driver === driver)?._count ?? 0,
+      files: stored.get(driver) ?? 0,
     })),
   };
 }

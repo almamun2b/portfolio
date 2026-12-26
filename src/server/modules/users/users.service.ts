@@ -1,4 +1,3 @@
-import type { Prisma } from "@/generated/prisma/client";
 import type { Paginated, UserDTO } from "@/lib/dto";
 import type {
   CreateUserInput,
@@ -7,20 +6,15 @@ import type {
 } from "@/lib/schemas/users";
 import { writeAudit } from "@/server/core/audit";
 import { CACHE_TAGS } from "@/server/core/cache";
-import { db } from "@/server/core/db";
 import { AppError } from "@/server/core/errors/app-error";
+import { transaction, type Tx } from "@/server/core/transaction";
 import { hashPassword } from "@/server/core/password";
 import { assertAdmin, requireAdmin } from "@/server/modules/auth/auth.guard";
 import { cacheLife, cacheTag } from "next/cache";
-import { QueryBuilder } from "query-builder-prisma";
 import "server-only";
-import { USER_SEARCHABLE_FIELDS } from "./users.constants";
-import {
-  isUniqueViolation,
-  toUserDTO,
-  userSelect,
-  type UserRow,
-} from "./users.model";
+import * as sessions from "../sessions/sessions.repository";
+import { isUniqueViolation, toUserDTO } from "./users.model";
+import * as repo from "./users.repository";
 
 const emailTaken = () =>
   AppError.conflict("That email is already in use.", {
@@ -48,17 +42,8 @@ async function listUsersCached(
   // MEDIA too: a profile picture can be deleted from the library.
   cacheTag(CACHE_TAGS.USERS, CACHE_TAGS.MEDIA);
   cacheLife("admin");
-  const { data, meta } = await new QueryBuilder(db.user)
-    .search({
-      searchText: params.searchTerm,
-      fields: [...USER_SEARCHABLE_FIELDS],
-    })
-    .filter({ status: params.status })
-    .orderBy([{ [params.sortBy]: params.sortOrder }, { id: "asc" }])
-    .paginate({ page: params.page, limit: params.limit })
-    .select(userSelect)
-    .executeWithMeta();
-  return { data: (data as UserRow[]).map(toUserDTO), meta };
+  const { rows, meta } = await repo.findPage(params);
+  return { data: rows.map(toUserDTO), meta };
 }
 
 /** Null when the id doesn't exist (the page responds with notFound()). */
@@ -71,7 +56,7 @@ async function getUserByIdCached(id: string): Promise<UserDTO | null> {
   "use cache";
   cacheTag(CACHE_TAGS.USERS, CACHE_TAGS.user(id), CACHE_TAGS.MEDIA);
   cacheLife("admin");
-  const row = await db.user.findUnique({ where: { id }, select: userSelect });
+  const row = await repo.findById(id);
   return row ? toUserDTO(row) : null;
 }
 
@@ -82,21 +67,19 @@ async function getUserByIdCached(id: string): Promise<UserDTO | null> {
 export async function createUser(input: CreateUserInput): Promise<UserDTO> {
   const actor = await assertAdmin();
   const email = input.email.trim().toLowerCase();
-  if (await db.user.findUnique({ where: { email }, select: { id: true } })) {
-    throw emailTaken();
-  }
+  if (await repo.emailExists(email)) throw emailTaken();
   const passwordHash = await hashPassword(input.password);
   try {
-    const row = await db.$transaction(async (tx) => {
-      const created = await tx.user.create({
-        data: {
+    const row = await transaction(async (tx) => {
+      const created = await repo.create(
+        {
           name: input.name.trim(),
           email,
           passwordHash,
           passwordChangedAt: new Date(),
         },
-        select: userSelect,
-      });
+        tx,
+      );
       await writeAudit(
         {
           actorId: actor.id,
@@ -118,20 +101,13 @@ export async function createUser(input: CreateUserInput): Promise<UserDTO> {
 
 export async function updateUser(input: UpdateUserInput): Promise<UserDTO> {
   const actor = await assertAdmin();
-  const before = await db.user.findUnique({
-    where: { id: input.id },
-    select: userSelect,
-  });
+  const before = await repo.findById(input.id);
   if (!before) throw gone();
   const email = input.email.trim().toLowerCase();
   const name = input.name.trim();
   try {
-    const row = await db.$transaction(async (tx) => {
-      const updated = await tx.user.update({
-        where: { id: input.id },
-        data: { name, email },
-        select: userSelect,
-      });
+    const row = await transaction(async (tx) => {
+      const updated = await repo.update(input.id, { name, email }, tx);
       await writeAudit(
         {
           actorId: actor.id,
@@ -160,14 +136,11 @@ export async function updateUser(input: UpdateUserInput): Promise<UserDTO> {
  * the same moment take turns, and the second one is refused.
  */
 async function assertAnotherActiveAdmin(
-  tx: Prisma.TransactionClient,
+  tx: Tx,
   excludeId: string,
 ): Promise<void> {
-  const active = await tx.$queryRaw<{ id: string }[]>`
-    SELECT "id" FROM "User"
-    WHERE "status" = 'ACTIVE' AND "role" = 'ADMIN'
-    ORDER BY "id" FOR UPDATE`;
-  if (!active.some(({ id }) => id !== excludeId)) {
+  const active = await repo.lockActiveAdmins(tx);
+  if (!active.some((id) => id !== excludeId)) {
     throw AppError.conflict("At least one active admin must remain.");
   }
 }
@@ -180,26 +153,16 @@ export async function setUserStatus(
   if (id === actor.id && status === "DISABLED") {
     throw AppError.conflict("You can't disable your own account.");
   }
-  const target = await db.user.findUnique({
-    where: { id },
-    select: userSelect,
-  });
+  const target = await repo.findById(id);
   if (!target) throw gone();
   if (target.status === status) return toUserDTO(target);
 
-  const row = await db.$transaction(async (tx) => {
+  const row = await transaction(async (tx) => {
     if (status === "DISABLED") await assertAnotherActiveAdmin(tx, id);
-    const updated = await tx.user.update({
-      where: { id },
-      data: { status },
-      select: userSelect,
-    });
+    const updated = await repo.update(id, { status }, tx);
     if (status === "DISABLED") {
       // Sign them out everywhere, now.
-      await tx.session.updateMany({
-        where: { userId: id, revokedAt: null },
-        data: { revokedAt: new Date() },
-      });
+      await sessions.revokeAll(id, undefined, tx);
     }
     await writeAudit(
       {
@@ -221,13 +184,10 @@ export async function deleteUser(id: string): Promise<void> {
   if (id === actor.id) {
     throw AppError.conflict("You can't delete your own account.");
   }
-  const target = await db.user.findUnique({
-    where: { id },
-    select: userSelect,
-  });
+  const target = await repo.findById(id);
   if (!target) throw gone();
 
-  await db.$transaction(async (tx) => {
+  await transaction(async (tx) => {
     if (target.status === "ACTIVE") await assertAnotherActiveAdmin(tx, id);
     await writeAudit(
       {
@@ -239,7 +199,7 @@ export async function deleteUser(id: string): Promise<void> {
       },
       tx,
     );
-    await tx.user.delete({ where: { id } }); // sessions cascade
+    await repo.remove(id, tx);
   });
 }
 
@@ -252,21 +212,12 @@ export async function setUserPassword(
   if (id === actor.id) {
     throw AppError.conflict("Change your own password from your account page.");
   }
-  const target = await db.user.findUnique({
-    where: { id },
-    select: { id: true, email: true },
-  });
+  const target = await repo.findById(id);
   if (!target) throw gone();
   const passwordHash = await hashPassword(password);
-  await db.$transaction(async (tx) => {
-    await tx.user.update({
-      where: { id },
-      data: { passwordHash, passwordChangedAt: new Date() },
-    });
-    await tx.session.updateMany({
-      where: { userId: id, revokedAt: null },
-      data: { revokedAt: new Date() },
-    });
+  await transaction(async (tx) => {
+    await repo.update(id, { passwordHash, passwordChangedAt: new Date() }, tx);
+    await sessions.revokeAll(id, undefined, tx);
     await writeAudit(
       {
         actorId: actor.id,

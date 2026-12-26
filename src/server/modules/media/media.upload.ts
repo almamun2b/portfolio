@@ -19,8 +19,8 @@ import {
 import { matchesSignature, SIGNATURE_BYTES } from "@/lib/media/signature";
 import type { PrepareUploadInput, SaveUploadInput } from "@/lib/schemas/media";
 import { writeAudit } from "@/server/core/audit";
-import { db } from "@/server/core/db";
 import { AppError } from "@/server/core/errors/app-error";
+import { transaction } from "@/server/core/transaction";
 import { logger } from "@/server/core/logger";
 import {
   here,
@@ -33,7 +33,9 @@ import {
 import { assertAdmin } from "@/server/modules/auth/auth.guard";
 import { reserveAddress, type Address } from "./media.addresses";
 import { firstBytes } from "./media.bytes";
-import { driverOf, mediaSelect, toMediaDTO } from "./media.model";
+import * as addresses from "./media-address.repository";
+import { driverOf, toMediaDTO } from "./media.model";
+import * as repo from "./media.repository";
 import { requireStorage, uploadDriver } from "./media.storage";
 
 // An upload takes three steps, because a Vercel function can't receive more
@@ -77,12 +79,7 @@ export type UploadTarget = UploadRequest & {
 
 /** The oldest public file made from the same original, if it can still be opened. */
 async function findCopy(fingerprint: string): Promise<MediaDTO | null> {
-  const rows = await db.mediaAsset.findMany({
-    where: { fingerprint, visibility: "PUBLIC" },
-    select: { ...mediaSelect, pathname: true },
-    orderBy: { createdAt: "asc" },
-    take: 5,
-  });
+  const rows = await repo.findCopies(fingerprint);
   for (const row of rows) {
     const driver = driverOf(row.driver);
     if (problemOf(driver)) continue;
@@ -239,9 +236,9 @@ export async function saveUpload({
     file,
     fileNameOf(details.name) ?? "file",
     (address, columns) =>
-      db.$transaction(async (tx) => {
-        const row = await tx.mediaAsset.create({
-          data: {
+      transaction(async (tx) => {
+        const row = await repo.create(
+          {
             ...columns,
             visibility: file.visibility,
             name: titleOf(details.name),
@@ -251,12 +248,9 @@ export async function saveUpload({
             fingerprint: details.fingerprint ?? null,
             uploadedById: actor.id,
           },
-          select: mediaSelect,
-        });
-        await tx.mediaAddress.update({
-          where: { path: address.path },
-          data: { mediaId: row.id },
-        });
+          tx,
+        );
+        await addresses.assign(address.path, row.id, tx);
         await writeAudit(
           {
             actorId: actor.id,

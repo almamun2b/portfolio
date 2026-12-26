@@ -1,4 +1,3 @@
-import type { Prisma } from "@/generated/prisma/client";
 import type {
   Paginated,
   PostCopiesDTO,
@@ -15,24 +14,18 @@ import {
 } from "@/lib/schemas/posts";
 import { writeAudit } from "@/server/core/audit";
 import { CACHE_TAGS } from "@/server/core/cache";
-import { db } from "@/server/core/db";
 import { AppError } from "@/server/core/errors/app-error";
+import { transaction } from "@/server/core/transaction";
 import { htmlToText, sanitizePostHtml } from "@/server/core/rich-text";
 import { assertAdmin, requireAdmin } from "@/server/modules/auth/auth.guard";
 import { cacheLife, cacheTag } from "next/cache";
-import { QueryBuilder } from "query-builder-prisma";
 import "server-only";
 import { claimSlug, forgetSlug, moveSlug } from "../content/slug-redirects";
 import { withCurrentAddresses } from "../media/media.addresses";
 import { isUniqueViolation } from "../blog-categories/blog-categories.model";
-import { POST_SEARCHABLE_FIELDS } from "./posts.constants";
-import {
-  postSelect,
-  postSummarySelect,
-  toPostDTO,
-  toPostSummary,
-  type PostRow,
-} from "./posts.model";
+import * as categories from "../blog-categories/blog-categories.repository";
+import { toPostDTO, toPostSummary } from "./posts.model";
+import * as repo from "./posts.repository";
 
 const slugTaken = () =>
   AppError.conflict("That slug is already in use.", {
@@ -61,22 +54,8 @@ async function listPostsCached(
   "use cache";
   cacheTag(CACHE_TAGS.POSTS);
   cacheLife("admin");
-  const { data, meta } = await new QueryBuilder(db.post)
-    .search({
-      searchText: params.searchTerm,
-      fields: [...POST_SEARCHABLE_FIELDS],
-    })
-    .filter({ status: params.status, language: params.language })
-    .where(
-      params.categoryId
-        ? { blogCategories: { some: { id: params.categoryId } } }
-        : {},
-    )
-    .orderBy([{ [params.sortBy]: params.sortOrder }, { id: "asc" }])
-    .paginate({ page: params.page, limit: params.limit })
-    .select(postSelect)
-    .executeWithMeta();
-  return { data: data.map((row) => toPostDTO(row as PostRow)), meta };
+  const { rows, meta } = await repo.findPage(params);
+  return { data: rows.map(toPostDTO), meta };
 }
 
 export async function getPostById(id: string): Promise<PostDTO | null> {
@@ -88,7 +67,7 @@ async function getPostByIdCached(id: string): Promise<PostDTO | null> {
   "use cache";
   cacheTag(CACHE_TAGS.POSTS, CACHE_TAGS.post(id));
   cacheLife("admin");
-  const row = await db.post.findUnique({ where: { id }, select: postSelect });
+  const row = await repo.findById(id);
   return row ? toPostDTO(row) : null;
 }
 
@@ -100,45 +79,15 @@ export async function listPostGroups(
   return listPostGroupsCached(params);
 }
 
-async function listPostGroupsCached({
-  page,
-  limit,
-  searchTerm,
-  status,
-  categoryId,
-  sortBy,
-  sortOrder,
-}: PostListParams): Promise<Paginated<PostGroupDTO>> {
+async function listPostGroupsCached(
+  params: PostListParams,
+): Promise<Paginated<PostGroupDTO>> {
   "use cache";
   cacheTag(CACHE_TAGS.POSTS);
   cacheLife("admin");
-  // A post is listed when either copy matches.
-  const where = {
-    status,
-    ...(categoryId ? { blogCategories: { some: { id: categoryId } } } : {}),
-    ...(searchTerm
-      ? {
-          OR: POST_SEARCHABLE_FIELDS.map((field) => ({
-            [field]: { contains: searchTerm, mode: "insensitive" as const },
-          })),
-        }
-      : {}),
-  };
-  const [slugs, all] = await Promise.all([
-    db.post.groupBy({
-      by: ["slug"],
-      where,
-      orderBy: [{ _max: { [sortBy]: sortOrder } }, { slug: "asc" }],
-      skip: (page - 1) * limit,
-      take: limit,
-    }),
-    db.post.groupBy({ by: ["slug"], where }),
-  ]);
-  const rows = await db.post.findMany({
-    where: { slug: { in: slugs.map((group) => group.slug) } },
-    select: postSummarySelect,
-  });
-  const data = slugs.flatMap(({ slug }) => {
+  const { slugs, total } = await repo.findSlugPage(params);
+  const rows = await repo.findSummaries(slugs);
+  const data = slugs.flatMap((slug) => {
     const found = EDITOR_LANGUAGES.flatMap((language) =>
       rows.filter((row) => row.slug === slug && row.language === language),
     ).map(toPostSummary);
@@ -149,7 +98,7 @@ async function listPostGroupsCached({
     );
     return [{ slug, featured: main.featured, main, copies }];
   });
-  const total = all.length;
+  const { page, limit } = params;
   return {
     data,
     meta: { page, limit, total, totalPage: Math.ceil(total / limit) },
@@ -166,15 +115,9 @@ async function getPostCopiesCached(id: string): Promise<PostCopiesDTO | null> {
   "use cache";
   cacheTag(CACHE_TAGS.POSTS, CACHE_TAGS.post(id));
   cacheLife("admin");
-  const post = await db.post.findUnique({
-    where: { id },
-    select: { slug: true },
-  });
+  const post = await repo.findById(id);
   if (!post) return null;
-  const rows = await db.post.findMany({
-    where: { slug: post.slug },
-    select: postSelect,
-  });
+  const rows = await repo.findCopies(post.slug);
   return Object.fromEntries(rows.map((row) => [row.language, toPostDTO(row)]));
 }
 
@@ -218,33 +161,9 @@ async function toData(data: ReturnType<typeof postBodySchema.parse>) {
   };
 }
 
-/** Gives the other languages of a post its categories, without counting as an edit of them. */
-async function shareCategories(
-  tx: Prisma.TransactionClient,
-  {
-    id,
-    slug,
-    categoryIds,
-  }: { id: string; slug: string; categoryIds: string[] },
-): Promise<void> {
-  const copies = await tx.post.findMany({
-    where: { slug, id: { not: id } },
-    select: { id: true, updatedAt: true },
-  });
-  for (const copy of copies)
-    await tx.post.update({
-      where: { id: copy.id },
-      data: {
-        updatedAt: copy.updatedAt,
-        blogCategories: { set: categoryIds.map((cid) => ({ id: cid })) },
-      },
-      select: { id: true },
-    });
-}
-
 async function assertCategories(ids: string[] = []): Promise<void> {
   if (ids.length === 0) return;
-  const found = await db.blogCategory.count({ where: { id: { in: ids } } });
+  const found = await categories.countByIds(ids);
   if (found !== ids.length) {
     throw AppError.validation("Unknown blog category.", {
       categoryIds: ["One of the selected blog categories no longer exists."],
@@ -258,18 +177,15 @@ export async function createPost(input: PostInput): Promise<PostDTO> {
   const data = await toData(parsed);
   await assertCategories(parsed.categoryIds);
   try {
-    const row = await db.$transaction(async (tx) => {
+    const row = await transaction(async (tx) => {
       await claimSlug(tx, "POST", data.slug);
-      const translation = await tx.post.findFirst({
-        where: { slug: data.slug },
-        select: { featured: true, blogCategories: { select: { id: true } } },
-      });
+      const translation = await repo.findTranslation(data.slug, tx);
       const categoryIds =
         parsed.categoryIds ??
         translation?.blogCategories.map((category) => category.id) ??
         [];
-      const created = await tx.post.create({
-        data: {
+      const created = await repo.create(
+        {
           ...data,
           featured: translation?.featured ?? false,
           publishedAt: resolvePublishedAt(
@@ -278,17 +194,18 @@ export async function createPost(input: PostInput): Promise<PostDTO> {
             null,
           ),
           authorId: actor.id,
-          blogCategories: {
-            connect: categoryIds.map((id) => ({ id })),
-          },
         },
-        select: postSelect,
-      });
-      await shareCategories(tx, {
-        id: created.id,
-        slug: data.slug,
         categoryIds,
-      });
+        tx,
+      );
+      await repo.shareCategories(
+        {
+          id: created.id,
+          slug: data.slug,
+          categoryIds,
+        },
+        tx,
+      );
       await writeAudit(
         {
           actorId: actor.id,
@@ -318,46 +235,36 @@ export async function updatePost(input: UpdatePostInput): Promise<PostDTO> {
   const parsed = postBodySchema.parse(rest);
   const data = await toData(parsed);
   const { categoryIds } = parsed;
-  const before = await db.post.findUnique({
-    where: { id },
-    select: { slug: true, language: true, status: true, publishedAt: true },
-  });
+  const before = await repo.findById(id);
   if (!before) throw gone();
   await assertCategories(categoryIds);
   try {
-    const row = await db.$transaction(async (tx) => {
-      const updated = await tx.post.update({
-        where: { id },
-        data: {
+    const row = await transaction(async (tx) => {
+      const updated = await repo.update(
+        id,
+        {
           ...data,
           publishedAt: resolvePublishedAt(
             data.status,
             parsed.publishedAt,
             before.publishedAt,
           ),
-          ...(categoryIds && {
-            blogCategories: { set: categoryIds.map((cid) => ({ id: cid })) },
-          }),
         },
-        select: postSelect,
-      });
+        categoryIds,
+        tx,
+      );
       // The slug is what ties a post to its translation, so it moves with it.
       if (data.slug !== before.slug) {
-        const published = await tx.post.count({
-          where: { slug: before.slug, publishedAt: { not: null } },
-        });
+        const published = await repo.wasPublished(before.slug, tx);
         await moveSlug(tx, "POST", {
           from: before.slug,
           to: data.slug,
-          wasPublic: published > 0 || before.publishedAt !== null,
+          wasPublic: published || before.publishedAt !== null,
         });
-        await tx.post.updateMany({
-          where: { slug: before.slug, id: { not: id } },
-          data: { slug: data.slug },
-        });
+        await repo.moveCopies(before.slug, data.slug, id, tx);
       }
       if (categoryIds)
-        await shareCategories(tx, { id, slug: data.slug, categoryIds });
+        await repo.shareCategories({ id, slug: data.slug, categoryIds }, tx);
       await writeAudit(
         {
           actorId: actor.id,
@@ -394,16 +301,13 @@ export async function deletePost(
   { everyCopy = false }: { everyCopy?: boolean } = {},
 ): Promise<void> {
   const actor = await assertAdmin();
-  const target = await db.post.findUnique({
-    where: { id },
-    select: { slug: true },
-  });
+  const target = await repo.findById(id);
   if (!target) throw gone();
-  await db.$transaction(async (tx) => {
-    const copies = await tx.post.findMany({
-      where: everyCopy ? { slug: target.slug } : { id },
-      select: { id: true, slug: true, language: true, title: true },
-    });
+  await transaction(async (tx) => {
+    const copies = await repo.findForDelete(
+      everyCopy ? { slug: target.slug } : { id },
+      tx,
+    );
     for (const { id: targetId, ...metadata } of copies) {
       await writeAudit(
         {
@@ -416,10 +320,11 @@ export async function deletePost(
         tx,
       );
     }
-    await tx.post.deleteMany({
-      where: { id: { in: copies.map((copy) => copy.id) } },
-    });
-    if (!(await tx.post.count({ where: { slug: target.slug } })))
+    await repo.remove(
+      copies.map((copy) => copy.id),
+      tx,
+    );
+    if (!(await repo.countCopies(target.slug, tx)))
       await forgetSlug(tx, "POST", target.slug);
   });
 }
@@ -430,15 +335,11 @@ export async function setFeaturedPost(
   featured: boolean,
 ): Promise<void> {
   const actor = await assertAdmin();
-  const target = await db.post.findUnique({
-    where: { id },
-    select: { slug: true },
-  });
+  const target = await repo.findById(id);
   if (!target) throw gone();
   const { slug } = target;
-  await db.$transaction(async (tx) => {
-    // SQL, because Prisma would also move `updatedAt`, and the text didn't change.
-    await tx.$executeRaw`UPDATE "Post" SET "featured" = ("slug" = ${slug} AND ${featured}) WHERE "featured" OR "slug" = ${slug}`;
+  await transaction(async (tx) => {
+    await repo.setFeatured(slug, featured, tx);
     await writeAudit(
       {
         actorId: actor.id,

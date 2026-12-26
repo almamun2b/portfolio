@@ -4,13 +4,15 @@ import { fileNameOf, parseKey, partsOf } from "@/lib/media/pathname";
 import { ownsFile } from "@/lib/media/storage-config";
 import type { ReplaceMediaInput, UpdateMediaInput } from "@/lib/schemas/media";
 import { writeAudit } from "@/server/core/audit";
-import { db } from "@/server/core/db";
 import { AppError } from "@/server/core/errors/app-error";
+import { transaction } from "@/server/core/transaction";
 import { logger } from "@/server/core/logger";
 import { here, openStorage } from "@/server/core/storage";
 import { assertAdmin } from "@/server/modules/auth/auth.guard";
-import { reserveAddress, updateReferences } from "./media.addresses";
-import { driverOf, mediaSelect, toMediaDTO } from "./media.model";
+import * as addresses from "./media-address.repository";
+import { reserveAddress } from "./media.addresses";
+import { driverOf, toMediaDTO } from "./media.model";
+import * as repo from "./media.repository";
 import { requireStorage } from "./media.storage";
 import { checkArrived, keepArrived } from "./media.upload";
 
@@ -20,27 +22,8 @@ import { checkArrived, keepArrived } from "./media.upload";
 
 const gone = () => AppError.notFound("That file no longer exists.");
 
-const findTarget = (id: string) =>
-  db.mediaAsset.findUnique({
-    where: { id },
-    select: {
-      id: true,
-      name: true,
-      fileName: true,
-      alt: true,
-      url: true,
-      pathname: true,
-      driver: true,
-      environment: true,
-      kind: true,
-      visibility: true,
-    },
-  });
-type Target = NonNullable<Awaited<ReturnType<typeof findTarget>>>;
-
-type Columns = Partial<
-  Parameters<typeof db.mediaAsset.update>[0]["data"] & { url: string }
->;
+type Target = repo.MediaTarget;
+type Columns = Parameters<typeof repo.update>[1];
 
 /** Saves the row and, when it got another address, everything that names the old one. */
 async function saveChange(
@@ -55,24 +38,16 @@ async function saveChange(
     replaced: boolean;
   },
 ): Promise<UpdatedMediaDTO> {
-  const row = await db.$transaction(async (tx) => {
-    const updated = await tx.mediaAsset.update({
-      // The key too: a change made meanwhile must not be overwritten.
-      where: { id: before.id, pathname: before.pathname },
-      data: { name, alt: alt ?? null, ...moved?.columns },
-      select: mediaSelect,
-    });
+  const row = await transaction(async (tx) => {
+    const updated = await repo.update(
+      before,
+      { name, alt: alt ?? null, ...moved?.columns },
+      tx,
+    );
     if (moved) {
-      if (moved.replaced)
-        await tx.mediaAddress.updateMany({
-          where: { mediaId: before.id },
-          data: { replaced: true },
-        });
-      await tx.mediaAddress.update({
-        where: { path: moved.path },
-        data: { mediaId: before.id },
-      });
-      await updateReferences(tx, before.url, updated.url, moved.size);
+      if (moved.replaced) await addresses.markReplaced(before.id, tx);
+      await addresses.assign(moved.path, before.id, tx);
+      await addresses.updateReferences(before.url, updated.url, moved.size, tx);
     }
     await writeAudit(
       {
@@ -161,7 +136,7 @@ export async function updateMedia(
   input: UpdateMediaInput,
 ): Promise<UpdatedMediaDTO> {
   const actor = await assertAdmin();
-  const before = await findTarget(input.id);
+  const before = await repo.findTarget(input.id);
   if (!before) throw gone();
   const current = partsOf(before.url).name;
   // One that wasn't touched stays, even if it is longer than a new one may be.
@@ -183,7 +158,7 @@ export async function replaceMedia({
   upload,
 }: ReplaceMediaInput): Promise<UpdatedMediaDTO> {
   const actor = await assertAdmin();
-  const before = await findTarget(id);
+  const before = await repo.findTarget(id);
   if (!before) throw gone();
   const { width, height, duration, fingerprint, ...sent } = upload;
   const file = await checkArrived(sent);

@@ -1,34 +1,23 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { SESSION_IDLE_MS } from "@/lib/auth/session-policy";
 import type { SessionDTO } from "@/lib/dto";
 import { writeAudit } from "@/server/core/audit";
 import { CACHE_TAGS } from "@/server/core/cache";
-import { db } from "@/server/core/db";
 import { AppError } from "@/server/core/errors/app-error";
+import { transaction } from "@/server/core/transaction";
 import {
   assertAdmin,
   getSession,
   requireAdmin,
 } from "@/server/modules/auth/auth.guard";
-import { sessionSelect, toSessionDTO } from "./sessions.model";
+import { toSessionDTO } from "./sessions.model";
+import * as repo from "./sessions.repository";
 
 async function listActiveSessionsCached(userId: string) {
   "use cache";
   cacheTag(CACHE_TAGS.sessions(userId));
   cacheLife("admin");
-  const now = Date.now();
-  const rows = await db.session.findMany({
-    where: {
-      userId,
-      revokedAt: null,
-      expiresAt: { gt: new Date(now) },
-      lastSeenAt: { gt: new Date(now - SESSION_IDLE_MS) },
-    },
-    select: sessionSelect,
-    orderBy: { lastSeenAt: "desc" },
-    take: 50,
-  });
+  const rows = await repo.findActive(userId);
   return rows.map(toSessionDTO);
 }
 
@@ -44,21 +33,15 @@ export async function revokeSession(
   sessionId: string,
 ): Promise<{ userId: string }> {
   const actor = await assertAdmin();
-  const row = await db.session.findUnique({
-    where: { id: sessionId },
-    select: { id: true, userId: true, revokedAt: true },
-  });
+  const row = await repo.findById(sessionId);
   if (!row) throw AppError.notFound("That session no longer exists.");
   if ((await getSession())?.sessionId === sessionId) {
     throw AppError.conflict("That's this device. Use Sign out instead.");
   }
   // Ended already is what was asked for, and nothing to put on record.
   if (row.revokedAt) return { userId: row.userId };
-  await db.$transaction(async (tx) => {
-    await tx.session.update({
-      where: { id: row.id },
-      data: { revokedAt: new Date() },
-    });
+  await transaction(async (tx) => {
+    await repo.revoke(row.id, tx);
     await writeAudit(
       {
         actorId: actor.id,
@@ -80,15 +63,8 @@ export async function revokeAllSessions(
   const actor = await assertAdmin();
   const keep =
     userId === actor.id ? (await getSession())?.sessionId : undefined;
-  return db.$transaction(async (tx) => {
-    const { count } = await tx.session.updateMany({
-      where: {
-        userId,
-        revokedAt: null,
-        ...(keep ? { id: { not: keep } } : {}),
-      },
-      data: { revokedAt: new Date() },
-    });
+  return transaction(async (tx) => {
+    const { count } = await repo.revokeAll(userId, keep, tx);
     await writeAudit(
       {
         actorId: actor.id,

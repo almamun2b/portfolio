@@ -2,7 +2,8 @@ import { cacheLife, cacheTag } from "next/cache";
 import "server-only";
 import type { PublicBlogCategory, PublicCategory } from "@/lib/schemas/content";
 import { CACHE_TAGS } from "@/server/core/cache";
-import { db } from "@/server/core/db";
+import * as blogCategories from "../blog-categories/blog-categories.repository";
+import * as projectCategories from "../project-categories/project-categories.repository";
 
 /**
  * Project categories that have at least one published project, in the order
@@ -13,16 +14,7 @@ export async function getProjectCategories(): Promise<PublicCategory[]> {
   "use cache";
   cacheTag(CACHE_TAGS.PROJECT_CATEGORIES, CACHE_TAGS.PROJECTS);
   cacheLife("days");
-  const rows = await db.projectCategory.findMany({
-    where: { projects: { some: { status: "PUBLISHED" } } },
-    select: {
-      slug: true,
-      name: true,
-      description: true,
-      _count: { select: { projects: { where: { status: "PUBLISHED" } } } },
-    },
-    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-  });
+  const rows = await projectCategories.findPublished();
   return rows.map((row) => ({
     slug: row.slug,
     name: row.name,
@@ -39,15 +31,7 @@ export async function getBlogCategories(): Promise<PublicBlogCategory[]> {
   "use cache";
   cacheTag(CACHE_TAGS.BLOG_CATEGORIES, CACHE_TAGS.POSTS);
   cacheLife("days");
-  const rows = await db.blogCategory.findMany({
-    where: { posts: { some: { status: "PUBLISHED" } } },
-    select: {
-      slug: true,
-      name: true,
-      _count: { select: { posts: { where: { status: "PUBLISHED" } } } },
-    },
-    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-  });
+  const rows = await blogCategories.findPublished();
   return rows.map((row) => ({
     slug: row.slug,
     name: row.name,

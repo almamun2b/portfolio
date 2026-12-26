@@ -2,11 +2,11 @@ import "server-only";
 import { signInSchema } from "@/lib/schemas/auth";
 import { writeAudit } from "@/server/core/audit";
 import { consume, minutes, peek, reset } from "@/server/core/rate-limit";
-import { db } from "@/server/core/db";
 import { AppError } from "@/server/core/errors/app-error";
 import { logger } from "@/server/core/logger";
 import { verifyDummy, verifyPassword } from "@/server/core/password";
 import { getClientIp } from "@/server/core/request-context";
+import * as users from "../users/users.repository";
 
 const WINDOW_MS = 15 * 60 * 1000;
 /** One address trying one account. */
@@ -82,17 +82,7 @@ export async function verifyCredentials(
     return null;
   }
 
-  const user = await db.user.findUnique({
-    where: { email },
-    select: {
-      id: true,
-      email: true,
-      name: true,
-      role: true,
-      status: true,
-      passwordHash: true,
-    },
-  });
+  const user = await users.findCredentials({ email });
 
   let valid = false;
   if (user?.passwordHash)

@@ -7,16 +7,15 @@ import type {
 import { contactMessageSchema } from "@/lib/schemas/messages";
 import { writeAudit, writeAudits } from "@/server/core/audit";
 import { CACHE_TAGS } from "@/server/core/cache";
-import { db } from "@/server/core/db";
 import { AppError } from "@/server/core/errors/app-error";
+import { transaction } from "@/server/core/transaction";
 import { consume, minutes } from "@/server/core/rate-limit";
 import { getClientIp, getUserAgent } from "@/server/core/request-context";
 import { assertAdmin, requireAdmin } from "@/server/modules/auth/auth.guard";
 import { cacheLife, cacheTag } from "next/cache";
-import { QueryBuilder } from "query-builder-prisma";
 import "server-only";
-import { MESSAGE_SEARCHABLE_FIELDS } from "./messages.constants";
-import { messageSelect, toMessageDTO } from "./messages.model";
+import { toMessageDTO } from "./messages.model";
+import * as repo from "./messages.repository";
 
 const gone = () => AppError.notFound("That message no longer exists.");
 
@@ -38,16 +37,13 @@ export async function submitContactMessage(
       `Too many messages from this connection. Try again in ${String(minutes(limit.retryAfterSec))} minutes, or email me directly.`,
     );
   }
-  await db.message.create({
-    data: {
-      name: data.name,
-      email: data.email,
-      subject: data.subject ?? null,
-      body: data.body,
-      ip,
-      userAgent: await getUserAgent(),
-    },
-    select: { id: true },
+  await repo.create({
+    name: data.name,
+    email: data.email,
+    subject: data.subject ?? null,
+    body: data.body,
+    ip,
+    userAgent: await getUserAgent(),
   });
 }
 
@@ -66,17 +62,8 @@ async function listMessagesCached(
   "use cache";
   cacheTag(CACHE_TAGS.MESSAGES);
   cacheLife("admin");
-  const { data, meta } = await new QueryBuilder(db.message)
-    .search({
-      searchText: params.searchTerm,
-      fields: [...MESSAGE_SEARCHABLE_FIELDS],
-    })
-    .filter({ status: params.status })
-    .orderBy([{ [params.sortBy]: params.sortOrder }, { id: "asc" }])
-    .paginate({ page: params.page, limit: params.limit })
-    .select(messageSelect)
-    .executeWithMeta();
-  return { data: data.map(toMessageDTO), meta };
+  const { rows, meta } = await repo.findPage(params);
+  return { data: rows.map(toMessageDTO), meta };
 }
 
 export async function getMessageById(id: string): Promise<MessageDTO | null> {
@@ -88,10 +75,7 @@ async function getMessageByIdCached(id: string): Promise<MessageDTO | null> {
   "use cache";
   cacheTag(CACHE_TAGS.MESSAGES, CACHE_TAGS.message(id));
   cacheLife("admin");
-  const row = await db.message.findUnique({
-    where: { id },
-    select: messageSelect,
-  });
+  const row = await repo.findById(id);
   return row ? toMessageDTO(row) : null;
 }
 
@@ -102,24 +86,11 @@ export async function setMessageStatus(
   status: "NEW" | "READ" | "ARCHIVED",
 ): Promise<MessageDTO> {
   const actor = await assertAdmin();
-  const before = await db.message.findUnique({
-    where: { id },
-    select: { status: true, email: true },
-  });
+  const before = await repo.findById(id);
   if (!before) throw gone();
-  if (before.status === status) {
-    const same = await db.message.findUniqueOrThrow({
-      where: { id },
-      select: messageSelect,
-    });
-    return toMessageDTO(same);
-  }
-  const row = await db.$transaction(async (tx) => {
-    const updated = await tx.message.update({
-      where: { id },
-      data: { status },
-      select: messageSelect,
-    });
+  if (before.status === status) return toMessageDTO(before);
+  const row = await transaction(async (tx) => {
+    const updated = await repo.setStatus(id, status, tx);
     await writeAudit(
       {
         actorId: actor.id,
@@ -137,12 +108,9 @@ export async function setMessageStatus(
 
 export async function deleteMessage(id: string): Promise<void> {
   const actor = await assertAdmin();
-  const target = await db.message.findUnique({
-    where: { id },
-    select: { email: true },
-  });
+  const target = await repo.findById(id);
   if (!target) throw gone();
-  await db.$transaction(async (tx) => {
+  await transaction(async (tx) => {
     await writeAudit(
       {
         actorId: actor.id,
@@ -153,7 +121,7 @@ export async function deleteMessage(id: string): Promise<void> {
       },
       tx,
     );
-    await tx.message.delete({ where: { id } });
+    await repo.remove([id], tx);
   });
 }
 
@@ -171,15 +139,13 @@ export async function changeMessages(
 ): Promise<{ count: number }> {
   const actor = await assertAdmin();
   const { from, to } = BULK_CHANGES[change];
-  return db.$transaction(async (tx) => {
-    const rows = await tx.message.findMany({
-      where: { id: { in: ids }, status: { in: [...from] } },
-      select: { id: true, status: true },
-    });
-    const { count } = await tx.message.updateMany({
-      where: { id: { in: rows.map((row) => row.id) } },
-      data: { status: to },
-    });
+  return transaction(async (tx) => {
+    const rows = await repo.findByIds(ids, from, tx);
+    const { count } = await repo.setStatuses(
+      rows.map((row) => row.id),
+      to,
+      tx,
+    );
     await writeAudits(
       rows.map((row) => ({
         actorId: actor.id,
@@ -198,11 +164,8 @@ export async function deleteMessages(
   ids: string[],
 ): Promise<{ count: number }> {
   const actor = await assertAdmin();
-  return db.$transaction(async (tx) => {
-    const rows = await tx.message.findMany({
-      where: { id: { in: ids } },
-      select: { id: true, email: true },
-    });
+  return transaction(async (tx) => {
+    const rows = await repo.findByIds(ids, undefined, tx);
     await writeAudits(
       rows.map((row) => ({
         actorId: actor.id,
@@ -213,8 +176,9 @@ export async function deleteMessages(
       })),
       tx,
     );
-    return tx.message.deleteMany({
-      where: { id: { in: rows.map((row) => row.id) } },
-    });
+    return repo.remove(
+      rows.map((row) => row.id),
+      tx,
+    );
   });
 }

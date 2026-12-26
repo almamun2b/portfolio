@@ -4,13 +4,9 @@ import type { PostDTO } from "@/lib/dto";
 import type { PostLanguage } from "@/lib/post-language";
 import { ownImages, type ImageSizes } from "@/lib/rich-text/images";
 import { CACHE_TAGS } from "@/server/core/cache";
-import { db } from "@/server/core/db";
-import {
-  postSelect,
-  postSummarySelect,
-  toPostDTO,
-  toPostSummary,
-} from "../posts/posts.model";
+import * as media from "../media/media.repository";
+import { toPostDTO, toPostSummary } from "../posts/posts.model";
+import * as posts from "../posts/posts.repository";
 
 // Blog posts live in Postgres (admin: /admin/blogs). Only PUBLISHED posts are
 // read here, through cached, tagged getters, so /blog prerenders and an admin
@@ -25,17 +21,7 @@ export async function getPosts(
   "use cache";
   cacheTag(CACHE_TAGS.POSTS, CACHE_TAGS.BLOG_CATEGORIES);
   cacheLife("days");
-  const rows = await db.post.findMany({
-    where: {
-      status: "PUBLISHED",
-      ...(filter.category
-        ? { blogCategories: { some: { slug: filter.category } } }
-        : {}),
-    },
-    select: postSummarySelect,
-    orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
-    take: filter.limit,
-  });
+  const rows = await posts.findPublished(filter);
   return rows.map(toPostSummary);
 }
 
@@ -47,10 +33,7 @@ export async function getPostBySlug(
   "use cache";
   cacheTag(CACHE_TAGS.POSTS, CACHE_TAGS.BLOG_CATEGORIES);
   cacheLife("days");
-  const row = await db.post.findFirst({
-    where: { slug, language, status: "PUBLISHED" },
-    select: postSelect,
-  });
+  const row = await posts.findPublishedCopy(slug, language);
   return row ? toPostDTO(row) : null;
 }
 
@@ -69,10 +52,7 @@ async function readImageSizes(urls: string[]): Promise<ImageSizes> {
   "use cache";
   cacheTag(CACHE_TAGS.MEDIA, CACHE_TAGS.POSTS);
   cacheLife("days");
-  const rows = await db.mediaAsset.findMany({
-    where: { url: { in: urls } },
-    select: { url: true, width: true, height: true },
-  });
+  const rows = await media.findSizes(urls);
   return Object.fromEntries(
     rows.flatMap(({ url, width, height }) =>
       width && height ? [[url, { width, height }]] : [],
@@ -85,22 +65,12 @@ export async function getPostLanguages(slug: string): Promise<PostLanguage[]> {
   "use cache";
   cacheTag(CACHE_TAGS.POSTS);
   cacheLife("days");
-  const rows = await db.post.findMany({
-    where: { slug, status: "PUBLISHED" },
-    select: { language: true },
-    orderBy: { language: "asc" },
-  });
-  return rows.map((row) => row.language);
+  return posts.findPublishedLanguages(slug);
 }
 
 export async function getPostSlugs(language: PostLanguage): Promise<string[]> {
   "use cache";
   cacheTag(CACHE_TAGS.POSTS);
   cacheLife("days");
-  const rows = await db.post.findMany({
-    where: { status: "PUBLISHED", language },
-    select: { slug: true },
-    orderBy: [{ publishedAt: "desc" }],
-  });
-  return rows.map((r) => r.slug);
+  return posts.findPublishedSlugs(language);
 }
