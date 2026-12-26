@@ -75,7 +75,8 @@ export async function verifyCredentials(
     // One entry per window and no password check: a blocked attempt must stay
     // cheap, or the limit itself could be used to fill the log and the CPU.
     if (checks.some((check) => check.justBlocked)) {
-      logger.warn("auth.signin.rate_limited", { email });
+      // The address is in the audit log only, not in the server's own log.
+      logger.warn("auth.signin.rate_limited");
       await writeAudit({ action: "auth.signin.blocked", metadata: { email } });
     }
     return null;

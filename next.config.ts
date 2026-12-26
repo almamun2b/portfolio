@@ -7,27 +7,34 @@ const root = import.meta.dirname;
 
 // Static security headers (ARCHITECTURE.md §11). Every page is static, so the
 // CSP is a static policy ('unsafe-inline' for Next's inline bootstrap
-// scripts) rather than a per-request nonce. It ships report-only until a
-// production check shows no violations; then rename the key to enforce it.
-const csp = [
-  "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
-  "style-src 'self' 'unsafe-inline'",
-  // Pictures and videos the author adds by web address (blog posts) come from any https site; players only from
-  // the embed hosts the editor and the sanitizer allow.
-  "img-src 'self' data: blob: https:",
-  "media-src 'self' blob: https:",
-  `frame-src 'self' ${EMBED_HOSTS.map((host) => `https://${host}`).join(" ")}`,
-  "font-src 'self'",
-  // The browser sends media files straight to the store chosen in Settings.
-  ["connect-src 'self'", ...UPLOAD_ORIGINS].join(" "),
-  "worker-src 'self' blob:",
-  "frame-ancestors 'none'",
-  "base-uri 'self'",
-  "form-action 'self' mailto:",
-  "object-src 'none'",
-  // Add "upgrade-insecure-requests" when enforcing: report-only ignores it.
-].join("; ");
+// scripts) rather than a per-request nonce. tests/e2e/smoke.spec.ts fails when
+// a page asks for something it doesn't allow.
+const csp = (frameAncestors: "'none'" | "'self'") =>
+  [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline'",
+    // Pictures and videos the author adds by web address (blog posts) come from any https site; players only from
+    // the embed hosts the editor and the sanitizer allow.
+    "img-src 'self' data: blob: https:",
+    "media-src 'self' blob: https:",
+    `frame-src 'self' ${EMBED_HOSTS.map((host) => `https://${host}`).join(" ")}`,
+    "font-src 'self'",
+    // The browser sends media files straight to the store chosen in Settings.
+    ["connect-src 'self'", ...UPLOAD_ORIGINS].join(" "),
+    "worker-src 'self' blob:",
+    `frame-ancestors ${frameAncestors}`,
+    "base-uri 'self'",
+    "form-action 'self' mailto:",
+    "object-src 'none'",
+    // Not on a site served over http (a local production build).
+    ...(env.SITE_URL.startsWith("https:") ? ["upgrade-insecure-requests"] : []),
+  ].join("; ");
+
+const cspHeader = (frameAncestors: "'none'" | "'self'") => ({
+  key: "Content-Security-Policy",
+  value: csp(frameAncestors),
+});
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -110,16 +117,15 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: isDev
           ? securityHeaders
-          : [
-              ...securityHeaders,
-              hsts,
-              { key: "Content-Security-Policy-Report-Only", value: csp },
-            ],
+          : [...securityHeaders, hsts, cspHeader("'none'")],
       },
       {
         // Uploaded files: the library shows PDFs in a frame.
         source: "/media/:path*",
-        headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }],
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          ...(isDev ? [] : [cspHeader("'self'")]),
+        ],
       },
     ];
   },
