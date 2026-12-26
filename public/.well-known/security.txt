@@ -1,0 +1,5 @@
+Contact: https://github.com/almamun2b/portfolio/security/advisories/new
+Contact: mailto:almamun2b@gmail.com
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: en, bn
+Canonical: https://portfolio-mamun.vercel.app/.well-known/security.txt
