@@ -29,7 +29,7 @@ colors:
   day-secondary-strong: "#4338ca"
   day-display-start: "#2e1065"
   day-muted-ink: "rgb(20 11 36 / 0.7)"
-  day-success: "#046c4e"
+  day-success: "#03543f"
   day-error: "#be123c"
   whatsapp-green: "#25d366"
 typography:
