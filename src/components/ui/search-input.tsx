@@ -30,11 +30,20 @@ export function SearchInput({
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Follow the URL when it changes elsewhere (back button, "Clear filters").
+  // Searches asked for whose answer isn't here yet.
+  const [sent, setSent] = useState<string[]>([]);
+
+  // Follow the URL when it changes elsewhere (back button, "Clear filters"), but
+  // not when it only caught up with this field: more may have been typed since.
   const [syncedWith, setSyncedWith] = useState(defaultValue);
   if (syncedWith !== defaultValue) {
     setSyncedWith(defaultValue);
-    setValue(defaultValue);
+    const own = sent.indexOf(defaultValue);
+    setSent(sent.slice(own + 1));
+    if (own === -1) {
+      setSent([]);
+      setValue(defaultValue);
+    }
   }
 
   useEffect(
@@ -44,20 +53,32 @@ export function SearchInput({
     [],
   );
 
+  function search(text: string) {
+    clearTimeout(timer.current);
+    const term = text.trim();
+    if (term === (sent.at(-1) ?? defaultValue)) return;
+    setSent([...sent, term]);
+    update({ searchTerm: term || undefined });
+  }
+
+  // The timer has to see the searches that were sent while it waited.
+  const searchLatest = useRef(search);
+  useEffect(() => {
+    searchLatest.current = search;
+  });
+
   function onChange(next: string) {
     setValue(next);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
-      if (next.trim() !== defaultValue)
-        update({ searchTerm: next.trim() || undefined });
+      searchLatest.current(next);
     }, 350);
   }
 
   function onClear() {
-    clearTimeout(timer.current);
     setValue("");
     inputRef.current?.focus();
-    if (defaultValue !== "") update({ searchTerm: undefined });
+    search("");
   }
 
   return (
@@ -65,6 +86,10 @@ export function SearchInput({
       role="search"
       action={action}
       method="get"
+      onSubmit={(event) => {
+        event.preventDefault();
+        search(value);
+      }}
       className="relative w-full sm:max-w-sm"
       data-pending={pending ? "true" : undefined}
     >

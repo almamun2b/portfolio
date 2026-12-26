@@ -1,10 +1,14 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useId } from "react";
 import { Select } from "./select";
 import { useUrlState } from "./use-url-state";
 
-/** A <select> bound to one query param; choosing an option updates the URL. */
+/**
+ * A <select> bound to one query param; choosing an option updates the URL.
+ * Without JS it is a GET form with an Apply button that keeps the other params.
+ */
 export function FilterSelect({
   param,
   label,
@@ -19,14 +23,21 @@ export function FilterSelect({
   allLabel: string;
 }) {
   const id = useId();
-  const { update, pending } = useUrlState();
+  const pathname = usePathname();
+  const { update, pending, current } = useUrlState();
   return (
-    <div className="w-full sm:w-44" data-pending={pending ? "true" : undefined}>
+    <form
+      action={pathname}
+      method="get"
+      className="w-full sm:w-44"
+      data-pending={pending ? "true" : undefined}
+    >
       <label htmlFor={id} className="sr-only">
         {label}
       </label>
       <Select
         id={id}
+        name={param}
         value={value ?? ""}
         onChange={(event) => {
           update({ [param]: event.target.value || undefined });
@@ -39,6 +50,16 @@ export function FilterSelect({
           </option>
         ))}
       </Select>
-    </div>
+      {[...current]
+        .filter(([key]) => key !== param && key !== "page")
+        .map(([key, kept]) => (
+          <input key={key} type="hidden" name={key} value={kept} />
+        ))}
+      <noscript>
+        <button type="submit" className="mt-1 text-sm underline">
+          Apply
+        </button>
+      </noscript>
+    </form>
   );
 }
