@@ -26,7 +26,7 @@ pnpm dev                    # http://localhost:3000
 
 ## Admin console
 
-`/admin` is a private, noindex console for managing the site: Auth.js sign-in (email and password, one **Admin** role), user management (add, edit, disable, delete, set or change password), an audit log, and the CMS: Projects, Project categories, Blogs (a rich-text editor, both languages of a post on one page), Blog categories, Messages (the contact-form inbox), and Settings (profile and social links). Professions is still a "Coming soon" page.
+`/admin` is a private, noindex console for managing the site: Auth.js sign-in (email and password, roles **Admin** and **Editor**: an editor manages the content and the inbox, but not users, the audit log or file storage), user management (add, edit, disable, delete, set or change password), an audit log, and the CMS: Projects, Project categories, Blogs (a rich-text editor, both languages of a post on one page), Blog categories, Messages (the contact-form inbox), and Settings (profile and social links). Professions is still a "Coming soon" page.
 
 1. Set `DATABASE_URL`, `AUTH_SECRET`, and (optionally) `SEED_ADMIN_EMAIL` / `SEED_ADMIN_NAME` / `SEED_ADMIN_PASSWORD` in `.env`.
 2. `pnpm db:migrate && pnpm db:seed` creates the default admin once and fills the database with the site content from `src/content` (project categories, projects with their screenshots, profile and social links). The content seed only creates what is missing, so it never overwrites edits made in the admin; `SEED_ADMIN_PASSWORD` (minimum 6 characters) is required for that first seed. Re-running the seed never changes an existing admin (`SEED_ADMIN_RESET=true` resets the password, which again requires `SEED_ADMIN_PASSWORD`).
