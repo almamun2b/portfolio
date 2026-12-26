@@ -28,6 +28,7 @@ import { isUniqueViolation } from "../blog-categories/blog-categories.model";
 import { POST_SEARCHABLE_FIELDS } from "./posts.constants";
 import {
   postSelect,
+  postSummarySelect,
   toPostDTO,
   toPostSummary,
   type PostRow,
@@ -135,12 +136,12 @@ async function listPostGroupsCached({
   ]);
   const rows = await db.post.findMany({
     where: { slug: { in: slugs.map((group) => group.slug) } },
-    select: postSelect,
+    select: postSummarySelect,
   });
   const data = slugs.flatMap(({ slug }) => {
     const found = EDITOR_LANGUAGES.flatMap((language) =>
       rows.filter((row) => row.slug === slug && row.language === language),
-    ).map((row) => toPostSummary(toPostDTO(row)));
+    ).map(toPostSummary);
     const [main] = found;
     if (!main) return [];
     const copies = Object.fromEntries(

@@ -4,7 +4,12 @@ import type { PostDTO } from "@/lib/dto";
 import type { PostLanguage } from "@/lib/post-language";
 import { CACHE_TAGS } from "@/server/core/cache";
 import { db } from "@/server/core/db";
-import { postSelect, toPostDTO, toPostSummary } from "../posts/posts.model";
+import {
+  postSelect,
+  postSummarySelect,
+  toPostDTO,
+  toPostSummary,
+} from "../posts/posts.model";
 
 // Blog posts live in Postgres (admin: /admin/blogs). Only PUBLISHED posts are
 // read here, through cached, tagged getters, so /blog prerenders and an admin
@@ -26,11 +31,11 @@ export async function getPosts(
         ? { blogCategories: { some: { slug: filter.category } } }
         : {}),
     },
-    select: postSelect,
+    select: postSummarySelect,
     orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
     take: filter.limit,
   });
-  return rows.map((row) => toPostSummary(toPostDTO(row)));
+  return rows.map(toPostSummary);
 }
 
 /** One published post in one language; null when that copy isn't published. */
