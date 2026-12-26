@@ -1,5 +1,6 @@
 "use client";
 
+import { ALT_LABEL } from "@/lib/alt-text";
 import { type ReactNode } from "react";
 import { ActionForm } from "@/components/forms/action-form";
 import {
@@ -84,11 +85,7 @@ export function MediaForm({
       {media.kind === "DOCUMENT" ? null : (
         <TextareaField
           name="alt"
-          label={
-            media.kind === "IMAGE"
-              ? "Description (alt text)"
-              : "Description (optional)"
-          }
+          label={media.kind === "IMAGE" ? ALT_LABEL : "Description (optional)"}
           hint="Read aloud to people who can't see it. Places that already use the file keep their own text."
           defaultValue={media.alt ?? ""}
           maxLength={300}

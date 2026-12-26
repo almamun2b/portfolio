@@ -163,14 +163,14 @@ function resolvePublishedAt(
 
 async function toData(data: ReturnType<typeof postBodySchema.parse>) {
   if (data.coverUrl && !data.coverAlt) {
-    throw AppError.validation("Describe the cover image.", {
-      coverAlt: ["Describe the cover image for screen readers."],
+    throw AppError.validation("The cover image needs alt text.", {
+      coverAlt: ["Write the alt text: what the cover image shows."],
     });
   }
-  // Cleaning would drop such a picture without a word.
-  if (/<(?:img|video)\b[^>]*\ssrc="blob:/i.test(data.body)) {
-    throw AppError.validation("A picture was not uploaded.", {
-      body: ["A picture in the post was not uploaded. Paste it again."],
+  // Cleaning would drop such a file without a word.
+  if (/<(?:img|video|audio)\b[^>]*\ssrc="blob:/i.test(data.body)) {
+    throw AppError.validation("A file was not uploaded.", {
+      body: ["A file in the post was not uploaded. Add it again."],
     });
   }
   const body = await withCurrentAddresses(sanitizePostHtml(data.body));

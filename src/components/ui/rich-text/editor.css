@@ -104,7 +104,8 @@
     position: relative;
   }
   .rte .prose figure:is([data-source], [data-progress], [data-failed]) img,
-  .rte .prose figure:is([data-source], [data-progress], [data-failed]) video {
+  .rte .prose figure:is([data-source], [data-progress], [data-failed]) video,
+  .rte .prose figure:is([data-source], [data-progress], [data-failed]) audio {
     opacity: 0.5;
   }
   .rte .prose figure:is([data-source], [data-progress], [data-failed])::after {

@@ -42,11 +42,11 @@ const widthOf = (tool: ToolItem) =>
   tool.listOnly ? LIST : tool.options || tool.panel ? SPLIT : BUTTON;
 
 /**
- * One row only: pinned tools always stay, the others are taken in order while they fit, and the `+` button is
+ * One row only: pinned tools always stay, the others are taken in order while they fit (those
+ * marked `late` after the rest), and the `+` button is
  * always the last. Everything else (the tools that did not fit, and the menu-only ones) goes into the menu.
  */
 export function splitTools(tools: ToolItem[], width: number) {
-  const shown: ToolItem[] = [];
   const compact = isCompact(width);
   // A phone has no room for the tools at the right end.
   const end = compact ? [] : tools.filter((t) => t.end);
@@ -60,21 +60,20 @@ export function splitTools(tools: ToolItem[], width: number) {
     BUTTON +
     room(pinned, new Set(pinned.map((t) => t.group)).size) +
     room(end, end.length ? 1 : 0);
-  let last: string | undefined;
-  let full = false;
-  for (const tool of inBar) {
-    const cost =
-      widthOf(tool) + (last !== undefined && last !== tool.group ? DIVIDER : 0);
-    const fits = used + cost - GAP <= width; // the last button has no trailing gap
-    if (tool.pinned) {
-      shown.push(tool); // its room is already counted
-      last = tool.group;
-    } else if (fits && !full) {
-      shown.push(tool);
-      used += cost;
-      last = tool.group;
-    } else full = true;
+  // The divider in front of the first group is part of the block select.
+  const groups = new Set([inBar[0], ...pinned].map((tool) => tool?.group));
+  const chosen = new Set(pinned);
+  for (const tool of [
+    ...inBar.filter((t) => !t.pinned && !t.late),
+    ...inBar.filter((t) => !t.pinned && t.late),
+  ]) {
+    const cost = widthOf(tool) + (groups.has(tool.group) ? 0 : DIVIDER);
+    if (used + cost - GAP > width) break; // the last button has no trailing gap
+    chosen.add(tool);
+    groups.add(tool.group);
+    used += cost;
   }
+  const shown = inBar.filter((tool) => chosen.has(tool));
   const hidden = tools.filter((t) => !shown.includes(t) && !end.includes(t));
   return { shown, end, hidden };
 }

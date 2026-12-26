@@ -1,5 +1,6 @@
 "use client";
 
+import { ALT_LABEL } from "@/lib/alt-text";
 import { Images, X } from "lucide-react";
 import { useState } from "react";
 import { TextField, useFieldWiring } from "@/components/forms/form-fields";
@@ -49,8 +50,8 @@ export function CoverField({
           <div className="flex flex-col gap-4">
             <TextField
               name="coverAlt"
-              label="Description (alt text)"
-              hint="Say what the picture shows."
+              label={ALT_LABEL}
+              hint="Say what the picture shows. Screen readers read it aloud."
               value={alt}
               required
               onChange={(event) => {

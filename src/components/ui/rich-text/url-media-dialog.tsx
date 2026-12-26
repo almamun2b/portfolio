@@ -7,7 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogCloseButton } from "@/components/ui/dialog";
 import { Field, fieldIds, Input } from "@/components/ui/field";
 
-import type { UrlMediaKind } from "./commands";
+import { ALT_LABEL } from "@/lib/alt-text";
+
+import type { UrlMediaKind } from "./media-commands";
 import { insertUrlMedia } from "./insert-url-media";
 
 const COPY = {
@@ -18,7 +20,7 @@ const COPY = {
     urlLabel: "Image address",
     urlPlaceholder: "https://example.com/photo.jpg",
     urlHint: "Starts with https://",
-    textLabel: "Description (alt text)",
+    textLabel: ALT_LABEL,
     textHint: "What the picture shows, for search engines and screen readers.",
   },
   video: {

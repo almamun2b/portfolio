@@ -64,7 +64,7 @@ test("a file is uploaded, used, protected and deleted", async ({
   // Two names: the library's own, and the one in the link. No random letters.
   await expect(edit.getByLabel(/^Name/)).toHaveValue(name);
   await expect(edit.getByLabel(/^File name/)).toHaveValue(name);
-  await edit.getByLabel(/^Description/).fill("Written while uploading");
+  await edit.getByLabel(/^Alt text/).fill("Written while uploading");
   await expectAccessible(page);
   await edit.getByRole("button", { name: "Save" }).click();
   await expect(edit).toBeHidden();
@@ -81,7 +81,7 @@ test("a file is uploaded, used, protected and deleted", async ({
   await page.getByRole("link", { name }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
   const fileUrl = page.url();
-  await page.getByLabel(/^Description/).fill("A tiny test picture");
+  await page.getByLabel(/^Alt text/).fill("A tiny test picture");
   await page.getByRole("button", { name: "Save details" }).click();
   await expect(page.getByText("File details saved.")).toBeVisible();
   await expectAccessible(page);
@@ -110,24 +110,26 @@ test("a file is uploaded, used, protected and deleted", async ({
   await expect(picture).toHaveAttribute("aria-pressed", "true");
   await expect(use).toBeEnabled();
 
-  // The pencil beside the name opens the description over the window.
+  // The pencil beside the name opens the alt text over the window.
   await picker
-    .getByRole("button", { name: `Edit the description of ${name}` })
+    .getByRole("button", { name: `Edit the alt text (description) of ${name}` })
     .click();
-  const describe = page.getByRole("dialog", { name: "Describe the picture" });
-  await expect(describe.getByLabel(/^Description/)).toHaveValue(
+  const describe = page.getByRole("dialog", {
+    name: "Alt text (image description)",
+  });
+  await expect(describe.getByLabel(/^Alt text/)).toHaveValue(
     "A tiny test picture",
   );
   await page.keyboard.press("Escape");
   await expect(describe).toBeHidden();
   await expect(picker).toBeVisible();
   await picker
-    .getByRole("button", { name: `Edit the description of ${name}` })
+    .getByRole("button", { name: `Edit the alt text (description) of ${name}` })
     .click();
-  await expect(describe.getByLabel(/^Description/)).toBeFocused();
-  await describe.getByLabel(/^Description/).fill("A picture for the test");
+  await expect(describe.getByLabel(/^Alt text/)).toBeFocused();
+  await describe.getByLabel(/^Alt text/).fill("A picture for the test");
   await expectAccessible(page);
-  await describe.getByRole("button", { name: "Save description" }).click();
+  await describe.getByRole("button", { name: "Save alt text" }).click();
   await expect(describe).toBeHidden();
   await expect(picker.getByText("A picture for the test")).toBeVisible();
 
@@ -145,7 +147,7 @@ test("a file is uploaded, used, protected and deleted", async ({
   // A double click needs no button.
   await picture.dblclick();
   await expect(picker).toBeHidden();
-  await expect(page.getByLabel(/^Description \(alt text\)/)).toHaveValue(
+  await expect(page.getByLabel(/^Alt text/)).toHaveValue(
     "A picture for the test",
   );
   await expect(

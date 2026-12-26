@@ -20,6 +20,7 @@ export function OptionRows({
   return options.map((option) => (
     <DropdownMenuItem
       key={option.id}
+      disabled={option.disabled}
       aria-current={option.active ? true : undefined}
       className={cn(
         option.active && "bg-muted font-semibold text-primary-strong",

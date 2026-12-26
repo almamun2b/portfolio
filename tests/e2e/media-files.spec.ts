@@ -428,7 +428,7 @@ test("each pasted picture is a new file, and languages share categories", async 
   await request.delete(`/api/blog-categories/${category.id}`);
 });
 
-test("a cover's description is the post's own", async ({ page }, info) => {
+test("a cover's alt text is the post's own", async ({ page }, info) => {
   const { request } = page;
   const name = `cover-${info.project.name}-${Date.now().toString(36)}`;
   await signIn(page);
@@ -449,7 +449,7 @@ test("a cover's description is the post's own", async ({ page }, info) => {
   const picker = page.getByRole("dialog", { name: "Choose an image" });
   await picker.getByRole("searchbox").fill(name);
   await picker.getByRole("button", { name, exact: true }).dblclick();
-  const alt = page.getByLabel(/^Description \(alt text\)/);
+  const alt = page.getByLabel(/^Alt text/);
   await expect(alt).toHaveValue("From the library");
   await alt.fill("Only for this post");
   await page.getByRole("button", { name: "Create Bengali post" }).click();
@@ -504,4 +504,128 @@ test("a picture in a post is changed for one from the library", async ({
   expect(body).not.toContain("desktop-1.jpg");
   await request.delete(`/api/posts/${id}`);
   await request.delete(`/api/media/${file.id}`);
+});
+
+/** One second of silence, or a WebM file cut off after its header: enough to be recognised. */
+const wav = () => {
+  const data = 8000;
+  const file = Buffer.alloc(44 + data, 128);
+  file.write("RIFF", 0);
+  file.writeUInt32LE(36 + data, 4);
+  file.write("WAVEfmt ", 8);
+  file.writeUInt32LE(16, 16);
+  file.writeUInt16LE(1, 20);
+  file.writeUInt16LE(1, 22);
+  file.writeUInt32LE(8000, 24);
+  file.writeUInt32LE(8000, 28);
+  file.writeUInt16LE(1, 32);
+  file.writeUInt16LE(8, 34);
+  file.write("data", 36);
+  file.writeUInt32LE(data, 40);
+  return file;
+};
+const WEBM = Buffer.from(
+  "1a45dfa39f4286810142f7810142f2810442f381084282847765626d",
+  "hex",
+);
+
+test("pictures, videos and sounds come from the device, the library or an address", async ({
+  page,
+}, info) => {
+  const { request } = page;
+  const name = `device-${info.project.name}-${Date.now().toString(36)}`;
+  await signIn(page);
+  await page.goto("/admin/blogs/new");
+  await page.getByRole("tab", { name: "English" }).click();
+  const form = page.getByRole("form", { name: "English post" });
+  const editor = form.getByRole("textbox", { name: "Post", exact: true });
+  const bar = form.getByRole("toolbar");
+  await editor.click();
+
+  /** One choice behind the arrow, which a narrow bar keeps in the `+` menu. */
+  const choose = async (kind: string, choice: string) => {
+    const arrow = bar.getByRole("button", {
+      name: new RegExp(`^More ways to add .*${kind}$`),
+    });
+    if (await arrow.isVisible()) await arrow.click();
+    else {
+      await bar.getByRole("button", { name: "Insert and more tools" }).click();
+      await page
+        .getByRole("menuitem", { name: new RegExp(`^${kind}$`, "i") })
+        .click();
+    }
+    await page
+      .getByRole("menuitem", { name: choice })
+      .filter({ visible: true })
+      .click();
+  };
+  const upload = async (
+    kind: string,
+    file: { name: string; mimeType: string; buffer: Buffer },
+  ) => {
+    const window = page.waitForEvent("filechooser");
+    await choose(kind, "Upload from device");
+    await (await window).setFiles([file]);
+  };
+
+  await upload("image", {
+    name: `${name}.png`,
+    mimeType: "image/png",
+    buffer: PNG,
+  });
+  await upload("video", {
+    name: `${name}.webm`,
+    mimeType: "video/webm",
+    buffer: WEBM,
+  });
+  await upload("audio", {
+    name: `${name}.wav`,
+    mimeType: "audio/wav",
+    buffer: wav(),
+  });
+  for (const tag of ["img", "video", "audio"])
+    await expect(editor.locator(`figure ${tag}`)).toHaveAttribute(
+      "src",
+      /^blob:/,
+    );
+  expect(await find(request, name)).toEqual([]);
+  // Refused at once, not when the post is saved.
+  await upload("audio", {
+    name: "notes.txt",
+    mimeType: "text/plain",
+    buffer: PNG,
+  });
+  await expect(
+    page.getByText("notes.txt: This file type isn't allowed."),
+  ).toBeVisible();
+  await expect(editor.locator("figure")).toHaveCount(3);
+
+  await choose("audio", "Insert from URL");
+  await expect(
+    page.getByRole("dialog", { name: "Audio from URL" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await form.getByLabel(/^Title/).fill(name);
+  await form.getByLabel(/^Slug/).fill(name);
+  await form.getByLabel(/^Summary/).fill("Written by a test, then removed.");
+  await page.getByRole("button", { name: "Create English post" }).click();
+  await expect(page).toHaveURL(/\/admin\/blogs\/(?!new)/);
+  const files = await find(request, name);
+  expect(files).toHaveLength(3);
+  const [post] = await dataOf<Post[]>(
+    await request.get(`/api/posts?searchTerm=${name}`),
+  );
+  for (const { url } of files) expect(post?.body).toContain(`src="${url}"`);
+
+  // The saved sound is read back, and another comes from the library.
+  await expect(editor.locator("figure audio")).toHaveCount(1);
+  await editor.focus();
+  await choose("audio", "Choose from media library");
+  const picker = page.getByRole("dialog", { name: "Choose an audio" });
+  await picker.getByRole("button", { name }).first().dblclick();
+  await expect(editor.locator("figure audio")).toHaveCount(2);
+
+  await request.delete(`/api/posts/${post?.id ?? ""}`);
+  for (const { id } of files) await request.delete(`/api/media/${id}`);
 });

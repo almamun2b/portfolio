@@ -1,5 +1,6 @@
 "use client";
 
+import { ALT_LABEL } from "@/lib/alt-text";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -45,7 +46,7 @@ export function DescribeDialog({
     <Dialog
       open
       size="sm"
-      title="Describe the picture"
+      title={ALT_LABEL}
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
@@ -59,7 +60,7 @@ export function DescribeDialog({
         />
         <Field
           id="describe-alt"
-          label="Description (alt text)"
+          label={ALT_LABEL}
           hint={ALT_HINT}
           error={error}
         >
@@ -80,7 +81,7 @@ export function DescribeDialog({
             Cancel
           </Button>
           <Button loading={pending} onClick={save}>
-            Save description
+            Save alt text
           </Button>
         </div>
       </div>

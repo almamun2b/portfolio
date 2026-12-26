@@ -1,6 +1,8 @@
 import { Link2, Omega, RemoveFormatting, Smile } from "lucide-react";
 
 import { clearFormat } from "./clear-format";
+import { MEDIA_NAMES } from "./media-commands";
+import { mediaTool } from "./media-tools";
 import type { ToolContext, ToolItem } from "./toolbar-items";
 import { inlineCode } from "./tools-text";
 
@@ -22,12 +24,6 @@ const block = (
       run: () => {
         command.run(editor);
       },
-      ...(command.disabled
-        ? {
-            disabled: true,
-            reason: "The media library is not connected here",
-          }
-        : {}),
       ...extra,
     },
   ];
@@ -50,9 +46,9 @@ export function insertTools(context: ToolContext): ToolItem[] {
         open("link");
       },
     },
-    ...block(context, "Image"),
-    ...block(context, "Video"),
+    ...MEDIA_NAMES.flatMap((name) => mediaTool(context, name)),
     ...block(context, "Table", {
+      late: true,
       active: flags.table,
       panel: { label: "Table size", name: "table" },
     }),
@@ -80,16 +76,12 @@ export function insertTools(context: ToolContext): ToolItem[] {
         open("emoji");
       },
     },
-    // Last: these need no media library.
-    ...block(context, "Image from URL", rare),
-    ...block(context, "Video from URL", rare),
-    ...block(context, "Audio from URL", rare),
   ];
 }
 
 export function blockTools(context: ToolContext): ToolItem[] {
   const { editor, flags } = context;
-  const base = { group: "blocks", section: "Text" } as const;
+  const base = { group: "blocks", section: "Text", late: true } as const;
   return [
     ...block(context, "Quote", { ...base, active: flags.blockquote }),
     ...inlineCode(context),
