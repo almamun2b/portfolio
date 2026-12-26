@@ -22,6 +22,7 @@ import { assertAdmin, requireAdmin } from "@/server/modules/auth/auth.guard";
 import { cacheLife, cacheTag } from "next/cache";
 import { QueryBuilder } from "query-builder-prisma";
 import "server-only";
+import { claimSlug, forgetSlug, moveSlug } from "../content/slug-redirects";
 import { withCurrentAddresses } from "../media/media.addresses";
 import { isUniqueViolation } from "../blog-categories/blog-categories.model";
 import { POST_SEARCHABLE_FIELDS } from "./posts.constants";
@@ -257,6 +258,7 @@ export async function createPost(input: PostInput): Promise<PostDTO> {
   await assertCategories(parsed.categoryIds);
   try {
     const row = await db.$transaction(async (tx) => {
+      await claimSlug(tx, "POST", data.slug);
       const translation = await tx.post.findFirst({
         where: { slug: data.slug },
         select: { featured: true, blogCategories: { select: { id: true } } },
@@ -340,6 +342,14 @@ export async function updatePost(input: UpdatePostInput): Promise<PostDTO> {
       });
       // The slug is what ties a post to its translation, so it moves with it.
       if (data.slug !== before.slug) {
+        const published = await tx.post.count({
+          where: { slug: before.slug, publishedAt: { not: null } },
+        });
+        await moveSlug(tx, "POST", {
+          from: before.slug,
+          to: data.slug,
+          wasPublic: published > 0 || before.publishedAt !== null,
+        });
         await tx.post.updateMany({
           where: { slug: before.slug, id: { not: id } },
           data: { slug: data.slug },
@@ -408,6 +418,8 @@ export async function deletePost(
     await tx.post.deleteMany({
       where: { id: { in: copies.map((copy) => copy.id) } },
     });
+    if (!(await tx.post.count({ where: { slug: target.slug } })))
+      await forgetSlug(tx, "POST", target.slug);
   });
 }
 

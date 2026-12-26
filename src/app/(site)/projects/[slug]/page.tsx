@@ -1,6 +1,6 @@
 import { slugParams } from "@/lib/static-params";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Container } from "@/components/layout/container";
 import { breadcrumbJsonLd, projectJsonLd, serializeJsonLd } from "@/lib/jsonld";
 import { pageMetadata } from "@/lib/metadata";
@@ -11,6 +11,7 @@ import {
   getProjectBySlug,
   getProjectSlugs,
 } from "@/server/modules/content/projects.service";
+import { getMovedSlug } from "@/server/modules/content/slug-redirects";
 import { CaseStudyBody } from "./_components/case-study-body";
 import { CaseStudyHeader } from "./_components/case-study-header";
 import { ProjectGallery } from "./_components/project-gallery";
@@ -22,14 +23,25 @@ export async function generateStaticParams() {
   return slugParams(slugs);
 }
 
+/**
+ * The published project. An old address of one leads to its present one, and an
+ * unknown or unpublished slug is a real 404; generateMetadata decides both
+ * before the page body streams.
+ */
+async function requireProject(slug: string) {
+  const project = await getProjectBySlug(slug);
+  if (project) return project;
+  const moved = await getMovedSlug("PROJECT", slug);
+  if (moved && (await getProjectBySlug(moved)))
+    permanentRedirect(projectHref(moved));
+  notFound();
+}
+
 export async function generateMetadata({
   params,
 }: PageProps<"/projects/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const project = await getProjectBySlug(slug);
-  // A real 404 status for unknown or unpublished slugs, decided before the
-  // page body streams.
-  if (!project) notFound();
+  const project = await requireProject(slug);
   return pageMetadata({
     title: project.title,
     description: `${project.tagline} ${project.role}.`,
@@ -51,8 +63,7 @@ export default async function ProjectPage({
   params,
 }: PageProps<"/projects/[slug]">) {
   const { slug } = await params;
-  const project = await getProjectBySlug(slug);
-  if (!project) notFound();
+  const project = await requireProject(slug);
   const { previous, next } = await getAdjacentProjects(slug);
   const categories = await getProjectCategories();
 

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound, permanentRedirect, redirect } from "next/navigation";
 import type { PostDTO } from "@/lib/dto";
 import { pageMetadata } from "@/lib/metadata";
 import {
@@ -14,6 +14,7 @@ import {
   getPostLanguages,
   getPosts,
 } from "@/server/modules/content/posts.service";
+import { getMovedSlug } from "@/server/modules/content/slug-redirects";
 import { PostArticle } from "./post-article";
 
 // What /blog/[slug] and /bn/blog/[slug] share. The language comes from the
@@ -41,6 +42,18 @@ async function requirePost({
   if (post) return { post, languages };
   const [other] = languages;
   if (other) redirect(postHref({ slug, language: other }));
+  // The slug was changed after the post was published.
+  const moved = await getMovedSlug("POST", slug);
+  if (moved) {
+    const [first, ...rest] = await getPostLanguages(moved);
+    if (first)
+      permanentRedirect(
+        postHref({
+          slug: moved,
+          language: rest.includes(language) ? language : first,
+        }),
+      );
+  }
   notFound();
 }
 

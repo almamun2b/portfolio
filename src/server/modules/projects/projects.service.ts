@@ -15,6 +15,7 @@ import { assertAdmin, requireAdmin } from "@/server/modules/auth/auth.guard";
 import { cacheLife, cacheTag } from "next/cache";
 import { QueryBuilder } from "query-builder-prisma";
 import "server-only";
+import { claimSlug, forgetSlug, moveSlug } from "../content/slug-redirects";
 import { withCurrentAddresses } from "../media/media.addresses";
 import { isUniqueViolation } from "../project-categories/project-categories.model";
 import { PROJECT_SEARCHABLE_FIELDS } from "./projects.constants";
@@ -156,6 +157,7 @@ export async function createProject(
   const sortOrder = parsed.sortOrder ?? (await nextSortOrder());
   try {
     const row = await db.$transaction(async (tx) => {
+      await claimSlug(tx, "PROJECT", data.slug);
       const created = await tx.project.create({
         data: {
           ...data,
@@ -201,6 +203,11 @@ export async function updateProject(
   const data = await toData(parsed);
   try {
     const row = await db.$transaction(async (tx) => {
+      await moveSlug(tx, "PROJECT", {
+        from: before.slug,
+        to: data.slug,
+        wasPublic: before.publishedAt !== null,
+      });
       const updated = await tx.project.update({
         where: { id },
         data: {
@@ -254,5 +261,6 @@ export async function deleteProject(id: string): Promise<void> {
       tx,
     );
     await tx.project.delete({ where: { id } });
+    await forgetSlug(tx, "PROJECT", target.slug);
   });
 }
