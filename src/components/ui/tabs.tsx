@@ -127,7 +127,9 @@ export function TabsList({
       data-indicator={indicator.box ? "ready" : undefined}
       className={cn(
         "group/pills relative inline-flex max-w-full [scrollbar-width:none] gap-1",
-        vertical ? "h-fit w-full flex-col" : "w-fit overflow-x-auto",
+        vertical
+          ? "h-fit w-full flex-col"
+          : "w-fit scroll-fade-x overflow-x-auto",
         underline
           ? vertical
             ? "border-l border-border-strong"

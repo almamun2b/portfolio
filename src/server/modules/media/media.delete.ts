@@ -2,30 +2,22 @@ import "server-only";
 import type { DeletedMediaDTO } from "@/lib/dto";
 import { ownsFile } from "@/lib/media/storage-config";
 import { writeAudit } from "@/server/core/audit";
-import { db } from "@/server/core/db";
 import { AppError } from "@/server/core/errors/app-error";
+import { transaction } from "@/server/core/transaction";
 import { logger } from "@/server/core/logger";
 import { here } from "@/server/core/storage";
-import { assertAdmin } from "@/server/modules/auth/auth.guard";
+import { assertAccess } from "@/server/modules/auth/auth.guard";
+import * as addresses from "./media-address.repository";
 import { driverOf } from "./media.model";
+import * as repo from "./media.repository";
 import { findUsage } from "./media.service";
 import { requireStorage } from "./media.storage";
 
-const targetSelect = {
-  id: true,
-  name: true,
-  url: true,
-  pathname: true,
-  driver: true,
-  environment: true,
-} as const;
-type Target = NonNullable<Awaited<ReturnType<typeof findTarget>>>;
-
-const findTarget = (id: string) =>
-  db.mediaAsset.findUnique({ where: { id }, select: targetSelect });
-
-/** Refuses while a post or project still shows the file, drafts included. */
-async function remove(target: Target, actorId: string): Promise<void> {
+/** Refuses while anything still shows the file, drafts included. */
+async function remove(
+  target: repo.MediaTarget,
+  actorId: string,
+): Promise<void> {
   const { id, name, url, pathname, environment } = target;
   const usage = await findUsage(url);
   if (usage.length)
@@ -42,7 +34,7 @@ async function remove(target: Target, actorId: string): Promise<void> {
   // The file goes first: if the row then fails to go, deleting again works,
   // while a file without a row could never be found.
   await storage.remove(pathname);
-  await db.$transaction(async (tx) => {
+  await transaction(async (tx) => {
     await writeAudit(
       {
         actorId,
@@ -53,18 +45,14 @@ async function remove(target: Target, actorId: string): Promise<void> {
       },
       tx,
     );
-    // Its names are free again after a while (media.addresses.ts), counted from now.
-    await tx.mediaAddress.updateMany({
-      where: { mediaId: id },
-      data: { mediaId: null },
-    });
-    await tx.mediaAsset.delete({ where: { id } });
+    await addresses.orphan(id, tx);
+    await repo.remove(id, tx);
   });
 }
 
 export async function deleteMedia(id: string): Promise<void> {
-  const actor = await assertAdmin();
-  const target = await findTarget(id);
+  const actor = await assertAccess("media");
+  const target = await repo.findTarget(id);
   if (!target) throw AppError.notFound("That file no longer exists.");
   await remove(target, actor.id);
 }
@@ -73,13 +61,9 @@ export async function deleteMedia(id: string): Promise<void> {
 export async function deleteMediaFiles(
   ids: string[],
 ): Promise<DeletedMediaDTO> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("media");
   // One that is gone already is what was asked for.
-  const targets = await db.mediaAsset.findMany({
-    where: { id: { in: ids } },
-    select: targetSelect,
-    orderBy: { name: "asc" },
-  });
+  const targets = await repo.findTargets(ids);
   const result: DeletedMediaDTO = { deleted: 0, kept: [] };
   for (const target of targets) {
     try {

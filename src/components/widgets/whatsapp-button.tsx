@@ -12,7 +12,7 @@ export function WhatsAppButton({ number }: { number: string }) {
       target="_blank"
       rel="noreferrer"
       aria-label="Chat on WhatsApp (opens in a new tab)"
-      className="group relative grid size-14 place-items-center rounded-full bg-[#25d366] text-white shadow-[0_10px_30px_rgb(37_211_102_/_0.35)] transition-[scale,box-shadow] duration-300 ease-spring hover:scale-110 hover:shadow-[0_14px_36px_rgb(37_211_102_/_0.45)] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ring active:scale-100"
+      className="group relative grid size-14 place-items-center rounded-full bg-whatsapp text-white shadow-[0_10px_30px] shadow-whatsapp/35 transition-[scale,box-shadow] duration-300 ease-spring hover:scale-110 hover:shadow-[0_14px_36px] hover:shadow-whatsapp/45 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ring active:scale-100"
     >
       <svg
         viewBox="0 0 24 24"

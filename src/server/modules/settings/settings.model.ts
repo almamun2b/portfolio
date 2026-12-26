@@ -9,39 +9,48 @@ import {
 } from "@/lib/schemas/content";
 import {
   assistantEnabledSchema,
+  EDITOR_POSTS,
+  type EditorPosts,
   socialsStoredSchema,
   type ProfileFormInput,
   type profileFormSchema,
   type updateSocialsSchema,
 } from "@/lib/schemas/settings";
-import { db } from "@/server/core/db";
 import { z } from "zod";
+import * as repo from "./settings.repository";
 
 // Settings are JSON documents in SiteSetting. A missing row falls back to the
 // seed defaults in src/content/profile.ts, so a fresh database still renders;
 // `pnpm db:seed` writes them so the admin edits a real row.
 
 export async function readProfile(): Promise<Profile> {
-  const row = await db.siteSetting.findUnique({ where: { key: "profile" } });
-  if (!row) return profileSchema.parse(defaultProfile);
-  return profileSchema.parse(row.value);
+  return profileSchema.parse((await repo.read("profile")) ?? defaultProfile);
 }
 
 export async function readSocials(): Promise<Social[]> {
-  const row = await db.siteSetting.findUnique({ where: { key: "socials" } });
-  if (!row) return socialsStoredSchema.parse(defaultSocials);
-  return socialsStoredSchema.parse(row.value);
+  return socialsStoredSchema.parse(
+    (await repo.read("socials")) ?? defaultSocials,
+  );
+}
+
+export async function readSettingsUpdatedAt(): Promise<Date | null> {
+  return repo.lastChange(["profile", "socials"]);
 }
 
 export async function readAssistantEnabled(): Promise<boolean> {
-  const row = await db.siteSetting.findUnique({ where: { key: "assistant" } });
-  return assistantEnabledSchema.parse(row?.value);
+  return assistantEnabledSchema.parse(await repo.read("assistant"));
 }
 
 /** The store chosen for new uploads; null while the environment decides. */
 export async function readStorageDriver(): Promise<MediaDriver | null> {
-  const row = await db.siteSetting.findUnique({ where: { key: "storage" } });
-  return row ? z.enum(MEDIA_DRIVERS).parse(row.value) : null;
+  const value = await repo.read("storage");
+  return value === undefined ? null : z.enum(MEDIA_DRIVERS).parse(value);
+}
+
+/** Every post, until an admin decides otherwise. */
+export async function readEditorPosts(): Promise<EditorPosts> {
+  const value = await repo.read("editors");
+  return value === undefined ? "all" : z.enum(EDITOR_POSTS).parse(value);
 }
 
 type ProfileForm = z.output<typeof profileFormSchema>;

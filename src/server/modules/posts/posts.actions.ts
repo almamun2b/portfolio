@@ -18,7 +18,7 @@ import {
 } from "./posts.service";
 
 export const createPostAction = adminAction(
-  "post.create",
+  "posts.create",
   createPostSchema,
   async (data) => {
     const post = await createPost(data);
@@ -28,7 +28,7 @@ export const createPostAction = adminAction(
 );
 
 export const updatePostAction = adminAction(
-  "post.update",
+  "posts.update",
   updatePostSchema,
   async (data) => {
     const post = await updatePost(data);
@@ -38,7 +38,7 @@ export const updatePostAction = adminAction(
 );
 
 export const deletePostAction = adminAction(
-  "post.delete",
+  "posts.delete",
   deletePostSchema,
   async (data) => {
     await deletePost(data.id, { everyCopy: data.everyCopy });
@@ -47,7 +47,7 @@ export const deletePostAction = adminAction(
 );
 
 export const featurePostAction = adminAction(
-  "post.feature",
+  "posts.feature",
   featurePostSchema,
   async (data) => {
     await setFeaturedPost(data.id, data.featured);
@@ -56,7 +56,7 @@ export const featurePostAction = adminAction(
 );
 
 export const previewPostAction = adminAction(
-  "post.preview",
+  "posts.preview",
   previewPostSchema,
   async (data) => ({ html: await previewPost(data.body) }),
   { tags: postTags.preview },

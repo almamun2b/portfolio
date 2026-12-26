@@ -1,5 +1,7 @@
+// What each role may do is in src/lib/auth/permissions.ts.
 enum Role {
   ADMIN
+  EDITOR
 }
 
 enum UserStatus {
@@ -50,6 +52,7 @@ model Session {
 
   @@index([userId])
   @@index([expiresAt])
+  @@index([revokedAt])
 }
 
 // Fixed-window counters for sign-in and password endpoints.

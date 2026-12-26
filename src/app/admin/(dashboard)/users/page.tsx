@@ -6,7 +6,7 @@ import { FilterSelect } from "@/components/ui/filter-select";
 import { SearchInput } from "@/components/ui/search-input";
 import { userListParamsSchema } from "@/lib/schemas/users";
 import { firstOf, first, withParams } from "@/lib/url-state";
-import { requireAdmin } from "@/server/modules/auth/auth.guard";
+import { requireAccess } from "@/server/modules/auth/auth.guard";
 import { listUsers } from "@/server/modules/users/users.service";
 import { AddUserButton } from "./_components/add-user-button";
 import { UsersTable } from "./_components/users-table";
@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Users" };
 export default async function UsersPage({
   searchParams,
 }: PageProps<"/admin/users">) {
-  const admin = await requireAdmin();
+  const admin = await requireAccess("users");
   const query = await searchParams;
   const params = userListParamsSchema.parse(
     firstOf(query, [
@@ -42,7 +42,7 @@ export default async function UsersPage({
         description="Everyone who can sign in to this console. Disable an account to cut off access without deleting it."
         actions={<AddUserButton />}
       />
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="flex flex-wrap gap-3 sm:items-center lg:flex-nowrap">
         <SearchInput
           action="/admin/users"
           label="Search users"

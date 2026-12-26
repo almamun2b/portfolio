@@ -1,11 +1,12 @@
 import "server-only";
 import type { z } from "zod";
 import type { ActionResult } from "@/lib/action-result";
+import { toFieldErrors, toObject } from "@/lib/form-data";
 import { updateTags, type TagResolver } from "@/server/core/cache";
 import { normalizeError } from "@/server/core/errors/normalize";
-import { toFieldErrors } from "@/server/core/errors/zod-error";
 import { logger, newRequestId } from "@/server/core/logger";
-import { getAdmin, type AdminUser } from "@/server/modules/auth/auth.guard";
+import { can, permissionOf, type GuardedName } from "@/lib/auth/permissions";
+import { getStaff, type StaffUser } from "@/server/modules/auth/auth.guard";
 
 // Every Server Action goes through one of these wrappers, which do the same
 // steps in the same order: authenticate, parse with Zod, run the service,
@@ -26,43 +27,33 @@ interface ActionOptions<S extends z.ZodType, T> {
   tags?: TagResolver<z.output<S>, T>;
 }
 
-/**
- * FormData to a plain object. A name that appears more than once (a group of
- * checkboxes) becomes an array, so multi-select fields work without JS.
- */
-function toObject(input: unknown): unknown {
-  if (!(input instanceof FormData)) return input;
-  const out: Record<string, FormDataEntryValue | FormDataEntryValue[]> = {};
-  for (const [key, value] of input.entries()) {
-    const existing = out[key];
-    if (existing === undefined) out[key] = value;
-    else
-      out[key] = Array.isArray(existing)
-        ? [...existing, value]
-        : [existing, value];
-  }
-  return out;
-}
-
 async function run<S extends z.ZodType, T>(
   name: string,
-  requireAdmin: boolean,
+  guarded: boolean,
   schema: S,
   input: ActionInput<S>,
   options: ActionOptions<S, T>,
-  handler: (data: z.output<S>, admin: AdminUser | null) => Promise<T>,
+  handler: (data: z.output<S>, staff: StaffUser | null) => Promise<T>,
 ): Promise<ActionResult<T>> {
   const requestId = newRequestId();
   const started = Date.now();
   try {
-    const admin = requireAdmin ? await getAdmin() : null;
-    if (requireAdmin && !admin) {
+    const staff = guarded ? await getStaff() : null;
+    if (guarded && !staff) {
       logger.warn("action.unauthorized", { action: name, requestId });
       return {
         ok: false,
         error: "Your session has ended. Sign in again.",
         requestId,
       };
+    }
+    if (staff && !can(staff.role, permissionOf(name as GuardedName))) {
+      logger.warn("action.forbidden", {
+        action: name,
+        actorId: staff.id,
+        requestId,
+      });
+      return { ok: false, error: "You can't do that.", requestId };
     }
     const parsed = schema.safeParse(toObject(input));
     if (!parsed.success) {
@@ -73,11 +64,11 @@ async function run<S extends z.ZodType, T>(
         requestId,
       };
     }
-    const data = await handler(parsed.data, admin);
+    const data = await handler(parsed.data, staff);
     if (options.tags) updateTags(options.tags(parsed.data, data));
     logger.info("action.ok", {
       action: name,
-      actorId: admin?.id,
+      actorId: staff?.id,
       requestId,
       ms: Date.now() - started,
     });
@@ -93,17 +84,17 @@ async function run<S extends z.ZodType, T>(
   }
 }
 
-/** Mutation that needs a signed-in admin. */
+/** Mutation for signed-in users whose role allows it: "posts.create" needs `posts`. */
 export function adminAction<S extends z.ZodType, T = undefined>(
-  name: string,
+  name: GuardedName,
   schema: S,
-  handler: (data: z.output<S>, admin: AdminUser) => Promise<T>,
+  handler: (data: z.output<S>, staff: StaffUser) => Promise<T>,
   options: ActionOptions<S, T> = {},
 ): ActionFn<S, T> {
   return (_prev, input) =>
-    run(name, true, schema, input, options, (data, admin) => {
-      if (!admin) throw new Error("unreachable: admin checked above");
-      return handler(data, admin);
+    run(name, true, schema, input, options, (data, staff) => {
+      if (!staff) throw new Error("unreachable: checked above");
+      return handler(data, staff);
     });
 }
 

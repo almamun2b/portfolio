@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/ui/page-header";
 import type { SearchParamsInput } from "@/lib/url-state";
-import { requireAdmin } from "@/server/modules/auth/auth.guard";
+import { requireAccess } from "@/server/modules/auth/auth.guard";
 import { ButtonsSection } from "../_components/buttons-section";
 import { ContentSection } from "../_components/content-section";
 import { DataSection } from "../_components/data-section";
@@ -51,7 +51,7 @@ export default async function UiKitSectionPage({
   params,
   searchParams,
 }: PageProps<"/admin/ui-kit/[section]">) {
-  await requireAdmin();
+  await requireAccess("uiKit");
   const section = find((await params).section);
   if (!section) notFound();
   return (

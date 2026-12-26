@@ -49,14 +49,17 @@ export function PortraitOrbit({
       {/* Same width as the disc and bottom-aligned with it; the rounded
           bottom clips the body to the disc while the head rises above. */}
       <div className="absolute inset-x-[21%] top-[1%] bottom-[21%] overflow-hidden rounded-b-full">
+        {/* No blurred placeholder: it is opaque, so it would show as a grey box
+            around the cut-out until the picture arrives. */}
         <Image
           src={portrait}
           alt={`Portrait of ${name}, arms crossed, smiling`}
           fill
           preload
           fetchPriority="high"
+          // Drawn together with the text, not a moment after it.
+          decoding="sync"
           sizes="(min-width: 1024px) 22rem, (min-width: 640px) 18rem, 13rem"
-          placeholder="blur"
           className="object-cover object-top"
         />
       </div>

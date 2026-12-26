@@ -7,6 +7,9 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
 import { setUserPasswordAction } from "@/server/modules/users/users.actions";
 
+const loadSchema = () =>
+  import("@/lib/schemas/users").then((m) => m.setPasswordSchema);
+
 export function SetPasswordForm({
   userId,
   onDone,
@@ -19,6 +22,7 @@ export function SetPasswordForm({
   return (
     <ActionForm
       action={setUserPasswordAction}
+      schema={loadSchema}
       successMessage="Password set. The user was signed out everywhere."
       onSuccess={onDone}
       className="flex flex-col gap-5"

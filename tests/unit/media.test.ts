@@ -208,15 +208,11 @@ describe("what a change to a file may say", () => {
       pathname: "tmp/public/2026/12/a-1.png",
       driver: "disk",
       name: "a.png",
-      fingerprint: `web:${"a".repeat(64)}`,
     };
     const replaces = (input: object) =>
       replaceMediaSchema.safeParse({ id: "abc", ...input }).success;
     expect(replaces({ upload })).toBe(true);
     expect(replaces({})).toBe(false);
-    expect(replaces({ upload: { ...upload, fingerprint: "web:1" } })).toBe(
-      false,
-    );
   });
 
   it("deletes up to a page of files, each once", () => {

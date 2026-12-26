@@ -32,6 +32,7 @@ export function PostEditor({
   const { language } = editor;
   const post = copies[language];
   const other = copies[otherLanguage(language)];
+  const shown = post ?? other;
   const { name } = POST_LANGUAGE[language];
 
   let description = "Each language has its own form and saves on its own.";
@@ -51,7 +52,13 @@ export function PostEditor({
     >
       <PageHeader
         back={{ href: "/admin/blogs", label: "Back to posts" }}
-        title={post?.title ?? other?.title ?? "New post"}
+        title={
+          shown ? (
+            <span lang={POST_LANGUAGE[shown.language].tag}>{shown.title}</span>
+          ) : (
+            "New post"
+          )
+        }
         description={description}
         actions={
           <>
@@ -87,6 +94,7 @@ export function PostEditor({
               onSaved={(result) => {
                 editor.onSaved(value, result);
               }}
+              sharedChanged={editor.sharedChanged}
               formRef={editor.formRefs[value]}
             />
           ) : null}

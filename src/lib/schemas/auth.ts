@@ -17,10 +17,10 @@ export const changePasswordSchema = z
   })
   .refine((v) => v.newPassword === v.confirmPassword, {
     path: ["confirmPassword"],
-    message: "Passwords do not match.",
+    error: "Passwords do not match.",
   })
   .refine((v) => v.newPassword !== v.currentPassword, {
     path: ["newPassword"],
-    message: "Choose a password you have not used just now.",
+    error: "Choose a password you have not used just now.",
   });
 export type ChangePasswordInput = z.input<typeof changePasswordSchema>;

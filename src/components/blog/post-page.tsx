@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound, permanentRedirect, redirect } from "next/navigation";
 import type { PostDTO } from "@/lib/dto";
 import { pageMetadata } from "@/lib/metadata";
 import {
@@ -11,9 +11,11 @@ import {
 import { relatedPosts } from "@/lib/post-list";
 import {
   getPostBySlug,
+  getPostImageSizes,
   getPostLanguages,
   getPosts,
 } from "@/server/modules/content/posts.service";
+import { getMovedSlug } from "@/server/modules/content/slug-redirects";
 import { PostArticle } from "./post-article";
 
 // What /blog/[slug] and /bn/blog/[slug] share. The language comes from the
@@ -41,6 +43,18 @@ async function requirePost({
   if (post) return { post, languages };
   const [other] = languages;
   if (other) redirect(postHref({ slug, language: other }));
+  // The slug was changed after the post was published.
+  const moved = await getMovedSlug("POST", slug);
+  if (moved) {
+    const [first, ...rest] = await getPostLanguages(moved);
+    if (first)
+      permanentRedirect(
+        postHref({
+          slug: moved,
+          language: rest.includes(language) ? language : first,
+        }),
+      );
+  }
   notFound();
 }
 
@@ -51,7 +65,12 @@ export async function postMetadata(address: Address): Promise<Metadata> {
     title: post.seoTitle ?? post.title,
     description: post.seoDescription ?? post.excerpt,
     path: postHref(post),
-    type: "article",
+    article: {
+      publishedAt: post.publishedAt ?? post.createdAt,
+      updatedAt: post.updatedAt,
+      section: post.categories[0]?.name,
+    },
+    feeds: true,
     locale: POST_LANGUAGE[post.language].ogLocale,
     languages: postAlternates(post.slug, languages),
     image: post.coverUrl
@@ -65,8 +84,10 @@ export async function PostPage(address: Address) {
     requirePost(address),
     getPosts(),
   ]);
+  const imageSizes = await getPostImageSizes(post.body);
   return (
     <PostArticle
+      imageSizes={imageSizes}
       post={post}
       languages={languages}
       related={relatedPosts(posts, post)}

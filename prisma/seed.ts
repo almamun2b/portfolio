@@ -55,10 +55,16 @@ async function seedAdmin() {
     role: "ADMIN" as const,
     status: "ACTIVE" as const,
   };
-  await prisma.user.upsert({
+  const user = await prisma.user.upsert({
     where: { email },
     update: data,
     create: { email, ...data },
+    select: { id: true },
+  });
+  // Whoever is signed in with the old password is signed out.
+  await prisma.session.updateMany({
+    where: { userId: user.id, revokedAt: null },
+    data: { revokedAt: new Date() },
   });
   console.log(`Seeded admin ${email}. Change the password after signing in.`);
 }

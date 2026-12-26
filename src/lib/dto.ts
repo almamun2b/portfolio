@@ -1,6 +1,7 @@
 // Plain, serializable shapes the DAL returns. Dates are ISO strings so they
 // survive unstable_cache (JSON) and the Server -> Client Component boundary.
 // Never add passwordHash, token hashes, or other secrets here.
+import type { Role } from "./auth/permissions";
 import type { MediaDriver } from "./media/storage-config";
 import type { PostLanguage } from "./post-language";
 
@@ -10,7 +11,7 @@ export interface UserDTO {
   email: string;
   /** Address of the profile picture. */
   imageUrl: string | null;
-  role: "ADMIN";
+  role: Role;
   status: "ACTIVE" | "DISABLED";
   lastLoginAt: string | null;
   passwordChangedAt: string | null;
@@ -40,10 +41,13 @@ export interface AuditLogDTO {
 }
 
 export interface DashboardStatsDTO {
-  totalUsers: number;
-  activeUsers: number;
-  disabledUsers: number;
-  activeSessions: number;
+  /** Null for someone who may not see the users. */
+  users: {
+    total: number;
+    active: number;
+    disabled: number;
+    sessions: number;
+  } | null;
   projects: number;
   publishedProjects: number;
   posts: number;
@@ -187,12 +191,12 @@ export interface MediaDTO {
   updatedAt: string;
 }
 
-/** A post or project that shows a media file. */
+/** What shows a media file: a post, a project, an account's picture, or the CV link of the profile. */
 export interface MediaUsageDTO {
-  type: "post" | "project";
+  type: "post" | "project" | "user" | "profile";
   id: string;
   title: string;
-  status: PublishStatusDTO;
+  status?: PublishStatusDTO;
 }
 
 /** What a change to a file gives back. */

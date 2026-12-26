@@ -6,14 +6,14 @@ import { sessionTags } from "./sessions.constants";
 import { revokeAllSessions, revokeSession } from "./sessions.service";
 
 export const revokeSessionAction = adminAction(
-  "session.revoke",
+  "account.revoke",
   revokeSessionSchema,
   (data) => revokeSession(data.sessionId),
   { tags: sessionTags.revoke },
 );
 
 export const revokeAllSessionsAction = adminAction(
-  "session.revokeAll",
+  "account.revokeAll",
   userIdSchema,
   (data) => revokeAllSessions(data.id),
   { tags: sessionTags.revokeAll },

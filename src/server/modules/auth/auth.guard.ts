@@ -2,17 +2,24 @@ import "server-only";
 import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
-import { ADMIN_SIGN_IN, isAdminRole } from "@/lib/auth/safe-path";
+import {
+  can,
+  isRole,
+  type Permission,
+  type Role,
+} from "@/lib/auth/permissions";
+import { ADMIN_SIGN_IN } from "@/lib/auth/safe-path";
 import { AppError } from "@/server/core/errors/app-error";
 import { auth } from "./auth.config";
 import { readAdminProfile } from "./auth.model";
 
-export interface AdminUser {
+/** Someone with an account, whatever the role. */
+export interface StaffUser {
   id: string;
   email: string;
   name: string | null;
   imageUrl: string | null;
-  role: "ADMIN";
+  role: Role;
 }
 
 /**
@@ -27,16 +34,16 @@ export const getSession = cache(async () => {
 });
 
 /**
- * The signed-in admin, re-read so a demotion or disabling takes effect on the
+ * The signed-in user, re-read so a change of role or disabling takes effect on the
  * next request, not when the cookie expires. Never redirects: for Server
  * Actions, Route Handlers and service writes. Runs once per request.
  */
-export const getAdmin = cache(async (): Promise<AdminUser | null> => {
+export const getStaff = cache(async (): Promise<StaffUser | null> => {
   const session = await getSession();
   const id = session?.user.id;
   if (!id) return null;
   const user = await readAdminProfile(id);
-  if (user?.status !== "ACTIVE" || !isAdminRole(user.role)) return null;
+  if (user?.status !== "ACTIVE" || !isRole(user.role)) return null;
   return {
     id: user.id,
     email: user.email,
@@ -46,20 +53,30 @@ export const getAdmin = cache(async (): Promise<AdminUser | null> => {
   };
 });
 
-/**
- * For pages, layouts, and service reads. No session -> sign-in page; a
- * session without the admin role gets a 404 so the area isn't revealed.
- */
-export async function requireAdmin(): Promise<AdminUser> {
-  const admin = await getAdmin();
-  if (admin) return admin;
+/** For pages and service reads that any signed-in user may see: their own things. */
+export async function requireStaff(): Promise<StaffUser> {
+  const staff = await getStaff();
+  if (staff) return staff;
   if (await getSession()) notFound();
   redirect(ADMIN_SIGN_IN);
 }
 
+/**
+ * For pages and service reads. No session -> sign-in page; a role without the
+ * permission gets a 404 so the area isn't revealed.
+ */
+export async function requireAccess(
+  permission: Permission,
+): Promise<StaffUser> {
+  const staff = await requireStaff();
+  if (!can(staff.role, permission)) notFound();
+  return staff;
+}
+
 /** For service writes: throws an AppError that the action/route layer turns into a result. */
-export async function assertAdmin(): Promise<AdminUser> {
-  const admin = await getAdmin();
-  if (!admin) throw AppError.unauthorized();
-  return admin;
+export async function assertAccess(permission: Permission): Promise<StaffUser> {
+  const staff = await getStaff();
+  if (!staff) throw AppError.unauthorized();
+  if (!can(staff.role, permission)) throw AppError.forbidden();
+  return staff;
 }

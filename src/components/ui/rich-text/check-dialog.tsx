@@ -8,7 +8,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { themeBackgrounds } from "@/lib/brand-colors";
-import { checkA11y, type CheckNode } from "@/lib/rich-text/a11y";
+import { checkA11y } from "@/lib/rich-text/a11y";
 
 /** Selects the block or puts the cursor in the words, and scrolls to it. */
 function goTo(editor: Editor, pos: number) {
@@ -35,7 +35,7 @@ export function CheckDialog({
   onClose: () => void;
 }) {
   const [issues] = useState(() =>
-    checkA11y(editor.state.doc as unknown as CheckNode, themeBackgrounds),
+    checkA11y(editor.state.doc, themeBackgrounds),
   );
   return (
     <Dialog

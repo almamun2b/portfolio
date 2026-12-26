@@ -7,9 +7,9 @@ const external = env.E2E_BASE_URL;
 
 const desktop = devices["Desktop Chrome"];
 const mobile = devices["Pixel 7"];
-// Works on the whole list of categories, which other tests add to and delete
-// from, so it runs after them. Alone: add `--no-deps`.
-const ORDER = "**/category-order.spec.ts";
+// The whole list of categories, and the one resume of the site: other tests
+// touch these too, so they run after them. Alone: add `--no-deps`.
+const LAST = ["**/category-order.spec.ts", "**/resume.spec.ts"];
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -24,14 +24,14 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: [
-    { name: "desktop", testIgnore: ORDER, use: desktop },
-    { name: "mobile", testIgnore: ORDER, use: mobile },
+    { name: "desktop", testIgnore: LAST, use: desktop },
+    { name: "mobile", testIgnore: LAST, use: mobile },
     ...[
       { name: "order-desktop", use: desktop },
       { name: "order-mobile", use: mobile },
     ].map((project) => ({
       ...project,
-      testMatch: ORDER,
+      testMatch: LAST,
       dependencies: ["desktop", "mobile"],
     })),
   ],

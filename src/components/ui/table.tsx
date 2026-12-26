@@ -6,7 +6,9 @@ import type { ComponentProps } from "react";
 import { PendingMark } from "./pending-mark";
 
 // Semantic table parts in the design system's style. Wrap in <TableScroll>
-// so wide tables scroll inside their card instead of the page.
+// so wide tables scroll inside their card instead of the page. The roles are
+// written out because Safari drops them once CSS changes an element's
+// `display`, which <DataTable> does on narrow screens.
 
 export function TableScroll({ className, ...props }: ComponentProps<"div">) {
   return (
@@ -25,6 +27,7 @@ export function TableScroll({ className, ...props }: ComponentProps<"div">) {
 export function Table({ className, ...props }: ComponentProps<"table">) {
   return (
     <table
+      role="table"
       className={cn("w-full border-collapse text-left text-sm", className)}
       {...props}
     />
@@ -34,6 +37,7 @@ export function Table({ className, ...props }: ComponentProps<"table">) {
 export function THead({ className, ...props }: ComponentProps<"thead">) {
   return (
     <thead
+      role="rowgroup"
       className={cn(
         "sticky top-0 z-10 border-b border-border-strong bg-card-solid text-xs tracking-wide text-muted-foreground uppercase",
         className,
@@ -45,13 +49,18 @@ export function THead({ className, ...props }: ComponentProps<"thead">) {
 
 export function TBody({ className, ...props }: ComponentProps<"tbody">) {
   return (
-    <tbody className={cn("divide-y divide-border", className)} {...props} />
+    <tbody
+      role="rowgroup"
+      className={cn("divide-y divide-border", className)}
+      {...props}
+    />
   );
 }
 
 export function TRow({ className, ...props }: ComponentProps<"tr">) {
   return (
     <tr
+      role="row"
       className={cn("transition-colors hover:bg-muted/50", className)}
       {...props}
     />
@@ -61,6 +70,7 @@ export function TRow({ className, ...props }: ComponentProps<"tr">) {
 export function TH({ className, ...props }: ComponentProps<"th">) {
   return (
     <th
+      role="columnheader"
       scope="col"
       className={cn("h-11 px-4 font-medium whitespace-nowrap", className)}
       {...props}
@@ -69,7 +79,13 @@ export function TH({ className, ...props }: ComponentProps<"th">) {
 }
 
 export function TD({ className, ...props }: ComponentProps<"td">) {
-  return <td className={cn("px-4 py-3 align-middle", className)} {...props} />;
+  return (
+    <td
+      role="cell"
+      className={cn("px-4 py-3 align-middle", className)}
+      {...props}
+    />
+  );
 }
 
 /** Column header that sorts by linking to the toggled direction (works without JS). */
@@ -90,6 +106,7 @@ export function SortHeader({
   const Icon = !active ? ChevronsUpDown : dir === "asc" ? ArrowUp : ArrowDown;
   return (
     <th
+      role="columnheader"
       scope="col"
       aria-sort={
         active ? (dir === "asc" ? "ascending" : "descending") : undefined

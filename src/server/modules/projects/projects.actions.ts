@@ -14,7 +14,7 @@ import {
 } from "./projects.service";
 
 export const createProjectAction = adminAction(
-  "project.create",
+  "projects.create",
   createProjectSchema,
   async (data) => {
     const project = await createProject(data);
@@ -24,7 +24,7 @@ export const createProjectAction = adminAction(
 );
 
 export const updateProjectAction = adminAction(
-  "project.update",
+  "projects.update",
   updateProjectSchema,
   async (data) => {
     const project = await updateProject(data);
@@ -34,7 +34,7 @@ export const updateProjectAction = adminAction(
 );
 
 export const deleteProjectAction = adminAction(
-  "project.delete",
+  "projects.delete",
   projectIdSchema,
   async (data) => {
     await deleteProject(data.id);

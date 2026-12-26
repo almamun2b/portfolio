@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { SearchInput } from "@/components/ui/search-input";
 import { blogCategoryListParamsSchema } from "@/lib/schemas/blog-categories";
 import { first, firstOf, withParams } from "@/lib/url-state";
-import { requireAdmin } from "@/server/modules/auth/auth.guard";
+import { requireAccess } from "@/server/modules/auth/auth.guard";
 import { listBlogCategories } from "@/server/modules/blog-categories/blog-categories.service";
 import { AddBlogCategoryButton } from "./_components/add-blog-category-button";
 import { BlogCategoriesTable } from "./_components/blog-categories-table";
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Blog categories" };
 export default async function BlogCategoriesPage({
   searchParams,
 }: PageProps<"/admin/blog-categories">) {
-  await requireAdmin();
+  await requireAccess("blogCategories");
   const query = await searchParams;
   const params = blogCategoryListParamsSchema.parse(
     firstOf(query, ["page", "limit", "searchTerm", "sortBy", "sortOrder"]),

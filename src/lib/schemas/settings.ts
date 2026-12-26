@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isPrivateMediaUrl } from "@/lib/media/pathname";
 import { MEDIA_DRIVERS } from "@/lib/media/storage-config";
 import { emailSchema } from "./common";
 import { checkbox, csvField, linesField, optionalText } from "./form-helpers";
@@ -9,6 +10,7 @@ export const SETTING_KEYS = [
   "socials",
   "assistant",
   "storage",
+  "editors",
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
@@ -19,6 +21,13 @@ export const updateAssistantSchema = z.object({
 
 export const updateStorageSchema = z.object({
   mediaDriver: z.enum(MEDIA_DRIVERS, "Choose where new files go."),
+});
+
+/** Which posts an editor may change. */
+export const EDITOR_POSTS = ["all", "own"] as const;
+export type EditorPosts = (typeof EDITOR_POSTS)[number];
+export const updateEditorsSchema = z.object({
+  editorPosts: z.enum(EDITOR_POSTS, "Choose what editors may change."),
 });
 
 const text = (max: number) => z.string().trim().min(1, "Required.").max(max);
@@ -60,7 +69,11 @@ export const profileFormSchema = z.object({
   resumeHref: z
     .string()
     .trim()
-    .regex(/^\/[^\s]+\.pdf$/, "Use a path like /resume.pdf."),
+    .regex(/^\/[^\s]+\.pdf$/, "The resume has to be a PDF.")
+    .refine(
+      (path) => !isPrivateMediaUrl(path),
+      "Visitors can't open a private file. Choose a public one.",
+    ),
   resumeFileName: text(120),
   languages: linesField().default([]),
 });

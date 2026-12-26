@@ -28,7 +28,12 @@ function initials(title: string): string {
 function EdgeColours({ src }: { src: string }) {
   return (
     <div aria-hidden="true" className="absolute -inset-20 flex blur-xl">
-      {(["origin-left", "origin-right"] as const).map((side) => (
+      {(
+        [
+          ["origin-left", "object-left"],
+          ["origin-right", "object-right"],
+        ] as const
+      ).map(([side, position]) => (
         <div key={side} className="relative flex-1 overflow-hidden">
           <Image
             src={src}
@@ -36,7 +41,7 @@ function EdgeColours({ src }: { src: string }) {
             fill
             sizes="16rem"
             unoptimized={!isOwnImage(src)}
-            className={cn("scale-x-4000 object-fill", side)}
+            className={cn("scale-x-4000 object-cover", side, position)}
           />
         </div>
       ))}
@@ -55,6 +60,7 @@ export function PostCover({
   alt,
   sizes,
   priority = false,
+  inView = priority,
   whole = false,
   className,
 }: {
@@ -63,6 +69,8 @@ export function PostCover({
   alt: string | null;
   sizes: string;
   priority?: boolean;
+  /** Seen as the page opens: drawn together with the text, not a moment after it. */
+  inView?: boolean;
   /** Never cut the picture: it is shown entire, and its
    * edge colours fill the frame on both sides. */
   whole?: boolean;
@@ -88,6 +96,8 @@ export function PostCover({
             fill
             sizes={sizes}
             preload={priority}
+            decoding={inView ? "sync" : "async"}
+            fetchPriority={priority ? "high" : undefined}
             unoptimized={!isOwnImage(src)}
             className={
               whole

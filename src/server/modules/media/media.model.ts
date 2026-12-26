@@ -49,14 +49,3 @@ export function toMediaDTO(row: MediaRow): MediaDTO {
     updatedAt: row.updatedAt.toISOString(),
   };
 }
-
-/** Rows that show the file at `url`: a post's cover or text, or a project's screenshots. */
-export const usedInPosts = (url: string) =>
-  ({
-    OR: [{ coverUrl: url }, { body: { contains: url } }],
-  }) satisfies Prisma.PostWhereInput;
-
-export const usedInProjects = (url: string) =>
-  ({
-    media: { array_contains: [{ src: url }] },
-  }) satisfies Prisma.ProjectWhereInput;

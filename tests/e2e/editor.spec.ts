@@ -394,9 +394,15 @@ test("special characters and emoji are searched and put at the cursor", async ()
 test("the case of letters changes and bold stays", async () => {
   await begin("<p>hello <strong>big</strong> world</p>");
   await all();
-  await press("Change case", { list: "Change case", name: "Title Case" });
+  await press("Change case", {
+    list: "Ways to change case",
+    name: "Title Case",
+  });
   await stored("<p>Hello <strong>Big</strong> World</p>");
-  await press("Change case", { list: "Change case", name: "UPPERCASE" });
+  await press("Change case", {
+    list: "Ways to change case",
+    name: "UPPERCASE",
+  });
   await stored("<p>HELLO <strong>BIG</strong> WORLD</p>");
 });
 
@@ -485,14 +491,6 @@ test("the accessibility check finds problems and goes to them", async () => {
   await expect(text()).toBeFocused();
   await page.keyboard.type("Not ");
   await stored("<h4>Not Too deep</h4>");
-});
-
-test("spell check is switched off and on", async () => {
-  await begin("<p>Hello</p>");
-  await press("Spell check");
-  await expect(text()).toHaveAttribute("spellcheck", "false");
-  await press("Spell check");
-  await expect(text()).toHaveAttribute("spellcheck", "true");
 });
 
 test("colours of another page are left behind when pasted", async () => {

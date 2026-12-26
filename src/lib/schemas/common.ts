@@ -19,10 +19,10 @@ export const passwordSchema = z
   .min(PASSWORD_MIN, `Use at least ${String(PASSWORD_MIN)} characters.`)
   .max(PASSWORD_MAX, `Use at most ${String(PASSWORD_MAX)} characters.`)
   .refine((value) => /[a-z]/.test(value) && /[A-Z]/.test(value), {
-    message: "Mix upper and lower case letters.",
+    error: "Mix upper and lower case letters.",
   })
   .refine((value) => /\d/.test(value), {
-    message: "Include at least one number.",
+    error: "Include at least one number.",
   });
 
 export const idSchema = z.string().trim().min(1).max(64);

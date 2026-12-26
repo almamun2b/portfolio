@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { SearchInput } from "@/components/ui/search-input";
 import { messageListParamsSchema } from "@/lib/schemas/messages";
 import { first, firstOf, withParams } from "@/lib/url-state";
-import { requireAdmin } from "@/server/modules/auth/auth.guard";
+import { requireAccess } from "@/server/modules/auth/auth.guard";
 import { listMessages } from "@/server/modules/messages/messages.service";
 import { MessagesTable } from "./_components/messages-table";
 
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Inbox" };
 export default async function MessagesPage({
   searchParams,
 }: PageProps<"/admin/messages">) {
-  await requireAdmin();
+  await requireAccess("messages");
   const query = await searchParams;
   const params = messageListParamsSchema.parse(
     firstOf(query, [
@@ -42,7 +42,7 @@ export default async function MessagesPage({
         title="Inbox"
         description="What visitors sent through the contact form. Reply by email, then archive what is done."
       />
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="flex flex-wrap gap-3 sm:items-center lg:flex-nowrap">
         <SearchInput
           action="/admin/messages"
           label="Search messages"

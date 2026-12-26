@@ -100,14 +100,15 @@
   .rte .prose li p {
     margin: 0;
   }
-  .rte .prose figure[data-pending] {
+  .rte .prose figure:is([data-source], [data-progress], [data-failed]) {
     position: relative;
   }
-  .rte .prose figure[data-pending] img,
-  .rte .prose figure[data-pending] video {
+  .rte .prose figure:is([data-source], [data-progress], [data-failed]) img,
+  .rte .prose figure:is([data-source], [data-progress], [data-failed]) video,
+  .rte .prose figure:is([data-source], [data-progress], [data-failed]) audio {
     opacity: 0.5;
   }
-  .rte .prose figure[data-pending]::after {
+  .rte .prose figure:is([data-source], [data-progress], [data-failed])::after {
     content: "Adding…";
     position: absolute;
     left: 50%;

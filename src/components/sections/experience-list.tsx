@@ -5,7 +5,7 @@ import { Timeline, TimelineItem } from "@/components/ui/timeline";
 import { formatRange } from "@/lib/dates";
 import type { Experience } from "@/lib/schemas/content";
 import { getTech } from "@/lib/tech";
-import { getSiteLastModified } from "@/server/modules/content/clock.service";
+import { getToday } from "@/server/modules/content/clock.service";
 
 /** Work history on a rail. `full` shows every highlight (About page). */
 export async function ExperienceList({
@@ -19,7 +19,7 @@ export async function ExperienceList({
 }) {
   const Heading = headingLevel === 2 ? "h2" : "h3";
   // "Present" ranges count up to today; the clock is cached daily.
-  const now = await getSiteLastModified();
+  const now = await getToday();
   return (
     <Timeline>
       {experience.map((job, i) => {

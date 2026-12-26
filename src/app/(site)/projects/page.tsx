@@ -46,6 +46,7 @@ export default async function ProjectsPage() {
     <>
       <PageHero
         path="projects"
+        name="Projects"
         title="Things I've"
         highlight="built"
         description={`${String(counts.total)} projects: production systems from my work at Xubitar and Devxhub (client work anonymized), and personal full-stack apps you can open and try. ${String(counts.live)} have a live demo.`}
@@ -66,7 +67,7 @@ export default async function ProjectsPage() {
             data-filter="all"
             className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3"
           >
-            {projects.map((project) => (
+            {projects.map((project, index) => (
               <li
                 key={project.slug}
                 data-categories={project.categories.join(" ")}
@@ -74,6 +75,8 @@ export default async function ProjectsPage() {
                 <ProjectCard
                   project={project}
                   headingLevel={2}
+                  priority={index === 0}
+                  inView={index < 3}
                   className="h-full"
                 />
               </li>

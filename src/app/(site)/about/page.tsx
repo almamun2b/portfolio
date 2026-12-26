@@ -51,6 +51,7 @@ export default async function AboutPage() {
       />
       <PageHero
         path="about"
+        name="About"
         title="Hi, I'm"
         highlight={`${profile.shortName}.`}
         description={profile.role}
@@ -66,6 +67,8 @@ export default async function AboutPage() {
                 alt={`Portrait of ${profile.name}`}
                 placeholder="blur"
                 preload
+                // Drawn together with the text, not a moment after it.
+                decoding="sync"
                 sizes="(min-width: 1024px) 22rem, 80vw"
                 className="rounded-[calc(2rem-3px)]"
               />

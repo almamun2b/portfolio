@@ -9,13 +9,13 @@ import {
 } from "./sessions.service";
 
 export const listUserSessionsRoute = apiRoute(
-  { name: "sessions.list", auth: "admin", params: userIdSchema },
+  { name: "account.sessions", auth: "admin", params: userIdSchema },
   ({ params }) => listUserSessions(params.id),
 );
 
 export const revokeAllSessionsRoute = apiRoute(
   {
-    name: "sessions.revokeAll",
+    name: "account.revokeAll",
     auth: "admin",
     params: userIdSchema,
     message: "Signed out everywhere.",
@@ -27,7 +27,7 @@ export const revokeAllSessionsRoute = apiRoute(
 /** `DELETE /api/sessions/[id]`: the `id` here is a session id, not a user id. */
 export const revokeSessionRoute = apiRoute(
   {
-    name: "sessions.revoke",
+    name: "account.revoke",
     auth: "admin",
     params: userIdSchema,
     message: "Session revoked.",

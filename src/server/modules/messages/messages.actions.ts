@@ -28,7 +28,7 @@ export const submitContactAction = publicAction(
 );
 
 export const setMessageStatusAction = adminAction(
-  "message.setStatus",
+  "messages.setStatus",
   setMessageStatusSchema,
   async (data) => {
     await setMessageStatus(data.id, data.status);
@@ -37,7 +37,7 @@ export const setMessageStatusAction = adminAction(
 );
 
 export const deleteMessageAction = adminAction(
-  "message.delete",
+  "messages.delete",
   messageIdSchema,
   async (data) => {
     await deleteMessage(data.id);
@@ -47,14 +47,14 @@ export const deleteMessageAction = adminAction(
 
 /** Both answer with how many messages really changed. */
 export const changeMessagesAction = adminAction(
-  "message.changeMany",
+  "messages.changeMany",
   changeMessagesSchema,
   (data) => changeMessages(data.ids, data.change),
   { tags: messageTags.bulk },
 );
 
 export const deleteMessagesAction = adminAction(
-  "message.deleteMany",
+  "messages.deleteMany",
   messageIdsSchema,
   (data) => deleteMessages(data.ids),
   { tags: messageTags.bulk },

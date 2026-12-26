@@ -58,6 +58,7 @@ export function Toaster() {
       role="region"
       aria-label="Notifications"
       aria-live="polite"
+      data-toasts={top ? "top" : "bottom"}
       onPointerEnter={pauseToasts}
       onPointerLeave={resumeToasts}
       onFocus={pauseToasts}

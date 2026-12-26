@@ -22,11 +22,14 @@ export function ProjectCover({
   project,
   sizes,
   priority = false,
+  inView = priority,
   className,
 }: {
   project: Project;
   sizes: string;
   priority?: boolean;
+  /** Seen as the page opens: drawn together with the text, not a moment after it. */
+  inView?: boolean;
   className?: string;
 }) {
   const shot =
@@ -64,6 +67,9 @@ export function ProjectCover({
             unoptimized={shot.unoptimized}
             sizes={sizes}
             preload={priority}
+            loading={inView && !priority ? "eager" : undefined}
+            decoding={inView ? "sync" : "async"}
+            fetchPriority={priority ? "high" : undefined}
             className={cn(
               "transition-transform duration-700 ease-out-expo group-hover:scale-[1.04]",
               shot.device === "detail"

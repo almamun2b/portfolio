@@ -16,25 +16,33 @@ export async function StatsSection() {
   return (
     <section
       aria-label="Key numbers"
-      className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4"
     >
-      <StatCard label="Total users" value={stats.totalUsers} icon={Users} />
-      <StatCard
-        label="Active users"
-        value={stats.activeUsers}
-        icon={UserCheck}
-      />
-      <StatCard
-        label="Disabled users"
-        value={stats.disabledUsers}
-        icon={UserX}
-      />
-      <StatCard
-        label="Active sessions"
-        value={stats.activeSessions}
-        icon={ShieldCheck}
-        hint="Signed in right now"
-      />
+      {stats.users ? (
+        <>
+          <StatCard
+            label="Total users"
+            value={stats.users.total}
+            icon={Users}
+          />
+          <StatCard
+            label="Active users"
+            value={stats.users.active}
+            icon={UserCheck}
+          />
+          <StatCard
+            label="Disabled users"
+            value={stats.users.disabled}
+            icon={UserX}
+          />
+          <StatCard
+            label="Active sessions"
+            value={stats.users.sessions}
+            icon={ShieldCheck}
+            hint="Signed in right now"
+          />
+        </>
+      ) : null}
       <StatCard
         label="Projects"
         value={stats.projects}

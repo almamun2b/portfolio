@@ -6,7 +6,7 @@ import {
   parseVideoUrl,
 } from "@/lib/rich-text/media-url";
 
-import type { UrlMediaKind } from "./commands";
+import type { UrlMediaKind } from "./media-commands";
 
 export interface UrlMediaValues {
   url: string;

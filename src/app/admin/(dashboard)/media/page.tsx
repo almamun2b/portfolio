@@ -8,7 +8,7 @@ import { formatBytes } from "@/lib/files";
 import { KIND_LABELS, MEDIA_KINDS } from "@/lib/media/rules";
 import { mediaListParamsSchema } from "@/lib/schemas/media";
 import { first, firstOf, withParams } from "@/lib/url-state";
-import { requireAdmin } from "@/server/modules/auth/auth.guard";
+import { requireAccess } from "@/server/modules/auth/auth.guard";
 import {
   getMediaTotals,
   listMedia,
@@ -24,7 +24,7 @@ export const metadata: Metadata = { title: "Media" };
 export default async function MediaPage({
   searchParams,
 }: PageProps<"/admin/media">) {
-  await requireAdmin();
+  await requireAccess("media");
   const query = await searchParams;
   const params = mediaListParamsSchema.parse(
     firstOf(query, [
@@ -62,7 +62,7 @@ export default async function MediaPage({
         actions={problem === null ? <UploadDialog /> : undefined}
       />
       {problem === null ? null : <StorageHelp problem={problem} />}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="flex flex-wrap gap-3 sm:items-center lg:flex-nowrap">
         <SearchInput
           action="/admin/media"
           label="Search media"

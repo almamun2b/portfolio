@@ -11,6 +11,9 @@ import { DRIVER_LABELS, type MediaDriver } from "@/lib/media/storage-config";
 import type { StorageChoice } from "@/server/modules/media/media.storage";
 import { updateStorageAction } from "@/server/modules/settings/settings.actions";
 
+const loadSchema = () =>
+  import("@/lib/schemas/settings").then((m) => m.updateStorageSchema);
+
 const ABOUT: Record<MediaDriver, { icon: ReactNode; text: string }> = {
   disk: {
     icon: <HardDrive aria-hidden="true" />,
@@ -38,6 +41,7 @@ export function StorageForm({
   return (
     <ActionForm
       action={updateStorageAction}
+      schema={loadSchema}
       successMessage="File storage saved. New uploads go there from now on."
       onSuccess={() => {
         router.refresh();

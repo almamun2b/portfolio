@@ -34,7 +34,7 @@ export function ChosenBar({
             <p className="truncate text-sm font-medium">{chosen.name}</p>
             {image ? (
               <p className="truncate text-xs text-muted-foreground">
-                {chosen.alt ?? "No description yet"}
+                {chosen.alt ?? "No alt text (description) yet"}
               </p>
             ) : null}
           </div>
@@ -42,7 +42,7 @@ export function ChosenBar({
             <IconButton
               size="icon-sm"
               variant="ghost"
-              label="Edit the description of the chosen image"
+              label="Edit the alt text (description) of the chosen image"
               onClick={() => {
                 onDescribe(chosen);
               }}

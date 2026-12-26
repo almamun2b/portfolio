@@ -2,9 +2,10 @@ import type { Editor } from "@tiptap/core";
 import type { LucideIcon } from "lucide-react";
 
 import type { TextSide } from "./align";
+import type { LetterCase } from "./change-case";
 import type { BlockCommand } from "./commands";
 import { blockTools, insertTools } from "./tools-blocks";
-import { colorTools, textMenuTools, textTools } from "./tools-text";
+import { caseTool, colorTools, textMenuTools, textTools } from "./tools-text";
 import { paragraphTools } from "./tools-paragraph";
 import { historyTools, moveTools, workTools } from "./tools-work";
 import type { EditorFlags } from "./use-editor-flags";
@@ -21,6 +22,7 @@ export interface ToolOption {
   /** Drawn before the name: "i, ii, iii". */
   sample?: string;
   active?: boolean;
+  disabled?: boolean;
   shortcut?: string;
   run: () => void;
 }
@@ -59,6 +61,8 @@ export interface ToolItem {
   color?: string;
   /** Never leaves the bar (the most used tools). */
   pinned?: boolean;
+  /** Gets a place in the bar only when the others have theirs. */
+  late?: boolean;
   /** At the right end of the bar. */
   end?: boolean;
   /** Only ever in the `+` menu: it is a rare tool. */
@@ -79,6 +83,9 @@ export interface ToolContext {
   /** The side the align button puts text on: the last one chosen. */
   side: TextSide;
   setSide: (side: TextSide) => void;
+  /** The case chosen last, which the button puts on again. */
+  letterCase: LetterCase;
+  setLetterCase: (letterCase: LetterCase) => void;
   open: (dialog: DialogName) => void;
   /** Without it there is no preview. */
   canPreview: boolean;
@@ -98,6 +105,7 @@ export function buildTools(context: ToolContext): ToolItem[] {
     ...paragraphTools(context),
     ...insertTools(context),
     ...blockTools(context),
+    caseTool(context),
     ...moveTools(context),
     ...textMenuTools(context),
     ...workTools(context),

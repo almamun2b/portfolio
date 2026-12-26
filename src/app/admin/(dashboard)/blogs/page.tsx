@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { SearchInput } from "@/components/ui/search-input";
 import { postListParamsSchema } from "@/lib/schemas/posts";
 import { first, firstOf, withParams } from "@/lib/url-state";
-import { requireAdmin } from "@/server/modules/auth/auth.guard";
+import { requireAccess } from "@/server/modules/auth/auth.guard";
 import { listPostGroups } from "@/server/modules/posts/posts.service";
 import { listAllBlogCategories } from "@/server/modules/blog-categories/blog-categories.service";
 import { PostsTable } from "./_components/posts-table";
@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "Posts" };
 export default async function BlogsPage({
   searchParams,
 }: PageProps<"/admin/blogs">) {
-  await requireAdmin();
+  await requireAccess("posts");
   const query = await searchParams;
   const params = postListParamsSchema.parse(
     firstOf(query, [
@@ -52,7 +52,7 @@ export default async function BlogsPage({
           </ButtonLink>
         }
       />
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="flex flex-wrap gap-3 sm:items-center lg:flex-nowrap">
         <SearchInput
           action="/admin/blogs"
           label="Search posts"

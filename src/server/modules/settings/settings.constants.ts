@@ -9,4 +9,5 @@ export const settingsTags = {
   updateSocials: changed,
   updateAssistant: changed,
   updateStorage: changed,
+  updateEditors: changed,
 } satisfies MutationTags;

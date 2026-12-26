@@ -96,6 +96,23 @@ const transient = (name: string) => ({
     element.getAttribute(`data-${name}`) ?? "",
 });
 
+/** Only while the file is not in the library yet (pasted, dropped or chosen from the device); saving uploads it and clears them. */
+const waiting = {
+  pending: transient("pending"),
+  source: transient("source"),
+  // The file's own name, when the page it came from tells it.
+  name: transient("name"),
+  progress: transient("progress"),
+  failed: transient("failed"),
+};
+
+const stateOf = (attrs: Record<string, unknown>) =>
+  Object.fromEntries(
+    ["pending", "source", "progress", "failed"].flatMap((name) =>
+      attrs[name] ? [[`data-${name}`, attrs[name]]] : [],
+    ),
+  );
+
 /**
  * An uploaded image or video. The stored link is `mediaId`; `src` only lets the editor show the file. Only
  * blocks that carry a media id are accepted from pasted HTML, so outside images never get in.
@@ -115,13 +132,7 @@ function mediaNode(name: "mediaImage" | "mediaVideo") {
       width: side("width"),
       height: side("height"),
       align,
-      // Only while an image is on its way in (pasted or dropped); stripped before the document is saved.
-      pending: transient("pending"),
-      source: transient("source"),
-      // The file's own name, when the page it came from tells it.
-      name: transient("name"),
-      progress: transient("progress"),
-      failed: transient("failed"),
+      ...waiting,
     }),
     parseHTML: () => [
       { tag: `figure[data-kind="${name}"]` },
@@ -129,20 +140,18 @@ function mediaNode(name: "mediaImage" | "mediaVideo") {
       ...(video ? [] : [{ tag: 'img[src^="https://"]' }]),
     ],
     renderHTML: ({ node, HTMLAttributes }) => {
-      const { src, alt, caption, pending, progress, failed } =
-        node.attrs as Record<string, string>;
-      const state = {
-        ...(pending ? { "data-pending": pending } : {}),
-        ...(progress ? { "data-progress": progress } : {}),
-        ...(failed ? { "data-failed": failed } : {}),
-      };
+      const { src, alt, caption } = node.attrs as Record<string, string>;
       const size = mediaSizeAttrs(node.attrs.width, node.attrs.height);
       const media = video
         ? ["video", { src, controls: "", preload: "metadata", ...size }]
         : ["img", { src, alt: alt ?? "", ...size }];
       return [
         "figure",
-        mergeAttributes(HTMLAttributes, { "data-kind": name }, state),
+        mergeAttributes(
+          HTMLAttributes,
+          { "data-kind": name },
+          stateOf(node.attrs),
+        ),
         media,
         ...(caption ? [["figcaption", caption]] : []),
       ];
@@ -210,21 +219,22 @@ export const VideoEmbed = Node.create({
   },
 });
 
+const AUDIO_SRC = /^(?:https:\/\/|blob:|\/(?!\/))/;
+
 const audioAttr = (name: "src" | "title" | "caption") => ({
   default: "",
   rendered: false,
   parseHTML: (element: HTMLElement) => {
     const audio = element.querySelector("audio");
     if (name === "caption") return captionOf(element) ?? "";
-    return (
-      (name === "title" ? audio?.getAttribute("aria-label") : audio?.src) ?? ""
-    );
+    return audio?.getAttribute(name === "title" ? "aria-label" : "src") ?? "";
   },
 });
 
 /**
- * A sound played by the browser's own player, from a direct https link to an audio file. `title` is the player's
- * accessible name (`aria-label`). Only https addresses are read back, and the server's sanitizer holds the same line.
+ * A sound played by the browser's own player: a file of this site or a direct https link. `title` is the player's
+ * accessible name (`aria-label`). Other addresses are not read back (`blob:` is a file waiting to be uploaded), and
+ * the server's sanitizer holds the same line.
  */
 export const AudioFile = Node.create({
   name: "audioFile",
@@ -243,14 +253,15 @@ export const AudioFile = Node.create({
         audioWidth(element.querySelector("audio")?.getAttribute("style")),
     },
     align,
+    ...waiting,
   }),
   parseHTML: () => [
     {
       tag: 'figure[data-kind="audioFile"]',
       getAttrs: (element) =>
         typeof element !== "string" &&
-        (element.querySelector("audio")?.getAttribute("src") ?? "").startsWith(
-          "https://",
+        AUDIO_SRC.test(
+          element.querySelector("audio")?.getAttribute("src") ?? "",
         )
           ? null
           : false,
@@ -260,7 +271,11 @@ export const AudioFile = Node.create({
     const { src, title, caption } = node.attrs as Record<string, string>;
     return [
       "figure",
-      mergeAttributes(HTMLAttributes, { "data-kind": "audioFile" }),
+      mergeAttributes(
+        HTMLAttributes,
+        { "data-kind": "audioFile" },
+        stateOf(node.attrs),
+      ),
       [
         "audio",
         {
@@ -282,9 +297,10 @@ export interface PickedMedia {
   alt: string;
 }
 
-export type PickMedia = (
-  kind: "IMAGE" | "VIDEO",
-) => Promise<PickedMedia | null>;
+/** What the editor can hold of the media library. */
+export type EditorMediaKind = "IMAGE" | "VIDEO" | "AUDIO";
+
+export type PickMedia = (kind: EditorMediaKind) => Promise<PickedMedia | null>;
 
 export type UploadResult =
   { ok: true; media: PickedMedia } | { ok: false; error: string };
@@ -292,9 +308,15 @@ export type UploadResult =
 /** Stores a file in the media library (with progress) and says what it became. */
 export type UploadMedia = (
   file: File,
-  kind: "IMAGE" | "VIDEO",
+  kind: EditorMediaKind,
   onProgress: (percent: number) => void,
 ) => Promise<UploadResult>;
 
-/** Stores a picture that lives at a web address (the server fetches it). */
-export type ImportImage = (url: string) => Promise<UploadResult>;
+/** Sends the files that are only in this browser tab, and gives the text with their new addresses. */
+export type UploadWaiting = () => Promise<
+  { ok: true; html: string } | { ok: false; error: string }
+>;
+
+/** Its file is being fetched or sent right now. */
+export const isBusy = ({ source, progress, failed }: Record<string, unknown>) =>
+  Boolean(progress) || (Boolean(source) && !failed);

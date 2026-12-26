@@ -1,6 +1,6 @@
 import { slugParams } from "@/lib/static-params";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Container } from "@/components/layout/container";
 import { breadcrumbJsonLd, projectJsonLd, serializeJsonLd } from "@/lib/jsonld";
 import { pageMetadata } from "@/lib/metadata";
@@ -9,8 +9,10 @@ import { getProjectCategories } from "@/server/modules/content/categories.servic
 import {
   getAdjacentProjects,
   getProjectBySlug,
+  getProjectDates,
   getProjectSlugs,
 } from "@/server/modules/content/projects.service";
+import { getMovedSlug } from "@/server/modules/content/slug-redirects";
 import { CaseStudyBody } from "./_components/case-study-body";
 import { CaseStudyHeader } from "./_components/case-study-header";
 import { ProjectGallery } from "./_components/project-gallery";
@@ -22,19 +24,34 @@ export async function generateStaticParams() {
   return slugParams(slugs);
 }
 
+/**
+ * The published project. An old address of one leads to its present one, and an
+ * unknown or unpublished slug is a real 404; generateMetadata decides both
+ * before the page body streams.
+ */
+async function requireProject(slug: string) {
+  const project = await getProjectBySlug(slug);
+  if (project) return project;
+  const moved = await getMovedSlug("PROJECT", slug);
+  if (moved && (await getProjectBySlug(moved)))
+    permanentRedirect(projectHref(moved));
+  notFound();
+}
+
+const datesOf = async (slug: string) =>
+  (await getProjectDates()).find((project) => project.slug === slug);
+
 export async function generateMetadata({
   params,
 }: PageProps<"/projects/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const project = await getProjectBySlug(slug);
-  // A real 404 status for unknown or unpublished slugs, decided before the
-  // page body streams.
-  if (!project) notFound();
+  const project = await requireProject(slug);
+  const dates = await datesOf(slug);
   return pageMetadata({
     title: project.title,
     description: `${project.tagline} ${project.role}.`,
     path: projectHref(project.slug),
-    type: "article",
+    ...(dates ? { article: dates } : {}),
   });
 }
 
@@ -51,10 +68,10 @@ export default async function ProjectPage({
   params,
 }: PageProps<"/projects/[slug]">) {
   const { slug } = await params;
-  const project = await getProjectBySlug(slug);
-  if (!project) notFound();
+  const project = await requireProject(slug);
   const { previous, next } = await getAdjacentProjects(slug);
   const categories = await getProjectCategories();
+  const dates = await datesOf(slug);
 
   return (
     <article aria-labelledby="page-title">
@@ -62,7 +79,7 @@ export default async function ProjectPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: serializeJsonLd([
-            projectJsonLd(project),
+            projectJsonLd(project, dates),
             breadcrumbJsonLd([
               { name: "Home", path: "/" },
               { name: "Projects", path: "/projects" },

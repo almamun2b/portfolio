@@ -10,10 +10,12 @@ import {
   skillGroups as rawSkills,
 } from "@/content/services";
 import { yearsSince } from "@/lib/dates";
+import { RESUME_HREF } from "@/lib/resume";
 import { CACHE_TAGS } from "@/server/core/cache";
 import {
   readAssistantEnabled,
   readProfile,
+  readSettingsUpdatedAt,
   readSocials,
 } from "../settings/settings.model";
 import {
@@ -59,8 +61,18 @@ export async function getProfile(): Promise<Profile> {
   const years = String(yearsSince(profile.careerStart));
   return {
     ...profile,
+    // The site links to one address; the file behind it can change.
+    resume: { ...profile.resume, href: RESUME_HREF },
     about: profile.about.map((p) => p.replaceAll("{years}", years)),
   };
+}
+
+/** Where the CV behind /resume.pdf is: a file of the library, or /resume.pdf itself until one is uploaded. */
+export async function getResumeSource(): Promise<string> {
+  "use cache";
+  cacheTag(CACHE_TAGS.SETTINGS);
+  cacheLife("days");
+  return (await readProfile()).resume.href;
 }
 
 export async function getSocials(): Promise<Social[]> {
@@ -68,6 +80,14 @@ export async function getSocials(): Promise<Social[]> {
   cacheTag(CACHE_TAGS.SETTINGS);
   cacheLife("days");
   return readSocials();
+}
+
+/** When the profile or the social links last changed (ISO); null before the first save. */
+export async function getProfileUpdatedAt(): Promise<string | null> {
+  "use cache";
+  cacheTag(CACHE_TAGS.SETTINGS);
+  cacheLife("days");
+  return (await readSettingsUpdatedAt())?.toISOString() ?? null;
 }
 
 export async function getAssistantEnabled(): Promise<boolean> {
@@ -105,16 +125,13 @@ export function getFaq(): Promise<Faq[]> {
 export async function getCareerStats(): Promise<{
   years: number;
   companies: number;
-  technologies: number;
 }> {
   "use cache";
   cacheTag(CACHE_TAGS.SETTINGS);
   cacheLife("days");
   const profile = await readProfile();
-  const tech = new Set(skillGroups.flatMap((g) => g.items.map((i) => i.name)));
   return {
     years: yearsSince(profile.careerStart),
     companies: experience.length,
-    technologies: tech.size,
   };
 }

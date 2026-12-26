@@ -6,11 +6,14 @@ import {
   TextareaField,
 } from "@/components/forms/form-fields";
 import type { ProfileFormInput } from "@/lib/schemas/settings";
+import { ResumeField } from "./resume-field";
 
 export function ProfileContactFields({
   profile,
+  resumeId,
 }: {
   profile: ProfileFormInput;
+  resumeId: string | null;
 }) {
   return (
     <div className="flex flex-col gap-5">
@@ -57,19 +60,14 @@ export function ProfileContactFields({
           required
         />
         <TextField
-          name="resumeHref"
-          label="Resume path"
-          hint="A PDF under /public, like /resume.pdf."
-          defaultValue={profile.resumeHref}
-          required
-        />
-        <TextField
           name="resumeFileName"
           label="Resume download name"
+          hint="What the file is called on the visitor's device, such as My_Resume.pdf."
           defaultValue={profile.resumeFileName}
           required
         />
       </div>
+      <ResumeField href={profile.resumeHref} fileId={resumeId} />
       <CheckboxField
         name="availabilityOpen"
         label="Open to new opportunities"

@@ -9,20 +9,17 @@ import {
 } from "@/lib/schemas/projects";
 import { writeAudit } from "@/server/core/audit";
 import { CACHE_TAGS } from "@/server/core/cache";
-import { db } from "@/server/core/db";
 import { AppError } from "@/server/core/errors/app-error";
-import { assertAdmin, requireAdmin } from "@/server/modules/auth/auth.guard";
+import { transaction } from "@/server/core/transaction";
+import { assertAccess, requireAccess } from "@/server/modules/auth/auth.guard";
 import { cacheLife, cacheTag } from "next/cache";
-import { QueryBuilder } from "query-builder-prisma";
 import "server-only";
+import { claimSlug, forgetSlug, moveSlug } from "../content/slug-redirects";
 import { withCurrentAddresses } from "../media/media.addresses";
 import { isUniqueViolation } from "../project-categories/project-categories.model";
-import { PROJECT_SEARCHABLE_FIELDS } from "./projects.constants";
-import {
-  projectSelect,
-  toProjectAdminDTO,
-  type ProjectRow,
-} from "./projects.model";
+import * as categories from "../project-categories/project-categories.repository";
+import { toProjectAdminDTO } from "./projects.model";
+import * as repo from "./projects.repository";
 
 const slugTaken = () =>
   AppError.conflict("That slug is already in use.", {
@@ -35,7 +32,7 @@ const gone = () => AppError.notFound("That project no longer exists.");
 export async function listProjects(
   params: ProjectListParams,
 ): Promise<Paginated<ProjectAdminDTO>> {
-  await requireAdmin();
+  await requireAccess("projects");
   return listProjectsCached(params);
 }
 
@@ -45,31 +42,14 @@ async function listProjectsCached(
   "use cache";
   cacheTag(CACHE_TAGS.PROJECTS);
   cacheLife("admin");
-  const { data, meta } = await new QueryBuilder(db.project)
-    .search({
-      searchText: params.searchTerm,
-      fields: [...PROJECT_SEARCHABLE_FIELDS],
-    })
-    .filter({ status: params.status })
-    .where(
-      params.categoryId
-        ? { projectCategories: { some: { id: params.categoryId } } }
-        : {},
-    )
-    .orderBy([{ [params.sortBy]: params.sortOrder }, { id: "asc" }])
-    .paginate({ page: params.page, limit: params.limit })
-    .select(projectSelect)
-    .executeWithMeta();
-  return {
-    data: data.map((row) => toProjectAdminDTO(row as ProjectRow)),
-    meta,
-  };
+  const { rows, meta } = await repo.findPage(params);
+  return { data: rows.map(toProjectAdminDTO), meta };
 }
 
 export async function getProjectById(
   id: string,
 ): Promise<ProjectAdminDTO | null> {
-  await requireAdmin();
+  await requireAccess("projects");
   return getProjectByIdCached(id);
 }
 
@@ -79,10 +59,7 @@ async function getProjectByIdCached(
   "use cache";
   cacheTag(CACHE_TAGS.PROJECTS, CACHE_TAGS.project(id));
   cacheLife("admin");
-  const row = await db.project.findUnique({
-    where: { id },
-    select: projectSelect,
-  });
+  const row = await repo.findById(id);
   return row ? toProjectAdminDTO(row) : null;
 }
 
@@ -125,7 +102,7 @@ async function toData(data: ProjectBody) {
 }
 
 async function assertCategories(ids: string[]): Promise<void> {
-  const found = await db.projectCategory.count({ where: { id: { in: ids } } });
+  const found = await categories.countByIds(ids);
   if (found !== ids.length) {
     throw AppError.validation("Unknown project category.", {
       categoryIds: ["One of the selected project categories no longer exists."],
@@ -134,8 +111,7 @@ async function assertCategories(ids: string[]): Promise<void> {
 }
 
 async function nextSortOrder(): Promise<number> {
-  const last = await db.project.aggregate({ _max: { sortOrder: true } });
-  return (last._max.sortOrder ?? -1) + 1;
+  return ((await repo.lastSortOrder()) ?? -1) + 1;
 }
 
 /** Publishing stamps `publishedAt` once; going back to draft keeps it. */
@@ -149,15 +125,16 @@ function publishedAtFor(
 export async function createProject(
   input: ProjectInput,
 ): Promise<ProjectAdminDTO> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("projects");
   const parsed = projectBodySchema.parse(input);
   await assertCategories(parsed.categoryIds);
   const data = await toData(parsed);
   const sortOrder = parsed.sortOrder ?? (await nextSortOrder());
   try {
-    const row = await db.$transaction(async (tx) => {
-      const created = await tx.project.create({
-        data: {
+    const row = await transaction(async (tx) => {
+      await claimSlug(tx, "PROJECT", data.slug);
+      const created = await repo.create(
+        {
           ...data,
           sortOrder,
           publishedAt: publishedAtFor(data.status, null),
@@ -165,8 +142,8 @@ export async function createProject(
             connect: parsed.categoryIds.map((id) => ({ id })),
           },
         },
-        select: projectSelect,
-      });
+        tx,
+      );
       await writeAudit(
         {
           actorId: actor.id,
@@ -189,21 +166,23 @@ export async function createProject(
 export async function updateProject(
   input: UpdateProjectInput,
 ): Promise<ProjectAdminDTO> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("projects");
   const { id, ...rest } = input;
   const parsed = projectBodySchema.parse(rest);
-  const before = await db.project.findUnique({
-    where: { id },
-    select: { slug: true, status: true, sortOrder: true, publishedAt: true },
-  });
+  const before = await repo.findById(id);
   if (!before) throw gone();
   await assertCategories(parsed.categoryIds);
   const data = await toData(parsed);
   try {
-    const row = await db.$transaction(async (tx) => {
-      const updated = await tx.project.update({
-        where: { id },
-        data: {
+    const row = await transaction(async (tx) => {
+      await moveSlug(tx, "PROJECT", {
+        from: before.slug,
+        to: data.slug,
+        wasPublic: before.publishedAt !== null,
+      });
+      const updated = await repo.update(
+        id,
+        {
           ...data,
           sortOrder: parsed.sortOrder ?? before.sortOrder,
           publishedAt: publishedAtFor(data.status, before.publishedAt),
@@ -211,8 +190,8 @@ export async function updateProject(
             set: parsed.categoryIds.map((cid) => ({ id: cid })),
           },
         },
-        select: projectSelect,
-      });
+        tx,
+      );
       await writeAudit(
         {
           actorId: actor.id,
@@ -236,23 +215,21 @@ export async function updateProject(
 }
 
 export async function deleteProject(id: string): Promise<void> {
-  const actor = await assertAdmin();
-  const target = await db.project.findUnique({
-    where: { id },
-    select: { slug: true, title: true },
-  });
+  const actor = await assertAccess("projects");
+  const target = await repo.findById(id);
   if (!target) throw gone();
-  await db.$transaction(async (tx) => {
+  await transaction(async (tx) => {
     await writeAudit(
       {
         actorId: actor.id,
         action: "project.delete",
         targetType: "project",
         targetId: id,
-        metadata: target,
+        metadata: { slug: target.slug, title: target.title },
       },
       tx,
     );
-    await tx.project.delete({ where: { id } });
+    await repo.remove(id, tx);
+    await forgetSlug(tx, "PROJECT", target.slug);
   });
 }

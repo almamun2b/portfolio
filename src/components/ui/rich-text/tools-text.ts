@@ -1,6 +1,5 @@
 import {
   Baseline,
-  CaseSensitive,
   Paintbrush,
   PilcrowLeft,
   PilcrowRight,
@@ -9,6 +8,7 @@ import {
 } from "lucide-react";
 
 import { setDirection } from "./block-format";
+import { CASE_ICONS } from "./case-icons";
 import { applyCase, CASES } from "./change-case";
 import { togglePainter } from "./format-painter";
 import { MARKS } from "./marks";
@@ -38,7 +38,7 @@ const markTool = (
 };
 
 export const inlineCode = (context: ToolContext) =>
-  markTool(context, "code", { group: "blocks" });
+  markTool(context, "code", { group: "blocks", late: true });
 
 export const textTools = (context: ToolContext): ToolItem[] => [
   ...markTool(context, "bold", { pinned: true }),
@@ -74,6 +74,42 @@ export function colorTools(context: ToolContext): ToolItem[] {
   ];
 }
 
+/** A press changes the selected letters the way chosen last, whose sign the button shows; ▾ has all four. */
+export function caseTool({
+  editor,
+  flags,
+  letterCase,
+  setLetterCase,
+}: ToolContext): ToolItem {
+  const disabled = !flags.selected;
+  const last = CASES.find(({ id }) => id === letterCase) ?? CASES[0];
+  return {
+    id: "case",
+    group: "more",
+    section: "Text",
+    label: "Change case",
+    barLabel: `Change to ${last.label}`,
+    icon: CASE_ICONS[last.id],
+    late: true,
+    disabled,
+    reason: "Select some text first",
+    run: () => applyCase(editor, last.id),
+    options: {
+      label: "Ways to change case",
+      list: CASES.map(({ id, label }) => ({
+        id: `case-${id}`,
+        label,
+        icon: CASE_ICONS[id],
+        disabled,
+        run: () => {
+          setLetterCase(id);
+          applyCase(editor, id);
+        },
+      })),
+    },
+  };
+}
+
 /** The rarer things to do with text: these live in the `+` menu. */
 export function textMenuTools(context: ToolContext): ToolItem[] {
   const { editor, flags } = context;
@@ -84,24 +120,15 @@ export function textMenuTools(context: ToolContext): ToolItem[] {
     ...item,
   });
   return [
-    ...markTool(context, "subscript", { group: "more", icon: Subscript }),
-    ...markTool(context, "superscript", { group: "more", icon: Superscript }),
-    tool({
-      id: "case",
-      label: "Change case",
-      icon: CaseSensitive,
-      disabled: !flags.selected,
-      reason: "Select some text first",
-      listOnly: true,
-      run: () => undefined,
-      options: {
-        label: "Change case",
-        list: CASES.map(({ id, label }) => ({
-          id: `case-${id}`,
-          label,
-          run: () => applyCase(editor, id),
-        })),
-      },
+    ...markTool(context, "subscript", {
+      group: "more",
+      late: true,
+      icon: Subscript,
+    }),
+    ...markTool(context, "superscript", {
+      group: "more",
+      late: true,
+      icon: Superscript,
     }),
     tool({
       id: "painter",

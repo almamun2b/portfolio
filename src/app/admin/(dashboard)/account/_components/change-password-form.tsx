@@ -6,10 +6,14 @@ import { PasswordField } from "@/components/forms/form-fields";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { changePasswordAction } from "@/server/modules/account/account.actions";
 
+const loadSchema = () =>
+  import("@/lib/schemas/auth").then((m) => m.changePasswordSchema);
+
 export function ChangePasswordForm() {
   return (
     <ActionForm
       action={changePasswordAction}
+      schema={loadSchema}
       successMessage="Password updated. Your other devices were signed out."
       resetOnSuccess
       className="flex max-w-md flex-col gap-5"

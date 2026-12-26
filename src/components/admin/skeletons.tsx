@@ -18,14 +18,14 @@ export function HeaderSkeleton({ back = false }: { back?: boolean }) {
 
 export function CardGridSkeleton({ count = 4 }: { count?: number }) {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       {Array.from({ length: count }, (_, i) => (
-        <Card key={i} className="flex items-start justify-between p-5">
+        <Card key={i} className="flex items-start justify-between p-4 sm:p-5">
           <div className="flex flex-col gap-3">
-            <Skeleton className="h-4 w-24" />
+            <Skeleton className="h-4 w-20 sm:w-24" />
             <Skeleton className="h-8 w-16" />
           </div>
-          <Skeleton className="size-11 rounded-2xl" />
+          <Skeleton className="size-9 rounded-xl sm:size-11 sm:rounded-2xl" />
         </Card>
       ))}
     </div>

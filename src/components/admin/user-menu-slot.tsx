@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/server/modules/auth/auth.guard";
+import { requireStaff } from "@/server/modules/auth/auth.guard";
 import { UserMenu } from "./user-menu";
 
 /**
@@ -7,14 +7,14 @@ import { UserMenu } from "./user-menu";
  * and the rest of the frame stays in the prerendered shell.
  */
 export async function UserMenuSlot() {
-  const admin = await requireAdmin();
+  const staff = await requireStaff();
   return (
     <UserMenu
       user={{
-        name: admin.name,
-        email: admin.email,
-        imageUrl: admin.imageUrl,
-        role: admin.role,
+        name: staff.name,
+        email: staff.email,
+        imageUrl: staff.imageUrl,
+        role: staff.role,
       }}
     />
   );

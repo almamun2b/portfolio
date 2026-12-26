@@ -79,7 +79,7 @@ const problemList = (problems: string[]) =>
     : "";
 
 export function indexPage(posts: ReturnType<typeof readPosts>): string {
-  const rows = posts.map(({ slug, copies }) => {
+  const rows = posts.map(({ number, slug, copies }) => {
     const links = copies.map(({ language, post }) => {
       const { label, tag } = POST_LANGUAGE[language];
       if (!post) return `<li class="note">${label}: not written yet</li>`;
@@ -87,7 +87,7 @@ export function indexPage(posts: ReturnType<typeof readPosts>): string {
       const fix = count ? ` (${String(count)} to fix)` : "";
       return `<li><a href="${escape(postPath(post))}" lang="${tag}">${escape(post.meta?.title ?? label)}</a>${fix}</li>`;
     });
-    return `<h2>${escape(slug)}</h2><ul>${links.join("")}</ul>`;
+    return `<h2>${number ? `${number}. ` : ""}${escape(slug)}</h2><ul>${links.join("")}</ul>`;
   });
   return page(
     "Blog posts",
@@ -137,7 +137,7 @@ export function postPage(post: PostFile, others: PostFile[]): string {
     title,
     `<header class="bar"><nav aria-label="Posts"><a href="/">All posts</a>${links.join("")}</nav><span id="status" role="status" class="note"></span><button type="button" class="main" data-copy="post" data-name="Blog">Copy blog</button></header>
 <main><p class="note">${label}</p><h1 lang="${tag}">${escape(title)}</h1>${problemList(post.problems)}
-<p class="note">Copy the fields one by one, then use Copy blog and paste into Post. Pictures in the text upload by themselves; the cover you choose by hand.</p>
+<p class="note">Copy the fields one by one, then use Copy blog and paste into Post. Pictures in the text are uploaded when you save; the cover you choose by hand.</p>
 ${fields(post)}${post.cover ? `<p><img src="${post.cover.src}" alt="${escape(post.meta?.coverAlt ?? "")}"></p>` : ""}
 <article lang="${tag}">${post.html}</article></main><script>${SCRIPT}</script>`,
   );

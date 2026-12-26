@@ -21,7 +21,7 @@ import {
 // authorizes again and writes the audit row; userTags says what to expire.
 
 export const createUserAction = adminAction(
-  "user.create",
+  "users.create",
   createUserSchema,
   async (data) => {
     const user = await createUser(data);
@@ -31,7 +31,7 @@ export const createUserAction = adminAction(
 );
 
 export const updateUserAction = adminAction(
-  "user.update",
+  "users.update",
   updateUserSchema,
   async (data) => {
     await updateUser(data);
@@ -40,7 +40,7 @@ export const updateUserAction = adminAction(
 );
 
 export const setUserStatusAction = adminAction(
-  "user.setStatus",
+  "users.setStatus",
   setStatusSchema,
   async (data) => {
     await setUserStatus(data.id, data.status);
@@ -49,7 +49,7 @@ export const setUserStatusAction = adminAction(
 );
 
 export const deleteUserAction = adminAction(
-  "user.delete",
+  "users.delete",
   userIdSchema,
   async (data) => {
     await deleteUser(data.id);
@@ -58,7 +58,7 @@ export const deleteUserAction = adminAction(
 );
 
 export const setUserPasswordAction = adminAction(
-  "user.setPassword",
+  "users.setPassword",
   setPasswordSchema,
   async (data) => {
     await setUserPassword(data.id, data.password);

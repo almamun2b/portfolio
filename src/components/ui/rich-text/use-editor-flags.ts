@@ -8,6 +8,7 @@ import { currentSide } from "./align";
 import { blockFormat } from "./block-format";
 import { isPainting } from "./format-painter";
 import { currentList } from "./lists";
+import { isBusy } from "./nodes";
 
 /** The size, in px, the text at the cursor is drawn at (what the block's own style gives it). */
 function blockFontSize(e: Editor): number | null {
@@ -23,11 +24,11 @@ function blockFontSize(e: Editor): number | null {
   }
 }
 
-/** A picture or video is still on its way in. */
-function hasPending(e: Editor) {
+/** A picture or video is being fetched or sent. */
+function isUploading(e: Editor) {
   let found = false;
   e.state.doc.descendants((node) => {
-    if (node.attrs.pending) found = true;
+    if (isBusy(node.attrs)) found = true;
     return !found && !node.isTextblock;
   });
   return found;
@@ -67,7 +68,7 @@ export function useEditorFlags(editor: Editor) {
           : null,
         selected: !e.state.selection.empty,
         painting: isPainting(e),
-        uploading: hasPending(e),
+        uploading: isUploading(e),
         canUndo: e.can().undo(),
         canRedo: e.can().redo(),
         words: e.storage.characterCount.words(),

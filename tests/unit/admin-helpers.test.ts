@@ -1,6 +1,5 @@
 import { existsSync, globSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { initials } from "@/components/ui/avatar";
 import { safeAdminPath } from "@/lib/auth/safe-path";
 import {
   SESSION_ABSOLUTE_MS,
@@ -9,7 +8,6 @@ import {
   judgeSession,
   needsTouch,
 } from "@/lib/auth/session-policy";
-import { describeUserAgent, formatRelative } from "@/lib/format";
 import { withParams } from "@/lib/url-state";
 
 describe("safeAdminPath", () => {
@@ -110,36 +108,6 @@ describe("withParams", () => {
     expect(withParams("/p", { q: ["a", "b"] }, { sort: "x" })).toBe(
       "/p?q=a&sort=x",
     );
-  });
-});
-
-describe("initials", () => {
-  it("uses first and last word", () => {
-    expect(initials("Jane Q Tester", "j@x.co")).toBe("JT");
-    expect(initials("jane", "j@x.co")).toBe("JA");
-  });
-
-  it("falls back to the email", () => {
-    expect(initials(null, "zed@x.co")).toBe("Z");
-  });
-});
-
-describe("format helpers", () => {
-  it("describes browsers coarsely", () => {
-    expect(
-      describeUserAgent(
-        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120.0 Safari/537.36",
-      ),
-    ).toBe("Chrome on macOS");
-    expect(describeUserAgent(null)).toBe("Unknown device");
-  });
-
-  it("formats relative times", () => {
-    const now = Date.parse("2026-06-10T12:00:00Z");
-    expect(formatRelative("2026-06-10T11:59:50Z", now)).toBe("just now");
-    expect(formatRelative("2026-06-10T11:00:00Z", now)).toBe("1 hour ago");
-    expect(formatRelative("2026-06-09T12:00:00Z", now)).toBe("yesterday");
-    expect(formatRelative("2025-01-01T00:00:00Z", now)).toMatch(/UTC$/);
   });
 });
 

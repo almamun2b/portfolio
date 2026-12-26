@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   EMAIL,
   PASSWORD,
+  adminSession,
   expectNoSeriousA11yIssues,
   signIn as signInAsAdmin,
 } from "./helpers";
@@ -248,6 +249,39 @@ test.describe("signed in", () => {
     await expectNoSeriousA11yIssues(page);
   });
 
+  test("every list can be read to its last row and page link", async ({
+    page,
+  }) => {
+    await signInAsAdmin(page);
+    const { width = 0 } = page.viewportSize() ?? {};
+    for (const path of [
+      "projects",
+      "project-categories",
+      "blogs",
+      "blog-categories",
+      "messages",
+      "users",
+      "audit-log",
+    ]) {
+      await page.goto(`/admin/${path}`);
+      const row = page.getByRole("table").getByRole("row").last();
+      // An empty list has no table.
+      if ((await row.count()) === 0) continue;
+      await row.scrollIntoViewIfNeeded();
+      for (const cell of await row.getByRole("cell").all()) {
+        await expect(cell, path).toBeInViewport();
+        const box = await cell.boundingBox();
+        expect(box?.x, path).toBeGreaterThanOrEqual(0);
+        expect((box?.x ?? 0) + (box?.width ?? 0), path).toBeLessThanOrEqual(
+          width,
+        );
+      }
+      const foot = page.getByText(/^Showing/).filter({ visible: true });
+      await foot.scrollIntoViewIfNeeded();
+      await expect(foot, path).toBeInViewport();
+    }
+  });
+
   test("a page arrives finished, with nothing filled in later", async ({
     page,
   }) => {
@@ -299,5 +333,52 @@ test.describe("signed in", () => {
     ).toHaveAttribute("aria-expanded", "false");
     await page.getByRole("button", { name: "Expand sidebar" }).click();
     await expect(sidebar).toHaveCSS("width", "256px");
+  });
+});
+
+test.describe("list controls", () => {
+  test.skip(!EMAIL || !PASSWORD, "set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD");
+
+  test("a search and a filter chosen at once both count, and Enter doesn't reload", async ({
+    page,
+  }) => {
+    await signInAsAdmin(page);
+    await page.goto("/admin/users");
+    const search = page.getByRole("searchbox", { name: "Search users" });
+    await expect
+      .poll(() =>
+        search.evaluate((node) =>
+          Object.keys(node).some((key) => key.startsWith("__reactProps")),
+        ),
+      )
+      .toBe(true);
+    await page.evaluate(() => {
+      document.body.dataset.same = "yes";
+    });
+    // The server takes its time, so the filter is chosen before the answer.
+    await page.route(/\/admin\/users\?/, async (route) => {
+      await new Promise((done) => setTimeout(done, 700));
+      await route.continue();
+    });
+    await search.fill("e2e");
+    await search.press("Enter");
+    await page.getByLabel("Filter by status").selectOption("ACTIVE");
+    await expect(page).toHaveURL(/searchTerm=e2e&status=ACTIVE$/);
+    await expect(search).toHaveValue("e2e");
+    await expect(page.locator("body")).toHaveAttribute("data-same", "yes");
+  });
+
+  test("a filter works without JavaScript", async ({ browser }, info) => {
+    const context = await browser.newContext({
+      baseURL: info.project.use.baseURL,
+      javaScriptEnabled: false,
+      storageState: await adminSession(),
+    });
+    const page = await context.newPage();
+    await page.goto("/admin/users?searchTerm=e2e");
+    await page.getByLabel("Filter by status").selectOption("ACTIVE");
+    await page.getByRole("button", { name: "Apply" }).first().click();
+    await expect(page).toHaveURL(/status=ACTIVE&searchTerm=e2e$/);
+    await context.close();
   });
 });

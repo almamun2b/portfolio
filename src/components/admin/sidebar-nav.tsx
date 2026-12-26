@@ -6,7 +6,12 @@ import type { Route } from "next";
 import { usePathname } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip } from "@/components/ui/tooltip";
-import { NAV_GROUPS, isActive, type NavItem } from "./nav-config";
+import {
+  NAV_GROUPS,
+  isActive,
+  navVisibility,
+  type NavItem,
+} from "./nav-config";
 
 /**
  * The module list. In the collapsed rail it shrinks to icons (the `collapsed:`
@@ -29,7 +34,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
           </p>
           <ul className="flex flex-col gap-0.5">
             {group.items.map((item) => (
-              <li key={item.href}>
+              <li key={item.href} className={navVisibility(item)}>
                 <NavLink
                   item={item}
                   active={isActive(item.href, pathname)}

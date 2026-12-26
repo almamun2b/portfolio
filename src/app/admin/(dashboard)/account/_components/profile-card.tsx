@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "@/components/ui/toast-store";
+import { ROLE_LABELS, type Role } from "@/lib/auth/permissions";
 import { setProfileImageAction } from "@/server/modules/account/account.actions";
 
 /** Who you are signed in as, and your profile picture. */
@@ -16,10 +17,12 @@ export function ProfileCard({
   name,
   email,
   imageUrl,
+  role,
 }: {
   name: string | null;
   email: string;
   imageUrl: string | null;
+  role: Role;
 }) {
   const router = useRouter();
   const [saving, startTransition] = useTransition();
@@ -55,7 +58,6 @@ export function ProfileCard({
         <div className="flex min-w-0 flex-1 items-center gap-5">
           <button
             type="button"
-            aria-label="Change profile picture"
             disabled={saving}
             onClick={() => void choose()}
             className="group relative flex shrink-0 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ring disabled:cursor-progress"
@@ -67,6 +69,7 @@ export function ProfileCard({
               size="xl"
               loading={saving}
             />
+            <span className="sr-only">Change profile picture</span>
             <span className="absolute right-0 bottom-0 grid size-7 place-items-center rounded-full border border-border-strong bg-card-solid text-primary-strong transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
               <Camera aria-hidden="true" className="size-4" />
             </span>
@@ -74,9 +77,9 @@ export function ProfileCard({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h2 className="truncate text-xl font-semibold">
-                {name ?? "Admin"}
+                {name ?? "Unnamed"}
               </h2>
-              <Badge>Admin</Badge>
+              <Badge>{ROLE_LABELS[role]}</Badge>
             </div>
             <p className="truncate text-sm text-muted-foreground">{email}</p>
           </div>

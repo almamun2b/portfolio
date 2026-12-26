@@ -16,6 +16,7 @@ import { SortHandle } from "./_internal/sort-handle";
 import { useSortable } from "./_internal/use-sortable";
 import { DropdownItem } from "./dropdown";
 import { TBody, TD, TRow } from "./table";
+import { CARD_LEAD, CARD_ROW, CARDS } from "./table-cards";
 import { toast } from "./toast";
 
 // Row order for the server-rendered <DataTable>: the server passes finished
@@ -120,7 +121,7 @@ export function TableReorder({
 export function ReorderRows() {
   const { rows, container, off, rowState, handleProps } = useTableReorder();
   return (
-    <TBody ref={container}>
+    <TBody ref={container} className={CARDS}>
       {rows.map((row, index) => {
         const { dragging, held, aside, style } = rowState(row, index);
         return (
@@ -133,6 +134,7 @@ export function ReorderRows() {
             }
             className={cn(
               "relative",
+              CARD_ROW,
               dragging &&
                 "z-[5] bg-card-solid shadow-lift transition-none hover:bg-card-solid",
               held && "bg-primary/10 hover:bg-primary/10",
@@ -141,7 +143,7 @@ export function ReorderRows() {
                 "motion-safe:transition-transform motion-safe:duration-200",
             )}
           >
-            <TD className="w-12 pr-0 pl-2">
+            <TD className={cn("w-12 pr-0 pl-2", CARD_LEAD)}>
               <SortHandle
                 {...handleProps(row, index)}
                 {...(off && {

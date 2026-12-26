@@ -13,7 +13,19 @@
    (the mobile drawer is outside it and always shows labels). */
 @custom-variant rail (&:where([data-admin-sidebar="collapsed"] *));
 @custom-variant collapsed (&:where([data-admin-sidebar="collapsed"] #admin-sidebar *));
-@custom-variant admin-list (&:where([data-admin-list="true"] *));
+/* What an editor may not open. The signed-in user's block names the role, so
+   the menu itself needs no request data. The server refuses the page anyway. */
+@custom-variant editor (html:has([data-role="EDITOR"]) &);
+
+/* The admin's list pages fill the window and only the list scrolls, where the
+   window has room for that. Phones, tablets and short windows scroll the page. */
+@custom-variant admin-list {
+  @media (min-width: 64rem) and (min-height: 35rem) {
+    &:where([data-admin-list="true"] *) {
+      @slot;
+    }
+  }
+}
 
 /* ── Tokens: dark (default) ────────────────────────────────────────────────
    Active palette: Violet → Indigo on a plum-black. Two hues, two-stop
@@ -83,6 +95,8 @@
   --traffic-green: #28c840;
   --surface-light: #f5f5f7;
   --device: #1b1d2a;
+  /* WhatsApp's own green, on its button only. */
+  --whatsapp: #25d366;
   --backdrop: rgb(2 3 10 / 0.72);
 
   /* Theme switch: the uniqtrix day/night track and thumb. */
@@ -139,7 +153,7 @@
   --input: rgb(109 40 217 / 0.6);
   --ring: #6d28d9;
 
-  --success: #047857;
+  --success: #03543f;
   --warning: #b45309;
   --error: #be123c;
 
@@ -225,6 +239,7 @@
   --color-traffic-green: var(--traffic-green);
   --color-surface-light: var(--surface-light);
   --color-device: var(--device);
+  --color-whatsapp: var(--whatsapp);
   --color-backdrop: var(--backdrop);
   --color-header: var(--header);
   --color-glow-primary: var(--glow-primary);
@@ -333,6 +348,46 @@
   color: transparent;
 }
 
+/* For a row that scrolls sideways: the end with more to come fades out. Without
+   scroll-driven animations, or when everything fits, there is no fade. */
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes scroll-fade-x {
+  from {
+    --fade-start: 0px;
+    --fade-end: 2.5rem;
+  }
+  10%,
+  90% {
+    --fade-start: 2.5rem;
+    --fade-end: 2.5rem;
+  }
+  to {
+    --fade-start: 2.5rem;
+    --fade-end: 0px;
+  }
+}
+@utility scroll-fade-x {
+  @supports (animation-timeline: scroll()) {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      black var(--fade-start) calc(100% - var(--fade-end)),
+      transparent
+    );
+    animation: scroll-fade-x linear;
+    animation-timeline: scroll(self inline);
+  }
+}
+
 @utility bg-gradient-button {
   background-image: var(--gradient-button);
 }
@@ -393,6 +448,18 @@
   outline-offset: 2px;
   &:focus-visible {
     outline-color: var(--ring);
+  }
+}
+
+/* ── Save bar ──────────────────────────────────────────────────────────── */
+/* It lies at the bottom of the window: a field reached with Tab stops above it,
+   and messages don't cover its button. The second part skips a page that Next
+   keeps in memory, hidden. Outside the layers, to win over utilities. */
+html:has([data-save-bar]:not([style*="display: none"] *)) {
+  scroll-padding-bottom: 7rem;
+
+  [data-toasts="bottom"] {
+    padding-bottom: 7rem;
   }
 }
 

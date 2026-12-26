@@ -43,13 +43,11 @@ const columns: Column<ProjectAdminDTO>[] = [
     id: "status",
     header: "Status",
     sortKey: "status",
-    hideBelow: "sm",
     cell: (p) => <PublishBadge status={p.status} />,
   },
   {
     id: "categories",
     header: "Categories",
-    hideBelow: "lg",
     cell: (p) => (
       <span className="text-muted-foreground">
         {p.categories.map((c) => c.name).join(", ")}
@@ -60,21 +58,18 @@ const columns: Column<ProjectAdminDTO>[] = [
     id: "year",
     header: "Year",
     sortKey: "year",
-    hideBelow: "md",
     cell: (p) => <span className="tabular-nums">{p.year}</span>,
   },
   {
     id: "sortOrder",
     header: "Order",
     sortKey: "sortOrder",
-    hideBelow: "md",
     cell: (p) => <span className="tabular-nums">{p.sortOrder}</span>,
   },
   {
     id: "updatedAt",
     header: "Updated",
     sortKey: "updatedAt",
-    hideBelow: "lg",
     cell: (p) => (
       <time dateTime={p.updatedAt} className="text-muted-foreground">
         {formatRelative(p.updatedAt)}

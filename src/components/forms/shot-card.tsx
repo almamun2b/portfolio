@@ -1,5 +1,6 @@
 "use client";
 
+import { ALT_LABEL } from "@/lib/alt-text";
 import { Images, Trash2 } from "lucide-react";
 import { Button, IconButton } from "@/components/ui/button";
 import { Field, fieldIds, Textarea } from "@/components/ui/field";
@@ -59,7 +60,12 @@ export function ShotCard({
       <Field
         required
         id={`${id}-alt`}
-        label={<>Description (alt text){which}</>}
+        label={
+          <>
+            {ALT_LABEL}
+            {which}
+          </>
+        }
       >
         <Textarea
           id={`${id}-alt`}

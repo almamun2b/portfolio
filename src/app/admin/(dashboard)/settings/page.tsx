@@ -1,21 +1,29 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/ui/page-header";
+import { can } from "@/lib/auth/permissions";
 import { getTech } from "@/lib/tech";
 import { TECH_IDS } from "@/lib/tech-ids";
-import { requireAdmin } from "@/server/modules/auth/auth.guard";
+import { requireAccess } from "@/server/modules/auth/auth.guard";
+import { findFileId } from "@/server/modules/media/media.service";
 import { listStorageChoices } from "@/server/modules/media/media.storage";
-import { getSettings } from "@/server/modules/settings/settings.service";
+import {
+  getEditorPosts,
+  getSettings,
+} from "@/server/modules/settings/settings.service";
 import { toProfileForm } from "@/server/modules/settings/settings.model";
 import { SettingsTabs } from "./_components/settings-tabs";
 
 export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
-  await requireAdmin();
-  const [{ profile, socials, assistantEnabled }, storage] = await Promise.all([
-    getSettings(),
-    listStorageChoices(),
-  ]);
+  const { role } = await requireAccess("settings");
+  const [{ profile, socials, assistantEnabled }, storage, editorPosts] =
+    await Promise.all([
+      getSettings(),
+      can(role, "storage") ? listStorageChoices() : null,
+      can(role, "editorAccess") ? getEditorPosts() : null,
+    ]);
+  const resumeId = await findFileId(profile.resume.href);
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -24,9 +32,11 @@ export default async function SettingsPage() {
       />
       <SettingsTabs
         profile={toProfileForm(profile)}
+        resumeId={resumeId}
         socials={Object.fromEntries(socials.map((s) => [s.id, s.href]))}
         assistantEnabled={assistantEnabled}
         storage={storage}
+        editorPosts={editorPosts}
         techOptions={TECH_IDS.map((id) => ({
           value: id,
           label: getTech(id).label,

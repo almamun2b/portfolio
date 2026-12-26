@@ -14,6 +14,7 @@ import {
   type PostLanguage,
 } from "@/lib/post-language";
 import { withHeadingIds } from "@/lib/rich-text/headings";
+import { withResponsiveImages, type ImageSizes } from "@/lib/rich-text/images";
 import { wrapTables } from "@/lib/rich-text/tables";
 import { TranslationLink } from "./language-switch";
 import { PostAuthor } from "./post-author";
@@ -28,14 +29,19 @@ export function PostArticle({
   post,
   languages,
   related,
+  imageSizes,
 }: {
   post: PostDTO;
   /** Every language the post is published in, its own included. */
   languages: PostLanguage[];
   related: PostSummaryDTO[];
+  /** Of the library's pictures in the text. */
+  imageSizes: ImageSizes;
 }) {
   const text = POST_LANGUAGE[post.language];
-  const { html, headings } = withHeadingIds(wrapTables(post.body, text.table));
+  const { html, headings } = withHeadingIds(
+    wrapTables(withResponsiveImages(post.body, imageSizes), text.table),
+  );
   return (
     <article lang={text.tag} aria-labelledby="page-title" className="pb-12">
       <script
@@ -46,6 +52,11 @@ export function PostArticle({
             breadcrumbJsonLd([
               { name: "Home", path: "/" },
               { name: "Blog", path: "/blog" },
+              // The same steps as the trail on the page.
+              ...post.categories.slice(0, 1).map(({ name, slug }) => ({
+                name,
+                path: `/blog?category=${slug}`,
+              })),
               { name: post.title, path: postHref(post) },
             ]),
           ]),

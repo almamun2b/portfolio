@@ -4,7 +4,16 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import type { PostCopiesDTO } from "@/lib/dto";
 import { otherLanguage, type PostLanguage } from "@/lib/post-language";
-import { formText, hasPostText } from "./form-text";
+import { formText } from "@/components/forms/form-text";
+import { NOT_TYPED, hasPostText } from "./form-text";
+
+const sharedIds = (copies: PostCopiesDTO) => [
+  ...new Set(
+    [copies.BN, copies.EN].flatMap(
+      (copy) => copy?.categories.map((category) => category.id) ?? [],
+    ),
+  ),
+];
 
 /** Which language is open, what the two forms share, and what a save does next. */
 export function usePostEditor(copies: PostCopiesDTO) {
@@ -14,15 +23,14 @@ export function usePostEditor(copies: PostCopiesDTO) {
   const start: PostLanguage = copies.EN && !copies.BN ? "EN" : "BN";
   const [language, setLanguage] = useState(start);
   const [opened, setOpened] = useState<PostLanguage[]>([start]);
-  const [slug, setSlug] = useState((copies.BN ?? copies.EN)?.slug ?? "");
+  const savedSlug = (copies.BN ?? copies.EN)?.slug ?? "";
+  const [slug, setSlug] = useState(savedSlug);
   // Both copies' together: posts from before they were shared may differ.
-  const [categoryIds, setCategoryIds] = useState(() => [
-    ...new Set(
-      [copies.BN, copies.EN].flatMap(
-        (copy) => copy?.categories.map((category) => category.id) ?? [],
-      ),
-    ),
-  ]);
+  const [categoryIds, setCategoryIds] = useState(() => sharedIds(copies));
+  // What both forms share, as it was saved last.
+  const [shared, setShared] = useState(() =>
+    JSON.stringify([savedSlug, sharedIds(copies)]),
+  );
   // Copies created while the page is still /admin/blogs/new, with their text then.
   const [saved, setSaved] = useState<
     Partial<Record<PostLanguage, { id: string; text: string }>>
@@ -42,7 +50,9 @@ export function usePostEditor(copies: PostCopiesDTO) {
     const form = formRefs[other].current;
     if (!form) return false;
     const before = saved[other];
-    return before ? before.text !== formText(form) : hasPostText(form);
+    return before
+      ? before.text !== formText(form, NOT_TYPED)
+      : hasPostText(form);
   };
 
   const onSaved = (
@@ -50,6 +60,7 @@ export function usePostEditor(copies: PostCopiesDTO) {
     post: { id: string; slug: string },
   ) => {
     setSlug(post.slug);
+    setShared(JSON.stringify([post.slug, categoryIds]));
     if (!isNew) {
       router.refresh();
       return;
@@ -61,11 +72,12 @@ export function usePostEditor(copies: PostCopiesDTO) {
     const form = formRefs[current].current;
     setSaved({
       ...saved,
-      [current]: { id: post.id, text: form ? formText(form) : "" },
+      [current]: { id: post.id, text: form ? formText(form, NOT_TYPED) : "" },
     });
   };
 
   return {
+    sharedChanged: JSON.stringify([slug, categoryIds]) !== shared,
     language,
     opened,
     open,

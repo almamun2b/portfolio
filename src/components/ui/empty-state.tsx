@@ -8,12 +8,15 @@ export function EmptyState({
   title,
   description,
   action,
+  heading: Heading = "h2",
   className,
 }: {
   icon: LucideIcon;
   title: string;
   description?: ReactNode;
   action?: ReactNode;
+  /** "h1" when nothing else on the page is its heading. */
+  heading?: "h1" | "h2";
   className?: string;
 }) {
   return (
@@ -29,7 +32,7 @@ export function EmptyState({
       >
         <Icon className="size-6" />
       </span>
-      <h2 className="text-lg font-semibold">{title}</h2>
+      <Heading className="text-lg font-semibold">{title}</Heading>
       {description ? (
         <p className="max-w-md text-sm text-muted-foreground">{description}</p>
       ) : null}

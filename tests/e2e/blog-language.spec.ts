@@ -232,7 +232,10 @@ test("a post is written in both languages on one page", async ({
     expect(response.status()).toBe(200);
     expect(await response.text()).toContain(title);
   }
-  expect((await page.request.get(`/blog/${slug}`)).status()).toBe(404);
+  // Links to the address it had still arrive.
+  const old = await page.request.get(`/blog/${slug}`, { maxRedirects: 0 });
+  expect(old.status()).toBe(308);
+  expect(old.headers().location).toBe(`/blog/${slug}-moved`);
 
   // Deleting the post removes both.
   await page.goto(`/admin/blogs?searchTerm=${slug}`);

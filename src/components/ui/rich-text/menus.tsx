@@ -8,7 +8,9 @@ import { BubbleMenu } from "@tiptap/react/menus";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
+import { ALT_LABEL } from "@/lib/alt-text";
 
+import { cn } from "cn";
 import { Link2, RemoveFormatting } from "lucide-react";
 
 import { selectedMedia } from "./align";
@@ -18,7 +20,7 @@ import { MarkButtons } from "./mark-buttons";
 import { isAudio } from "./media-element";
 import { MediaSizeFields } from "./media-size-fields";
 import { MediaSource } from "./media-source";
-import type { PickMedia } from "./nodes";
+import { isBusy, type PickMedia } from "./nodes";
 import { TableButtons } from "./table-buttons";
 import { ToolbarButton } from "./toolbar-button";
 import type { EditorFlags } from "./use-editor-flags";
@@ -53,8 +55,53 @@ const tableAt = (editor: Editor) => {
 };
 
 type MediaText = "alt" | "title" | "caption" | "failed";
-type SelectedMedia = Record<MediaText | "type" | "src" | "pending", string> &
-  Record<"width" | "height", number | null> & { pos: number };
+type SelectedMedia = Record<MediaText | "type" | "src", string> &
+  Record<"width" | "height", number | null> & { pos: number; busy: boolean };
+
+/** One line of words, with its name in front: a placeholder is gone once something is typed. */
+function MediaWords({
+  name,
+  label = name,
+  above = false,
+  placeholder,
+  value,
+  onChange,
+}: {
+  name: string;
+  /** When it has to say more than `name`, which it starts with or holds. */
+  label?: string;
+  /** A long name has a line of its own. */
+  above?: boolean;
+  placeholder: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div
+      className={cn("flex", above ? "flex-col gap-1" : "items-center gap-2")}
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          "shrink-0 pl-1 text-xs font-medium text-muted-foreground",
+          !above && "w-14",
+        )}
+      >
+        {name}
+      </span>
+      <Input
+        size="sm"
+        className={above ? "w-full" : "min-w-0 flex-1"}
+        aria-label={label}
+        placeholder={placeholder}
+        value={value}
+        onChange={(event) => {
+          onChange(event.target.value);
+        }}
+      />
+    </div>
+  );
+}
 
 function MediaFields({
   editor,
@@ -92,7 +139,7 @@ function MediaFields({
         </div>
       ) : null}
       {/* Not while a pasted picture is on its way to the library. */}
-      {media.pending && !media.failed ? null : (
+      {media.busy ? null : (
         <MediaSource
           key={`${String(media.pos)} ${media.src}`}
           editor={editor}
@@ -103,34 +150,33 @@ function MediaFields({
         />
       )}
       {media.type === "mediaImage" ? (
-        <Input
-          size="sm"
-          aria-label="Image description for screen readers"
-          placeholder="Describe the image"
+        <MediaWords
+          name={ALT_LABEL}
+          above
+          placeholder="Say what the image shows"
           value={media.alt}
-          onChange={(event) => {
-            set("alt", event.target.value);
+          onChange={(value) => {
+            set("alt", value);
           }}
         />
       ) : null}
       {media.type === "videoEmbed" || media.type === "audioFile" ? (
-        <Input
-          size="sm"
-          aria-label={`${media.type === "audioFile" ? "Audio" : "Video"} title for screen readers`}
-          placeholder={`Title of the ${media.type === "audioFile" ? "audio" : "video"}`}
+        <MediaWords
+          name="Title"
+          label={`${isAudio(media.type) ? "Audio" : "Video"} title for screen readers`}
+          placeholder={`Title of the ${isAudio(media.type) ? "audio" : "video"}`}
           value={media.title}
-          onChange={(event) => {
-            set("title", event.target.value);
+          onChange={(value) => {
+            set("title", value);
           }}
         />
       ) : null}
-      <Input
-        size="sm"
-        aria-label="Caption"
-        placeholder="Caption (optional)"
+      <MediaWords
+        name="Caption"
+        placeholder="Shown under it (optional)"
         value={media.caption}
-        onChange={(event) => {
-          set("caption", event.target.value);
+        onChange={(value) => {
+          set("caption", value);
         }}
       />
       {media.failed ? null : (
@@ -185,7 +231,7 @@ export function SelectionMenus({
             type: node.type.name,
             pos: e.state.selection.from,
             src: String(node.attrs.src ?? ""),
-            pending: String(node.attrs.pending ?? ""),
+            busy: isBusy(node.attrs),
             width: (node.attrs.width ?? null) as number | null,
             height: (node.attrs.height ?? null) as number | null,
             alt: String(node.attrs.alt ?? ""),

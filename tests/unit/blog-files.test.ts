@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { sanitizePostHtml } from "@/server/core/rich-text";
-import { parsePost, readPosts } from "../../scripts/blog/post-file";
+import {
+  parsePost,
+  readPosts,
+  splitFolder,
+} from "../../scripts/blog/post-file";
 import { renderPost } from "../../scripts/blog/render";
 
 const picture = (name: string) =>
@@ -70,6 +74,24 @@ describe("the fields above a post", () => {
     expect(problems.join("\n")).toMatch(/title: /);
     expect(problems.join("\n")).toMatch(/tags: /);
     expect(problems.join("\n")).toMatch(/author/);
+  });
+});
+
+describe("the folder of a post", () => {
+  it("starts with a number that is no part of the slug", () => {
+    expect(splitFolder("04-my-post")).toEqual({
+      number: "04",
+      slug: "my-post",
+    });
+    expect(splitFolder("my-post")).toEqual({ number: null, slug: "my-post" });
+  });
+
+  it("is numbered from 01 on, with no gap and no number used twice", () => {
+    const all = readPosts();
+    expect(all.map(({ number }) => number)).toEqual(
+      all.map((_, index) => String(index + 1).padStart(2, "0")),
+    );
+    expect(new Set(all.map(({ slug }) => slug)).size).toBe(all.length);
   });
 });
 

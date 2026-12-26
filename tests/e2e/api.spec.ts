@@ -1,5 +1,12 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
-import { EMAIL, PASSWORD, signInByRequest } from "./helpers";
+import {
+  EMAIL,
+  PASSWORD,
+  PNG,
+  openUpload,
+  signIn,
+  signInByRequest,
+} from "./helpers";
 
 // The JSON API under /api. The first group needs nothing but a running app;
 // the second signs in and so needs a seeded admin (E2E_ADMIN_*), like the
@@ -42,6 +49,32 @@ test("a cross-site write is blocked before anything else", async ({
   });
   expect(response.status()).toBe(403);
   expect(await response.json()).toMatchObject({ code: "FORBIDDEN" });
+});
+
+test("a public file is only sent again when it changed", async ({
+  page,
+}, info) => {
+  test.skip(!EMAIL || !PASSWORD, "needs a seeded admin");
+  await signIn(page);
+  const name = `etag-${info.project.name}-${Date.now().toString(36)}`;
+  const upload = await openUpload(page);
+  await upload
+    .locator("input[type=file]")
+    .setInputFiles({ name: `${name}.png`, mimeType: "image/png", buffer: PNG });
+  await expect(upload.getByRole("status")).toHaveText(/ uploaded$/);
+  const { data } = (await (
+    await page.request.get(`/api/media?searchTerm=${name}`)
+  ).json()) as { data: { id: string; url: string }[] };
+  const file = data[0];
+  if (!file) throw new Error("The upload is not in the library");
+  const first = await page.request.get(file.url);
+  const { etag = "" } = first.headers();
+  expect(etag).toMatch(/^"/);
+  const again = await page.request.get(file.url, {
+    headers: { "If-None-Match": `W/${etag}` },
+  });
+  expect(again.status()).toBe(304);
+  expect((await page.request.delete(`/api/media/${file.id}`)).ok()).toBe(true);
 });
 
 test.describe("with a session", () => {

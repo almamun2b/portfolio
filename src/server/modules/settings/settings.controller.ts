@@ -1,6 +1,7 @@
 import "server-only";
 import {
   updateAssistantSchema,
+  updateEditorsSchema,
   updateProfileSchema,
   updateSocialsSchema,
   updateStorageSchema,
@@ -10,6 +11,7 @@ import { settingsTags } from "./settings.constants";
 import {
   getSettings,
   updateAssistantEnabled,
+  updateEditorPosts,
   updateProfile,
   updateSocials,
   updateStorageDriver,
@@ -55,11 +57,22 @@ export const updateSocialsRoute = apiRoute(
 
 export const updateStorageRoute = apiRoute(
   {
-    name: "settings.updateStorage",
+    name: "storage.update",
     auth: "admin",
     body: updateStorageSchema,
     message: "File storage updated.",
     tags: () => settingsTags.updateStorage(),
   },
   ({ body }) => updateStorageDriver(body.mediaDriver),
+);
+
+export const updateEditorsRoute = apiRoute(
+  {
+    name: "editorAccess.update",
+    auth: "admin",
+    body: updateEditorsSchema,
+    message: "Editor access updated.",
+    tags: () => settingsTags.updateEditors(),
+  },
+  ({ body }) => updateEditorPosts(body.editorPosts),
 );

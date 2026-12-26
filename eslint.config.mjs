@@ -17,6 +17,17 @@ const dbPattern = {
     "Only core and module services/models touch Prisma. Call a module service instead (AGENTS.md › Architecture rules).",
 };
 
+const clientPattern = {
+  group: ["@/server/core/db", "**/core/db"],
+  message:
+    "Only a module's *.repository.ts queries the database. Add a function there, and use transaction() from core/transaction to run several as one.",
+};
+const repositoryPattern = {
+  group: ["**/*.repository"],
+  message:
+    "Repositories don't check who is asking. Call the module's service instead.",
+};
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -54,10 +65,10 @@ const eslintConfig = defineConfig([
     files: ["**/*.{js,mjs,cjs}"],
     extends: [tseslint.configs.disableTypeChecked],
   },
-  // Layering (AGENTS.md › Architecture rules). Prisma (db / generated client)
-  // is reachable only from src/server/core and the module services/models;
-  // controllers (route handlers), actions, pages and components go through a
-  // module service. Content comes only through src/server/modules/content so
+  // Layering (AGENTS.md › Architecture rules). The database is reachable only
+  // from src/server/core and the modules' repositories, and repositories only
+  // from services; controllers (route handlers), actions, pages and components
+  // go through a module service. Content comes only through src/server/modules/content so
   // it can move to the database without touching pages.
   {
     files: ["src/**/*.{ts,tsx}"],
@@ -65,7 +76,7 @@ const eslintConfig = defineConfig([
     rules: {
       "no-restricted-imports": [
         "error",
-        { patterns: [contentPattern, dbPattern] },
+        { patterns: [contentPattern, dbPattern, repositoryPattern] },
       ],
     },
   },
@@ -74,18 +85,35 @@ const eslintConfig = defineConfig([
     rules: {
       "no-restricted-imports": [
         "error",
-        { patterns: [contentPattern, dbPattern] },
+        { patterns: [contentPattern, dbPattern, repositoryPattern] },
       ],
     },
   },
   {
-    files: ["src/server/core/**", "src/server/modules/**"],
+    files: ["src/server/core/**", "src/server/modules/**/*.repository.ts"],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: [contentPattern] }],
+    },
+  },
+  {
+    files: ["src/server/modules/**"],
     ignores: [
-      "src/server/modules/**/*.{actions,controller}.ts",
+      "src/server/modules/**/*.{actions,controller,repository}.ts",
       "src/server/modules/content/**",
     ],
     rules: {
-      "no-restricted-imports": ["error", { patterns: [contentPattern] }],
+      "no-restricted-imports": [
+        "error",
+        { patterns: [contentPattern, clientPattern] },
+      ],
+    },
+  },
+  {
+    // The one place that reads src/content.
+    files: ["src/server/modules/content/**"],
+    ignores: ["**/*.{controller,repository}.ts"],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: [clientPattern] }],
     },
   },
   // "use cache" functions must be async even when they await nothing (static

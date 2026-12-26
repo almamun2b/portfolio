@@ -40,7 +40,7 @@ export function historyTools({ editor, flags }: ToolContext): ToolItem[] {
 }
 
 export function moveTools({ editor }: ToolContext): ToolItem[] {
-  const base = { group: "more", section: "Paragraph" } as const;
+  const base = { group: "more", section: "Paragraph", late: true } as const;
   return [
     {
       ...base,

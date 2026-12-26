@@ -1,65 +1,120 @@
+import { Selection } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 
-/** Files that are on their way in, by the id their placeholder node carries. */
-export const pendingFiles = new Map<string, File>();
+import { toast } from "@/components/ui/toast";
+import { checkMediaFile, mediaRule } from "@/lib/media/rules";
 
-let counter = 0;
-const newId = () => `up-${Date.now().toString(36)}-${counter++}`;
+import type { EditorMediaKind } from "./nodes";
 
-const MEDIA_NODE = { IMAGE: "mediaImage", VIDEO: "mediaVideo" } as const;
-export const kindOf = (file: File) =>
-  file.type.startsWith("video/") ? "VIDEO" : "IMAGE";
+import { fromDataUri, newId, type WaitingFiles } from "./waiting-files";
 
-/** Where a block dropped or pasted at `pos` goes: after the top-level block that holds it. */
-const boundary = (view: EditorView, pos: number) => {
+const MEDIA_NODE = {
+  IMAGE: "mediaImage",
+  VIDEO: "mediaVideo",
+  AUDIO: "audioFile",
+} as const;
+
+/** By its name, as the library does; by its type when the name says nothing. */
+export function kindOf({
+  name,
+  type,
+}: Pick<File, "name" | "type">): EditorMediaKind {
+  const kind = mediaRule(name)?.kind;
+  if (kind && kind !== "DOCUMENT") return kind;
+  if (type.startsWith("video/")) return "VIDEO";
+  return type.startsWith("audio/") ? "AUDIO" : "IMAGE";
+}
+
+/** Why a file can't be added, said at once and not only when the post is saved. */
+function problemOf(file: File, kinds: readonly EditorMediaKind[]) {
+  const { name, type, size } = file;
+  // A big picture is made smaller before it is sent, so its size says nothing yet.
+  const known = kindOf(file) === "IMAGE" ? Math.min(size, 1) : size;
+  return checkMediaFile({ name, type, size: known }, kinds);
+}
+
+/** Where blocks dropped or pasted at `pos` go: after the top-level block that holds it, or in place of an empty line. */
+function placeFor(view: EditorView, pos: number): [from: number, to: number] {
   const $pos = view.state.doc.resolve(pos);
-  return $pos.depth ? $pos.after(1) : pos;
-};
+  if (!$pos.depth) return [pos, pos];
+  const { type, content } = $pos.parent;
+  const empty = $pos.depth === 1 && type.name === "paragraph" && !content.size;
+  return [empty ? $pos.before(1) : $pos.after(1), $pos.after(1)];
+}
 
-/** Puts one placeholder per file into the document; the upload hook turns each into a real block. */
-export function insertFiles(view: EditorView, files: File[], pos: number) {
+/** Puts one block per file into the document. The files stay in this browser tab until the post is saved. */
+export function insertFiles(
+  view: EditorView,
+  files: File[],
+  pos: number,
+  waiting: WaitingFiles,
+  kinds: readonly EditorMediaKind[] = ["IMAGE", "VIDEO", "AUDIO"],
+) {
   const { schema } = view.state;
   const nodes = files.flatMap((file) => {
+    const problem = problemOf(file, kinds);
+    if (problem) {
+      toast.error(`${file.name}: ${problem}`);
+      return [];
+    }
     const type = schema.nodes[MEDIA_NODE[kindOf(file)]];
     if (!type) return [];
     const id = newId();
-    pendingFiles.set(id, file);
+    const words = file.name.replace(/\.[^.]+$/, "");
+    // A picture and a video have an alt text, a sound has a title.
     const attrs = {
       pending: id,
-      src: URL.createObjectURL(file),
-      alt: file.name.replace(/\.[^.]+$/, ""),
+      src: waiting.add(id, file),
+      alt: words,
+      title: words,
     };
     return [type.create(attrs)];
   });
   if (!nodes.length) return false;
-  view.dispatch(
-    view.state.tr.insert(boundary(view, pos), nodes).scrollIntoView(),
-  );
+  const [from, to] = placeFor(view, pos);
+  const tr = view.state.tr.replaceWith(from, to, nodes);
+  if (from !== to) {
+    const end = nodes.reduce((sum, node) => sum + node.nodeSize, from);
+    // At the end of the text there has to be a line to go on writing.
+    const line = schema.nodes.paragraph;
+    if (end === tr.doc.content.size && line) tr.insert(end, line.create());
+    tr.setSelection(Selection.near(tr.doc.resolve(end)));
+  }
+  view.dispatch(tr.scrollIntoView());
   return true;
 }
 
 const wanted = (files: FileList | null | undefined) =>
-  [...(files ?? [])].filter((f) => /^(image|video)\//.test(f.type));
+  [...(files ?? [])].filter((f) => /^(image|video|audio)\//.test(f.type));
 
 /**
  * Paste: pictures copied on their own (a screenshot, "Copy image") become blocks. When the clipboard also carries
  * text, the text wins and its pictures come in through `cleanPastedHtml`.
  */
-export function handlePaste(view: EditorView, event: ClipboardEvent) {
+export function handlePaste(
+  view: EditorView,
+  event: ClipboardEvent,
+  waiting: WaitingFiles,
+) {
   const files = wanted(event.clipboardData?.files);
   if (!files.length || event.clipboardData?.getData("text/plain").trim())
     return false;
   event.preventDefault();
-  return insertFiles(view, files, view.state.selection.from);
+  return insertFiles(view, files, view.state.selection.to, waiting);
 }
 
 /** Drop: files from the desktop become blocks where they land. Moving a block inside the editor is left alone. */
-export function handleDrop(view: EditorView, event: DragEvent, moved: boolean) {
+export function handleDrop(
+  view: EditorView,
+  event: DragEvent,
+  moved: boolean,
+  waiting: WaitingFiles,
+) {
   const files = wanted(event.dataTransfer?.files);
   if (moved || !files.length) return false;
   event.preventDefault();
   const at = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
-  return insertFiles(view, files, at ?? view.state.selection.from);
+  return insertFiles(view, files, at ?? view.state.selection.from, waiting);
 }
 
 /** The look of the page the text comes from, which would not fit this site. */
@@ -79,11 +134,11 @@ export function dropForeignStyles(html: string) {
 const TRACKING = 3; // px: an image this small is a tracking pixel, not content
 
 /**
- * Pasted web pages and documents carry their pictures as <img>. Each one becomes a placeholder block that
- * remembers where the picture is (`source`); the upload hook then fetches and stores it. Page scripts, styles and
- * metadata are dropped, and a link that only wraps a picture is unwrapped.
+ * Pasted web pages and documents carry their pictures as <img>. Each one becomes a block of its own:
+ * one written into the text (`data:`) is a file right away, any other remembers where it is (`source`) and is then
+ * fetched. Page scripts, styles and metadata are dropped, and a link that only wraps a picture is unwrapped.
  */
-export function cleanPastedHtml(html: string) {
+export function cleanPastedHtml(html: string, waiting: WaitingFiles) {
   const doc = new DOMParser().parseFromString(html, "text/html");
   doc
     .querySelectorAll(
@@ -103,11 +158,22 @@ export function cleanPastedHtml(html: string) {
     }
     const figure = doc.createElement("figure");
     figure.dataset.kind = "mediaImage";
-    figure.dataset.pending = newId();
-    figure.dataset.source = src;
-    figure.dataset.src = src;
-    figure.dataset.alt = img.getAttribute("alt") ?? "";
-    figure.dataset.name = img.dataset.name ?? "";
+    const id = newId();
+    const alt = img.getAttribute("alt") ?? "";
+    const name = img.dataset.name ?? "";
+    figure.dataset.pending = id;
+    figure.dataset.alt = alt;
+    figure.dataset.name = name;
+    if (src.startsWith("data:")) {
+      try {
+        figure.dataset.src = waiting.add(id, fromDataUri(src, name || alt));
+      } catch {
+        figure.dataset.failed = "This picture can't be read.";
+      }
+    } else {
+      figure.dataset.source = src;
+      figure.dataset.src = src;
+    }
     const caption = img
       .closest("figure")
       ?.querySelector("figcaption")

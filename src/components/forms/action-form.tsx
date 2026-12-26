@@ -1,18 +1,22 @@
 "use client";
 
 import {
-  startTransition,
   useActionState,
   useEffect,
   useEffectEvent,
   useRef,
   useState,
+  useTransition,
   type ComponentProps,
 } from "react";
 import { toast } from "@/components/ui/toast";
-import type { ActionResult } from "@/lib/action-result";
+import type { ActionResult, FieldErrors } from "@/lib/action-result";
+import type { LoadSchema } from "./browser-schema";
 import { FormStateProvider } from "./form-state";
 import { FormAlert } from "./submit-button";
+import { useBeforeSend } from "./use-before-send";
+import { useUnsaved, type UnsavedOptions } from "./use-unsaved";
+import { useValidation } from "./use-validation";
 
 type FormAction<T> = (
   prevState: ActionResult<T> | null,
@@ -25,57 +29,118 @@ type FormAction<T> = (
  *
  *  - works without JS: the <form> has `action={formAction}`;
  *  - with JS it submits in a transition and keeps what was typed, because
- *    React would otherwise reset the fields after every action;
- *  - field errors come back from the server's Zod result and reach the fields
+ *    React would otherwise reset the fields after every action; one submit at a
+ *    time, and its answer counts even if the form is gone by then;
+ *  - `schema` checks the fields in the browser first, with the Zod schema the
+ *    action uses (use-validation.ts); it loads once the form is touched;
+ *  - a field can add a step between that check and sending: the editor uploads
+ *    its pasted pictures there (use-before-send.ts);
+ *  - field errors, from there or from the server's own check, reach the fields
  *    through context (`aria-invalid` / `aria-describedby`); focus moves to the
  *    first invalid field;
  *  - other failures show as an alert (with the reference id for support), and so
  *    does a field error that no field on the page shows (a hidden input);
+ *  - `guard` asks before unsaved changes are left behind;
  *  - success toasts, optionally resets the form, and calls `onSuccess`.
  *
- * Validation lives on the server only, so no Zod ships to the browser. The
- * form is `noValidate`: browser bubbles differ per browser and say less than
- * our messages, so the server's inline errors are the one consistent voice
+ * The server's check is the one that counts; the browser's only answers sooner.
+ * The form is `noValidate`: browser bubbles differ per browser and say less than
+ * our messages, so the schema's inline errors are the one consistent voice
  * (`required` / `type=email` stay for semantics and mobile keyboards).
  */
 export function ActionForm<T = undefined>({
   action,
+  schema,
   successMessage,
   onSuccess,
   resetOnSuccess = false,
+  guard,
   children,
   ref: outerRef,
   ...form
 }: {
   action: FormAction<T>;
+  /** Loads the schema of the action. Declare it outside the component, so it stays the same function. */
+  schema: LoadSchema;
   successMessage?: string;
   onSuccess?: (data: T) => void;
   resetOnSuccess?: boolean;
+  /** Ask before leaving with unsaved changes, and tell the <SaveBar>. */
+  guard?: UnsavedOptions;
 } & Omit<ComponentProps<"form">, "action" | "onSubmit">) {
-  const [state, formAction, pending] = useActionState(action, null);
+  // `sent` is the answer to a submit by script. `state` belongs to
+  // `formAction`, which sends the form while the page has no script yet.
+  const [state, formAction, posting] = useActionState(action, null);
+  const [sent, setSent] = useState<ActionResult<T> | null>(null);
+  const [sending, startSending] = useTransition();
+  const result = sent ?? state;
+  const pending = sending || posting;
+  const failure = result && !result.ok ? result : null;
   const ref = useRef<HTMLFormElement>(null);
   const alertRef = useRef<HTMLDivElement>(null);
+  const { unsaved, read, markSaved } = useUnsaved(ref, guard);
+  const steps = useBeforeSend();
+  const { errors, check, show, remember } = useValidation(
+    ref,
+    schema,
+    result,
+    failure?.fieldErrors ?? {},
+  );
+  /** The last check in the browser that stopped a submit. */
+  const [stopped, setStopped] = useState<{ errors: FieldErrors } | null>(null);
   // Messages for fields that can't show them. Without this the form would
   // fail in silence.
   const [unseen, setUnseen] = useState<string[]>([]);
 
-  const handleResult = useEffectEvent((result: ActionResult<T>) => {
+  const succeed = (data: T) => {
+    if (successMessage) toast.success(successMessage);
+    if (resetOnSuccess) ref.current?.reset();
+    onSuccess?.(data);
+  };
+
+  const submit = (form: HTMLFormElement) => {
+    if (sending) return;
+    let data = new FormData(form);
+    let text = read();
+    startSending(async () => {
+      const found = await check(data);
+      if (found && Object.keys(found).length > 0) {
+        show(found);
+        setStopped({ errors: found });
+        return;
+      }
+      setStopped(null);
+      if (steps.any()) {
+        const problem = await steps.run();
+        if (problem) {
+          setSent({ ok: false, error: problem });
+          return;
+        }
+        data = new FormData(form);
+        text = read();
+      }
+      remember(data);
+      const answer = await action(null, data);
+      setSent(answer);
+      // Here and not in an effect: a window that was closed while its form was
+      // being saved still says so and refreshes what is behind it.
+      if (answer.ok) {
+        markSaved(text);
+        succeed(answer.data);
+      }
+    });
+  };
+
+  const showFailure = useEffectEvent((fieldErrors: FieldErrors) => {
     const shown = (ref.current?.textContent ?? "").replace(
       alertRef.current?.textContent ?? "",
       "",
     );
-    const lost = result.ok
-      ? []
-      : Object.values(result.fieldErrors ?? {})
-          .flatMap((messages) => messages.slice(0, 1))
-          .filter((message) => !shown.includes(message));
-    setUnseen(lost);
-    if (result.ok) {
-      if (successMessage) toast.success(successMessage);
-      if (resetOnSuccess) ref.current?.reset();
-      onSuccess?.(result.data);
-      return;
-    }
+    setUnseen(
+      Object.values(fieldErrors)
+        .flatMap((messages) => messages.slice(0, 1))
+        .filter((message) => !shown.includes(message)),
+    );
     const invalid = ref.current?.querySelector<HTMLElement>(
       '[aria-invalid="true"]',
     );
@@ -83,26 +148,33 @@ export function ActionForm<T = undefined>({
     if (invalid) invalid.focus();
     else alertRef.current?.scrollIntoView({ block: "center" });
   });
+  const succeedLate = useEffectEvent(succeed);
 
   // Next keeps a page you leave in memory and runs its effects again when you
-  // come back, with the last result still in `state`. Each result counts once,
-  // or an old save would show its message again.
+  // come back, with the last result still there. Each result counts once.
   const handled = useRef<ActionResult<T> | null>(null);
   useEffect(() => {
-    if (!state || handled.current === state) return;
-    handled.current = state;
-    handleResult(state);
-  }, [state]);
+    if (!result || handled.current === result) return;
+    handled.current = result;
+    if (!result.ok) showFailure(result.fieldErrors ?? {});
+    else if (result === state) succeedLate(result.data);
+  }, [result, state]);
+  useEffect(() => {
+    if (stopped) showFailure(stopped.errors);
+  }, [stopped]);
 
-  const failure = state && !state.ok ? state : null;
-  const problems = failure
-    ? failure.fieldErrors
-      ? unseen
-      : [failure.error]
-    : [];
+  const problems = stopped
+    ? unseen
+    : failure
+      ? failure.fieldErrors
+        ? unseen
+        : [failure.error]
+      : [];
 
   return (
-    <FormStateProvider value={{ errors: failure?.fieldErrors ?? {}, pending }}>
+    <FormStateProvider
+      value={{ errors, pending, unsaved, beforeSend: steps.add }}
+    >
       <form
         noValidate
         {...form}
@@ -114,10 +186,7 @@ export function ActionForm<T = undefined>({
         action={formAction}
         onSubmit={(event) => {
           event.preventDefault();
-          const data = new FormData(event.currentTarget);
-          startTransition(() => {
-            formAction(data);
-          });
+          submit(event.currentTarget);
         }}
       >
         <div ref={alertRef} className="empty:hidden">

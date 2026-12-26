@@ -4,6 +4,7 @@ import { Save } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { ActionForm } from "@/components/forms/action-form";
 import { SelectField } from "@/components/forms/form-fields";
+import { SaveBar } from "@/components/forms/save-bar";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { BackLink } from "@/components/ui/back-link";
 import { Card } from "@/components/ui/card";
@@ -14,6 +15,13 @@ import {
 } from "@/server/modules/projects/projects.actions";
 import { ProjectBasicsFields } from "./project-fields-basics";
 import { ProjectStoryFields, type Option } from "./project-fields-story";
+
+const loadCreateSchema = () =>
+  import("@/lib/schemas/projects").then((m) => m.createProjectSchema);
+const loadUpdateSchema = () =>
+  import("@/lib/schemas/projects").then((m) => m.updateProjectSchema);
+
+const GUARD = {};
 
 /** Create (no `project`) or edit one project. */
 export function ProjectForm({
@@ -28,7 +36,9 @@ export function ProjectForm({
   const router = useRouter();
   return (
     <ActionForm
+      guard={GUARD}
       action={project ? updateProjectAction : createProjectAction}
+      schema={project ? loadUpdateSchema : loadCreateSchema}
       successMessage={project ? "Project saved." : "Project created."}
       onSuccess={(data) => {
         if (project) router.refresh();
@@ -50,7 +60,7 @@ export function ProjectForm({
           techOptions={techOptions}
         />
       </Card>
-      <Card className="flex flex-col gap-5 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-6">
+      <Card className="p-5 sm:p-6">
         <div className="w-full sm:max-w-56">
           <SelectField
             name="status"
@@ -63,14 +73,17 @@ export function ProjectForm({
             ]}
           />
         </div>
-        <div className="flex flex-col-reverse gap-3 sm:flex-row">
-          <BackLink href="/admin/projects" label="Back to projects" text />
-          <SubmitButton pendingLabel="Saving">
-            <Save aria-hidden="true" />{" "}
-            {project ? "Save project" : "Create project"}
-          </SubmitButton>
-        </div>
       </Card>
+      <SaveBar>
+        {/* A phone has the arrow beside the title, and little room here. */}
+        <div className="max-sm:hidden">
+          <BackLink href="/admin/projects" label="Back to projects" text />
+        </div>
+        <SubmitButton pendingLabel="Saving">
+          <Save aria-hidden="true" />{" "}
+          {project ? "Save project" : "Create project"}
+        </SubmitButton>
+      </SaveBar>
     </ActionForm>
   );
 }

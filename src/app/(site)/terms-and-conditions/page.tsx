@@ -1,4 +1,5 @@
 import { LegalPage, LegalSection } from "@/components/layout/legal-page";
+import { LEGAL_UPDATED } from "@/lib/legal";
 import { pageMetadata } from "@/lib/metadata";
 import { getProfile } from "@/server/modules/content/profile.service";
 
@@ -8,8 +9,6 @@ export const metadata = pageMetadata({
     "Terms and conditions for this portfolio: who owns the content, how project work is shown, and the status of live demos and open-source code.",
   path: "/terms-and-conditions",
 });
-
-const UPDATED = "2026-10-21";
 
 // Checked in dev: opening this page never waits (see (site)/layout.tsx).
 export const instant = true;
@@ -23,7 +22,7 @@ export default async function TermsPage() {
       title="Terms and"
       highlight="conditions"
       description="The short version: read, share, and link freely; the work shown belongs to the people it was built for."
-      updated={UPDATED}
+      updated={LEGAL_UPDATED["terms-and-conditions"]}
     >
       <LegalSection title="Using this site">
         <p>

@@ -1,7 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { CACHE_TAGS } from "@/server/core/cache";
-import { db } from "@/server/core/db";
+import * as users from "../users/users.repository";
 
 /**
  * The signed-in user's row, cached per user. The session itself is verified
@@ -15,15 +15,5 @@ export async function readAdminProfile(id: string) {
   // MEDIA too: the profile picture can be deleted from the library.
   cacheTag(CACHE_TAGS.user(id), CACHE_TAGS.MEDIA);
   cacheLife("minutes");
-  return db.user.findUnique({
-    where: { id },
-    select: {
-      id: true,
-      email: true,
-      name: true,
-      role: true,
-      status: true,
-      image: { select: { url: true } },
-    },
-  });
+  return users.findAccount(id);
 }

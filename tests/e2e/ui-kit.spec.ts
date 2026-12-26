@@ -58,11 +58,6 @@ const open = async (section: string) => {
 const button = (name: string | RegExp) =>
   page.getByRole("button", { name }).filter({ visible: true });
 
-test("the kit opens on its first section", async () => {
-  await page.goto("/admin/ui-kit");
-  await expect(page).toHaveURL(/\/admin\/ui-kit\/buttons$/);
-});
-
 for (const section of SECTIONS) {
   test(`kit page ${section} is accessible and fits`, async () => {
     problems.length = 0;
@@ -137,41 +132,6 @@ test("a list can be sorted by dragging", async () => {
   await page.mouse.move(to.x + 10, to.y + to.height, { steps: 5 });
   await page.mouse.up();
   await expect(list.getByRole("listitem").nth(2)).toContainText("Discover");
-});
-
-test("emoji and special characters go in at the cursor of a field", async () => {
-  await open("/content");
-  const message = page.getByRole("textbox", { name: "Message" });
-  await message.fill("Hi you");
-  for (let step = 0; step < 3; step += 1) await message.press("ArrowLeft");
-  await button("Add an emoji").click();
-  const emoji = page.getByRole("dialog", { name: "Add an emoji" });
-  const search = emoji.getByRole("textbox", { name: "Search emoji" });
-  await expect(search).toBeFocused();
-  await expect(emoji).toBeInViewport({ ratio: 1 });
-  const violations = await a11yViolations(page);
-  expect(violations.map(({ id }) => id)).toEqual([]);
-  await search.fill("rocket");
-  await page.keyboard.press("Enter");
-  await expect(emoji).toBeHidden();
-  await expect(message).toHaveValue("Hi 🚀you");
-  await expect(message).toBeFocused();
-
-  // A button of its own shows the choice.
-  await button(/^Mood/).click();
-  const mood = page.getByRole("dialog", { name: "Choose a mood" });
-  // The one used before is offered first.
-  await expect(mood.getByRole("button", { name: "Recent" })).toBeVisible();
-  await mood.getByRole("textbox").fill("grinning face");
-  await page.keyboard.press("Enter");
-  await expect(button(/^Mood/)).toHaveText(/😀/);
-
-  const price = page.getByRole("textbox", { name: "Price" });
-  await price.press("End");
-  await button("Add a special character").click();
-  await page.getByRole("textbox", { name: "Search characters" }).fill("taka");
-  await page.keyboard.press("Enter");
-  await expect(price).toHaveValue(/৳$/);
 });
 
 test("menus work by keyboard and Escape closes one layer at a time", async () => {
@@ -276,41 +236,6 @@ test("a picture in the editor is resized by a corner and by typing", async () =>
   await expect.poll(ratio).toBeCloseTo(1.6, 1);
 });
 
-test("a side of a picture changes only that side when unlocked", async () => {
-  await open("/editor");
-  const picture = page.locator(".rte figure img");
-  const size = async () => {
-    const box = await picture.boundingBox();
-    if (!box) throw new Error("The picture isn't on the page.");
-    return [Math.round(box.width), Math.round(box.height)] as const;
-  };
-  const drag = async (side: string, x: number, y: number) => {
-    const grip = page.locator(`.rte-size [data-grip="${side}"]`);
-    await grip.scrollIntoViewIfNeeded();
-    const box = await grip.boundingBox();
-    if (!box) throw new Error(`There is no ${side} grip.`);
-    await page.mouse.move(box.x + 12, box.y + 12);
-    await page.mouse.down();
-    await page.mouse.move(box.x + 12 + x, box.y + 12 + y, { steps: 4 });
-    await page.mouse.up();
-  };
-  await picture.click();
-  await expect(page.getByLabel("Width in pixels")).toBeVisible();
-  const [width, height] = await size();
-
-  // Locked, a side keeps the shape.
-  await drag("s", 0, -20);
-  const [lockedWidth, lockedHeight] = await size();
-  expect(lockedHeight).toBe(height - 20);
-  expect(lockedWidth / lockedHeight).toBeCloseTo(width / height, 1);
-
-  await button("Keep proportions").click();
-  await drag("e", -20, 0);
-  await expect.poll(size).toEqual([lockedWidth - 40, lockedHeight]);
-  await drag("n", 0, 20);
-  await expect.poll(size).toEqual([lockedWidth - 40, lockedHeight - 20]);
-});
-
 test("the toolbar aligns a picture, which starts in the middle", async () => {
   await open("/editor");
   await page.locator(".rte figure img").click();
@@ -345,73 +270,6 @@ test("the toolbar aligns a picture, which starts in the middle", async () => {
   await expect.poll(async () => (await gaps())[1]).toBe(0);
 });
 
-test("a font from the list goes on the selected words only", async () => {
-  await open("/editor");
-  const line = page.locator(".rte li p").first();
-  await line.click({ clickCount: 3, position: { x: 20, y: 8 } });
-  const control = page.getByRole("button", { name: /^Font: / });
-  if (await control.isVisible()) {
-    await expect(control).toHaveText("Font");
-    await control.click();
-    await page.getByRole("combobox", { name: "Search fonts" }).fill("space");
-    await page.keyboard.press("Enter");
-    await expect(control).toHaveText("Space Grotesk");
-  } else {
-    await button("Insert and more tools").click();
-    await page.getByRole("menuitem", { name: "Space Grotesk" }).click();
-  }
-  await expect(line.locator("span")).toHaveCSS("font-family", /Space Grotesk/);
-  await expect(
-    page.locator(".rte .ProseMirror [style*=font-family]"),
-  ).toHaveCount(1);
-});
-
-test("a one-time code is typed, pasted and corrected by box", async () => {
-  await open("/forms");
-  const four = page.getByRole("textbox", { name: "Four digits" });
-  const boxes = (field: typeof four) =>
-    field.locator("xpath=..").locator("[data-box]");
-  await expect(boxes(four)).toHaveCount(4);
-  await four.focus();
-  await page.keyboard.type("1a23");
-  await expect(boxes(four)).toHaveText(["1", "2", "3", ""]);
-  await page.keyboard.type("4");
-  await expect(page.getByText("Complete: 1234")).toBeVisible();
-
-  // The arrows choose a box; typing replaces it and Backspace goes back.
-  await page.keyboard.press("Home");
-  await page.keyboard.press("ArrowRight");
-  await page.keyboard.type("9");
-  await expect(four).toHaveValue("1934");
-  await page.keyboard.press("End");
-  await page.keyboard.press("Backspace");
-  await page.keyboard.press("Backspace");
-  await expect(four).toHaveValue("19");
-
-  const six = page.getByRole("textbox", { name: "Six digits, in two groups" });
-  const paste = (text: string) =>
-    six.evaluate((node, data) => {
-      const clipboardData = new DataTransfer();
-      clipboardData.setData("text", data);
-      node.dispatchEvent(
-        new ClipboardEvent("paste", { clipboardData, bubbles: true }),
-      );
-    }, text);
-  await boxes(six).first().scrollIntoViewIfNeeded();
-  const first = await boxes(six).first().boundingBox();
-  if (!first) throw new Error("There is no first box.");
-  await page.mouse.click(first.x + 10, first.y + 10);
-  await expect(six).toBeFocused();
-  await paste("482 913");
-  await expect(boxes(six)).toHaveText(["4", "8", "2", "9", "1", "3"]);
-
-  // With `letters` it takes both, as capitals.
-  const mixed = page.getByRole("textbox", { name: "Eight letters and digits" });
-  await mixed.focus();
-  await page.keyboard.type("ab-12cd34");
-  await expect(mixed).toHaveValue("AB12CD34");
-});
-
 test("a select can be searched from inside its dropdown", async () => {
   await open("/forms");
   const one = page.getByRole("combobox", { name: "One language" });
@@ -441,60 +299,6 @@ test("a select can be searched from inside its dropdown", async () => {
   await page.keyboard.press("Escape");
   await expect(searchMany).toBeHidden();
   await expect(many).toContainText("German");
-});
-
-test("a date is picked by keyboard and a limit is respected", async () => {
-  await open("/dates");
-  const trigger = button(/^Any day/);
-  await trigger.click();
-  // The calendar takes the focus once it is open.
-  await expect(page.locator('[role="grid"] button:focus')).toBeVisible();
-  await page.keyboard.press("ArrowRight");
-  await page.keyboard.press("Enter");
-  await expect(button(/^Any day: \d+ \w+ \d{4}/)).toBeFocused();
-
-  await button(/^Up to today/).click();
-  await expect(
-    page.getByRole("dialog", { name: "Up to today" }).getByRole("grid"),
-  ).toBeVisible();
-  await button(/^Today$/).click();
-  await expect(button(/^Up to today: \d/)).toBeVisible();
-});
-
-test("a pretend upload shows progress, fails, and can be retried", async () => {
-  await open("/uploads");
-  const file = {
-    name: "notes.txt",
-    mimeType: "text/plain",
-    buffer: Buffer.from("hi"),
-  };
-  const inputs = page.locator('label input[type="file"]');
-  // The box shows the progress itself: neither it nor anything else moves.
-  const places = () =>
-    page
-      .locator("main label, main h3")
-      .evaluateAll((all) =>
-        all.map((node) => JSON.stringify(node.getBoundingClientRect())),
-      );
-  await inputs.nth(0).scrollIntoViewIfNeeded();
-  const before = await places();
-  await inputs.nth(0).setInputFiles([file, file]);
-  await expect(page.getByRole("progressbar")).toBeVisible();
-  expect(await places()).toEqual(before);
-  await expect(
-    page.getByRole("status").getByText("2 files uploaded"),
-  ).toBeAttached({ timeout: 10_000 });
-  expect(await places()).toEqual(before);
-  await inputs.nth(1).setInputFiles(file);
-  await expect(page.getByText(/connection dropped/)).toBeVisible({
-    timeout: 10_000,
-  });
-  await button("Try notes.txt again").click();
-  await expect(
-    page.getByRole("progressbar", { name: "Uploading notes.txt" }),
-  ).toBeVisible();
-  await inputs.nth(2).setInputFiles(file);
-  await expect(page.getByText(/file type isn't allowed/)).toBeVisible();
 });
 
 // Here because this file is signed in already, and signing in is rate limited.

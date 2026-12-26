@@ -34,7 +34,7 @@ function Row({ session }: { session: SessionDTO }) {
   const Icon = mobile ? Smartphone : Monitor;
 
   return (
-    <li className="flex items-center gap-4 py-3">
+    <li className="flex items-center gap-3 py-3 sm:gap-4">
       <span
         aria-hidden="true"
         className="grid size-10 shrink-0 place-items-center rounded-xl border border-border-strong bg-muted text-primary-strong"
@@ -48,7 +48,7 @@ function Row({ session }: { session: SessionDTO }) {
             <Badge variant="success">This device</Badge>
           ) : null}
         </p>
-        <p className="truncate text-xs text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {session.ip ?? "Unknown IP"} · active{" "}
           <time
             dateTime={session.lastSeenAt}

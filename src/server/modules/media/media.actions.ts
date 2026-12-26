@@ -31,7 +31,7 @@ export const saveUploadAction = adminAction(
 );
 
 export const syncMediaAction = adminAction(
-  "media.sync",
+  "storage.sync",
   syncMediaSchema,
   (data) => syncMedia(data),
   { tags: mediaTags.sync },

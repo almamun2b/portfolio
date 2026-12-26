@@ -1,11 +1,23 @@
 "use client";
 
-import { useCallback, useId, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { flushSync } from "react-dom";
 import { useMediaPicker } from "@/components/media/media-picker";
-import { sendFileOnce } from "@/components/media/send-file";
+import { sendFile } from "@/components/media/send-file";
 import { Label } from "@/components/ui/field";
 import { RichTextEditorLazy } from "@/components/ui/rich-text/lazy";
-import type { PickMedia, UploadMedia } from "@/components/ui/rich-text/nodes";
+import type {
+  PickMedia,
+  UploadMedia,
+  UploadWaiting,
+} from "@/components/ui/rich-text/nodes";
 import type { MediaDTO } from "@/lib/dto";
 import { useFormState } from "./form-state";
 import { renderPreview } from "./render-preview";
@@ -16,10 +28,10 @@ const toBlock = ({ id, url, alt }: Pick<MediaDTO, "id" | "url" | "alt">) => ({
   alt: alt ?? "",
 });
 
-/** Pasted and dropped files go into the media library too, unless it has them already. */
+/** Pasted and dropped files go into the media library when the form is saved, each as a new file. */
 const uploadMedia: UploadMedia = async (file, kind, onProgress) => {
   try {
-    const media = await sendFileOnce(file, {
+    const media = await sendFile(file, {
       kinds: [kind],
       onProgress: (percent) => {
         onProgress(Math.round(percent));
@@ -45,16 +57,34 @@ export function RichTextField({
   label,
   hint,
   defaultValue = "",
+  lang,
 }: {
   name: string;
   label: ReactNode;
   hint?: ReactNode;
   defaultValue?: string;
-  placeholder?: string;
+  /** The language of the text, not of the label. */
+  lang?: string;
 }) {
   const id = useId();
-  const error = useFormState().errors[name]?.[0];
+  const { errors, beforeSend } = useFormState();
+  const error = errors[name]?.[0];
   const [html, setHtml] = useState(defaultValue);
+  const uploadRef = useRef<UploadWaiting>(null);
+  useEffect(
+    () =>
+      beforeSend(async () => {
+        const result = await uploadRef.current?.();
+        if (!result) return null;
+        if (!result.ok) return result.error;
+        // The hidden input is read right after this.
+        flushSync(() => {
+          setHtml(result.html);
+        });
+        return null;
+      }),
+    [beforeSend],
+  );
   const { pick, picker } = useMediaPicker();
   const pickMedia = useCallback<PickMedia>(
     async (kind) => {
@@ -75,8 +105,10 @@ export function RichTextField({
         onHtmlChange={setHtml}
         pickMedia={pickMedia}
         uploadMedia={uploadMedia}
+        uploadRef={uploadRef}
         renderPreview={renderPreview}
         label={typeof label === "string" ? label : "Post content"}
+        lang={lang}
         invalid={Boolean(error)}
       />
       <input type="hidden" name={name} value={html} />

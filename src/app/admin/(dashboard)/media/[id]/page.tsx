@@ -13,7 +13,7 @@ import { formatBytes } from "@/lib/files";
 import { formatDateTime, formatDuration } from "@/lib/format";
 import { KIND_LABELS } from "@/lib/media/rules";
 import { DRIVER_LABELS } from "@/lib/media/storage-config";
-import { requireAdmin } from "@/server/modules/auth/auth.guard";
+import { requireAccess } from "@/server/modules/auth/auth.guard";
 import { getMediaById } from "@/server/modules/media/media.service";
 import { CopyLink } from "./_components/copy-link";
 import { MediaDetailsForm } from "./_components/media-details-form";
@@ -21,7 +21,15 @@ import { MediaViewer } from "./_components/media-viewer";
 
 export const metadata: Metadata = { title: "File details" };
 
-const HREF = { post: "/admin/blogs", project: "/admin/projects" } as const;
+const USED_BY = {
+  post: { label: "Blog post", href: (id: string) => `/admin/blogs/${id}` },
+  project: { label: "Project", href: (id: string) => `/admin/projects/${id}` },
+  user: {
+    label: "Profile picture",
+    href: (id: string) => `/admin/users/${id}`,
+  },
+  profile: { label: "Settings", href: () => "/admin/settings" },
+} as const;
 
 function facts(media: MediaDetailDTO) {
   return [
@@ -58,7 +66,7 @@ function Usage({ usage, visibility }: MediaDetailDTO) {
       <p className="text-sm text-muted-foreground">
         {isPrivate
           ? "Private files can't be shown in posts or projects."
-          : "Not used in any post or project."}
+          : "Not used anywhere."}
       </p>
     );
   return (
@@ -66,12 +74,12 @@ function Usage({ usage, visibility }: MediaDetailDTO) {
       {usage.map((item) => (
         <li key={item.id}>
           <Link
-            href={`${HREF[item.type]}/${item.id}` as Route}
+            href={USED_BY[item.type].href(item.id) as Route}
             className="flex items-center justify-between gap-3 rounded-2xl border border-border-strong px-4 py-2 text-sm transition-colors hover:border-primary hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
           >
             <span className="min-w-0 truncate font-medium">{item.title}</span>
             <Badge variant="outline">
-              {item.type === "post" ? "Blog post" : "Project"}
+              {USED_BY[item.type].label}
               {item.status === "DRAFT" ? ", draft" : ""}
             </Badge>
           </Link>
@@ -84,7 +92,7 @@ function Usage({ usage, visibility }: MediaDetailDTO) {
 export default async function MediaDetailPage({
   params,
 }: PageProps<"/admin/media/[id]">) {
-  await requireAdmin();
+  await requireAccess("media");
   const { id } = await params;
   const media = await getMediaById(id);
   if (!media) notFound();

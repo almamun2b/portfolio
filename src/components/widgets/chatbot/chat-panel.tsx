@@ -3,6 +3,7 @@
 import { cn } from "cn";
 import { Bot, Info, SendHorizontal } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { motionAllowed } from "@/lib/motion";
 import { IconButton } from "@/components/ui/button";
 import type { ChatContact } from "./types";
 import { useChat } from "./use-chat";
@@ -38,7 +39,7 @@ export function ChatPanel({ contact }: { contact: ChatContact }) {
   useEffect(() => {
     listRef.current?.scrollTo({
       top: listRef.current.scrollHeight,
-      behavior: "smooth",
+      behavior: motionAllowed() ? "smooth" : "auto",
     });
   }, [messages, pending]);
 

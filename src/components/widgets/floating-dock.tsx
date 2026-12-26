@@ -22,11 +22,12 @@ export function FloatingDock({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <div
+    <aside
+      aria-label="Quick contact"
       data-over-hero={overHero ? "" : undefined}
       className="fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex flex-col items-end gap-3 transition-[opacity,translate,visibility] duration-300 max-sm:data-over-hero:invisible max-sm:data-over-hero:translate-y-4 max-sm:data-over-hero:opacity-0 sm:right-6 sm:bottom-6"
     >
       {children}
-    </div>
+    </aside>
   );
 }

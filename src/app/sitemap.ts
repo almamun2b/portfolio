@@ -1,75 +1,71 @@
 import type { MetadataRoute } from "next";
+import { LEGAL_UPDATED } from "@/lib/legal";
 import { absoluteUrl } from "@/lib/site";
-import { postAlternates, postHref } from "@/lib/post-language";
+import {
+  postAlternates,
+  postHref,
+  type PostLanguage,
+} from "@/lib/post-language";
 import { projectHref } from "@/lib/routes";
-import { getSiteLastModified } from "@/server/modules/content/clock.service";
-import { getPostSlugs } from "@/server/modules/content/posts.service";
-import { getProjectSlugs } from "@/server/modules/content/projects.service";
+import { getPosts } from "@/server/modules/content/posts.service";
+import { getProfileUpdatedAt } from "@/server/modules/content/profile.service";
+import { getProjectDates } from "@/server/modules/content/projects.service";
 
-// Pages count as changed when the sitemap was last rendered (daily). The legal pages carry their own "last updated" date.
-const LEGAL_UPDATED = new Date("2026-10-21");
+/** The latest of some ISO dates; left out when there is none, because a made-up date teaches search engines to ignore them all. */
+const latest = (dates: (string | null)[]) => {
+  const last = dates
+    .filter((date) => date !== null)
+    .sort()
+    .at(-1);
+  return last ? { lastModified: last } : {};
+};
+
+/** Every address of a translated post lists all of them (hreflang). */
+function languagesOf(slug: string, languages: PostLanguage[]) {
+  const alternates = postAlternates(slug, languages);
+  if (!alternates) return {};
+  const addresses = Object.fromEntries(
+    Object.entries(alternates).map(([tag, path]) => [tag, absoluteUrl(path)]),
+  );
+  return { alternates: { languages: addresses } };
+}
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [slugs, english, bengali] = await Promise.all([
-    getProjectSlugs(),
-    getPostSlugs("EN"),
-    getPostSlugs("BN"),
+  const [projects, posts, profile] = await Promise.all([
+    getProjectDates(),
+    getPosts(),
+    getProfileUpdatedAt(),
   ]);
-  const posts = [
-    ...english.map((slug) => ({ slug, language: "EN" as const })),
-    ...bengali.map((slug) => ({ slug, language: "BN" as const })),
-  ];
-  /** Every address of a translated post lists all of them (hreflang). */
-  const languagesOf = (slug: string) => {
-    const alternates = postAlternates(
-      slug,
-      posts.filter((post) => post.slug === slug).map((post) => post.language),
-    );
-    if (!alternates) return {};
-    const languages = Object.fromEntries(
-      Object.entries(alternates).map(([tag, path]) => [tag, absoluteUrl(path)]),
-    );
-    return { alternates: { languages } };
-  };
-  const built = await getSiteLastModified();
+  const projectDates = projects.map((project) => project.updatedAt);
   const pages = [
-    { path: "/", priority: 1, lastModified: built },
-    { path: "/projects", priority: 0.9, lastModified: built },
+    { path: "/", ...latest([profile, ...projectDates]) },
+    { path: "/projects", ...latest(projectDates) },
     ...(posts.length > 0
-      ? [{ path: "/blog", priority: 0.7, lastModified: built }]
+      ? [{ path: "/blog", ...latest(posts.map((post) => post.updatedAt)) }]
       : []),
-    { path: "/about", priority: 0.8, lastModified: built },
-    { path: "/contact", priority: 0.7, lastModified: built },
-    {
-      path: "/privacy-policy",
-      priority: 0.3,
-      lastModified: new Date("2026-12-24"),
-    },
-    {
-      path: "/terms-and-conditions",
-      priority: 0.3,
-      lastModified: LEGAL_UPDATED,
-    },
+    { path: "/about", ...latest([profile]) },
+    { path: "/contact", ...latest([profile]) },
+    ...Object.entries(LEGAL_UPDATED).map(([path, lastModified]) => ({
+      path: `/${path}`,
+      lastModified,
+    })),
   ];
   return [
-    ...pages.map(({ path, priority, lastModified }) => ({
-      url: absoluteUrl(path),
-      lastModified,
-      changeFrequency: "monthly" as const,
-      priority,
-    })),
-    ...slugs.map((slug) => ({
+    ...pages.map(({ path, ...rest }) => ({ url: absoluteUrl(path), ...rest })),
+    ...projects.map(({ slug, updatedAt }) => ({
       url: absoluteUrl(projectHref(slug)),
-      lastModified: built,
-      changeFrequency: "yearly" as const,
-      priority: 0.6,
+      lastModified: updatedAt,
     })),
     ...posts.map((post) => ({
       url: absoluteUrl(postHref(post)),
-      lastModified: built,
-      changeFrequency: "yearly" as const,
-      priority: 0.5,
-      ...languagesOf(post.slug),
+      lastModified: post.updatedAt,
+      ...languagesOf(
+        post.slug,
+        posts
+          .filter(({ slug }) => slug === post.slug)
+          .map(({ language }) => language)
+          .sort((a, b) => b.localeCompare(a)),
+      ),
     })),
   ];
 }

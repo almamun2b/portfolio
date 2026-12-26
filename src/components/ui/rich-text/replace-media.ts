@@ -23,6 +23,7 @@ export function mediaTarget(type: string, address: string): Target {
     return image.ok ? { type, src: image.url } : image;
   }
   if (type === "audioFile") {
+    if (LOCAL.test(input)) return { type, src: input };
     const audio = parseAudioUrl(input);
     return audio.ok ? { type, src: audio.src } : audio;
   }

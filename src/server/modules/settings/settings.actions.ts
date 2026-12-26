@@ -2,6 +2,7 @@
 
 import {
   updateAssistantSchema,
+  updateEditorsSchema,
   updateProfileSchema,
   updateSocialsSchema,
   updateStorageSchema,
@@ -10,6 +11,7 @@ import { adminAction } from "@/server/core/action";
 import { settingsTags } from "./settings.constants";
 import {
   updateAssistantEnabled,
+  updateEditorPosts,
   updateProfile,
   updateSocials,
   updateStorageDriver,
@@ -43,10 +45,19 @@ export const updateSocialsAction = adminAction(
 );
 
 export const updateStorageAction = adminAction(
-  "settings.updateStorage",
+  "storage.update",
   updateStorageSchema,
   async ({ mediaDriver }) => {
     await updateStorageDriver(mediaDriver);
   },
   { tags: settingsTags.updateStorage },
+);
+
+export const updateEditorsAction = adminAction(
+  "editorAccess.update",
+  updateEditorsSchema,
+  async ({ editorPosts }) => {
+    await updateEditorPosts(editorPosts);
+  },
+  { tags: settingsTags.updateEditors },
 );

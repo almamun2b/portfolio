@@ -106,3 +106,21 @@ model Post {
   @@index([status, publishedAt])
   @@index([authorId])
 }
+
+enum ContentKind {
+  PROJECT
+  POST
+}
+
+// The old address of a published project or post whose slug was changed, so
+// links to it still arrive (308). `to` is always the present slug, never
+// another old one.
+model SlugRedirect {
+  kind      ContentKind
+  from      String
+  to        String
+  createdAt DateTime    @default(now())
+
+  @@id([kind, from])
+  @@index([kind, to])
+}

@@ -8,8 +8,8 @@ import {
 } from "@/lib/media/storage-config";
 import type { SyncMediaInput } from "@/lib/schemas/media";
 import { writeAudit } from "@/server/core/audit";
-import { db } from "@/server/core/db";
 import { AppError } from "@/server/core/errors/app-error";
+import { transaction } from "@/server/core/transaction";
 import { logger } from "@/server/core/logger";
 import {
   here,
@@ -18,10 +18,11 @@ import {
   problemOf,
   type MediaStorage,
 } from "@/server/core/storage";
-import { assertAdmin } from "@/server/modules/auth/auth.guard";
+import { assertAccess } from "@/server/modules/auth/auth.guard";
 import { copyFile, NameTakenError } from "./media.copy";
 import { driverOf } from "./media.model";
-import { outsideFolder, requireStorage, uploadDriver } from "./media.storage";
+import * as repo from "./media.repository";
+import { requireStorage, uploadDriver } from "./media.storage";
 
 /** One call copies for about this long, so it ends before a host's time limit. */
 const STEP_MS = 8_000;
@@ -45,13 +46,13 @@ interface Row {
 
 async function pointTo(driver: MediaDriver, files: Row[], actorId: string) {
   if (!files.length) return;
-  await db.$transaction(async (tx) => {
-    for (const { id, driver: from, pathname } of files)
-      // Nothing happens to a file that was deleted or moved meanwhile.
-      await tx.mediaAsset.updateMany({
-        where: { id, driver: from, pathname },
-        data: { driver, pathname: keyUnder(prefixOf(driver), pathname) },
-      });
+  await transaction(async (tx) => {
+    for (const file of files)
+      await repo.relocate(
+        file,
+        { driver, pathname: keyUnder(prefixOf(driver), file.pathname) },
+        tx,
+      );
     await writeAudit(
       {
         actorId,
@@ -100,7 +101,7 @@ export async function syncMedia({
   mediaDriver,
   after,
 }: SyncMediaInput): Promise<SyncStep> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("storage");
   if (mediaDriver !== (await uploadDriver()))
     throw AppError.conflict(
       `New files don't go to ${DRIVER_LABELS[mediaDriver]} any more. Reload the page and try again.`,
@@ -109,23 +110,7 @@ export async function syncMedia({
   const sources = MEDIA_DRIVERS.filter(
     (name) => name !== mediaDriver && !problemOf(name),
   );
-  const files = await db.mediaAsset.findMany({
-    where: {
-      OR: [{ driver: { in: sources } }, outsideFolder(mediaDriver)],
-      ...(after && { id: { gt: after } }),
-    },
-    select: {
-      id: true,
-      fileName: true,
-      pathname: true,
-      mimeType: true,
-      size: true,
-      driver: true,
-      environment: true,
-    },
-    orderBy: { id: "asc" },
-    take: STEP_FILES,
-  });
+  const files = await repo.findToSync(mediaDriver, sources, after, STEP_FILES);
 
   const started = Date.now();
   const moved: typeof files = [];

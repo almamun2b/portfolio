@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
+import { breadcrumbJsonLd, serializeJsonLd } from "@/lib/jsonld";
 import { Container, PAGE_TOP } from "./container";
 import { PathTrail } from "./path-trail";
 import { SectionHeading } from "./section-heading";
@@ -7,6 +8,7 @@ import { SectionHeading } from "./section-heading";
 /** Top of an inner page: breadcrumb, the page's single h1, its intro, and optional extras. */
 export function PageHero({
   path,
+  name,
   title,
   highlight,
   description,
@@ -16,6 +18,8 @@ export function PageHero({
 }: {
   /** Address of the page without the first slash, e.g. "about". */
   path: string;
+  /** What search engines call it in the breadcrumb. */
+  name: string;
   title: ReactNode;
   highlight?: ReactNode;
   description?: ReactNode;
@@ -32,6 +36,17 @@ export function PageHero({
         className,
       )}
     >
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: serializeJsonLd(
+            breadcrumbJsonLd([
+              { name: "Home", path: "/" },
+              { name, path: `/${path}` },
+            ]),
+          ),
+        }}
+      />
       <div
         aria-hidden="true"
         className="absolute -top-24 left-1/4 -z-10 size-[24rem] rounded-full bg-primary opacity-[0.1] blur-[70px]"

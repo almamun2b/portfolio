@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { SearchInput } from "@/components/ui/search-input";
 import { projectCategoryListParamsSchema } from "@/lib/schemas/project-categories";
 import { first, firstOf, withParams } from "@/lib/url-state";
-import { requireAdmin } from "@/server/modules/auth/auth.guard";
+import { requireAccess } from "@/server/modules/auth/auth.guard";
 import { listProjectCategories } from "@/server/modules/project-categories/project-categories.service";
 import { AddProjectCategoryButton } from "./_components/add-project-category-button";
 import { ProjectCategoriesTable } from "./_components/project-categories-table";
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Project categories" };
 export default async function ProjectCategoriesPage({
   searchParams,
 }: PageProps<"/admin/project-categories">) {
-  await requireAdmin();
+  await requireAccess("projectCategories");
   const query = await searchParams;
   const params = projectCategoryListParamsSchema.parse(
     firstOf(query, ["page", "limit", "searchTerm", "sortBy", "sortOrder"]),

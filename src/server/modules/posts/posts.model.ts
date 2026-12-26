@@ -29,19 +29,27 @@ export const postSelect = {
 
 export type PostRow = Prisma.PostGetPayload<{ select: typeof postSelect }>;
 
-/** Everything but the text, which can be large. */
-export function toPostSummary({ body: _body, ...post }: PostDTO) {
-  return post;
-}
+/** For lists: everything but the article itself, which can be large. */
+export const postSummarySelect = {
+  ...postSelect,
+  body: false,
+} satisfies Prisma.PostSelect;
+
+export type PostSummaryRow = Prisma.PostGetPayload<{
+  select: typeof postSummarySelect;
+}>;
 
 export function toPostDTO(row: PostRow): PostDTO {
+  return { ...toPostSummary(row), body: row.body };
+}
+
+export function toPostSummary(row: PostSummaryRow): Omit<PostDTO, "body"> {
   return {
     id: row.id,
     slug: row.slug,
     language: row.language,
     title: row.title,
     excerpt: row.excerpt,
-    body: row.body,
     readingMinutes: readingMinutes(row.bodyText),
     coverUrl: row.coverUrl,
     coverAlt: row.coverAlt,

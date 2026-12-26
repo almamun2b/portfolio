@@ -10,6 +10,7 @@ import {
 } from "@/components/forms/form-fields";
 import { MultiSelectField } from "@/components/forms/multi-select-field";
 import { RichTextField } from "@/components/forms/rich-text-field";
+import { SaveBar } from "@/components/forms/save-bar";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { BackLink } from "@/components/ui/back-link";
 import { Card } from "@/components/ui/card";
@@ -20,6 +21,12 @@ import {
   updatePostAction,
 } from "@/server/modules/posts/posts.actions";
 import { CoverField } from "./cover-field";
+import { NOT_TYPED } from "./form-text";
+
+const loadCreateSchema = () =>
+  import("@/lib/schemas/posts").then((m) => m.createPostSchema);
+const loadUpdateSchema = () =>
+  import("@/lib/schemas/posts").then((m) => m.updatePostSchema);
 
 /**
  * One language of a post: its whole form, with its own save button. Without a
@@ -36,6 +43,7 @@ export function PostForm({
   onCategoriesChange,
   categories,
   onSaved,
+  sharedChanged,
   formRef,
 }: {
   language: PostLanguage;
@@ -48,15 +56,20 @@ export function PostForm({
   onCategoriesChange: (ids: string[]) => void;
   categories: { value: string; label: string }[];
   onSaved: (post: { id: string; slug: string }) => void;
+  /** The slug or the categories differ from what is saved. */
+  sharedChanged: boolean;
   formRef: Ref<HTMLFormElement>;
 }) {
-  const { name } = POST_LANGUAGE[language];
+  // What is typed is in the post's language, the labels around it in English.
+  const { name, tag } = POST_LANGUAGE[language];
   return (
     <ActionForm
       ref={formRef}
       action={postId ? updatePostAction : createPostAction}
+      schema={postId ? loadUpdateSchema : loadCreateSchema}
       successMessage={`${name} post ${postId ? "saved" : "created"}.`}
       onSuccess={onSaved}
+      guard={{ ignore: NOT_TYPED, also: sharedChanged }}
       className="flex flex-col gap-6"
       aria-label={`${name} post`}
     >
@@ -65,6 +78,7 @@ export function PostForm({
       <Card className="flex flex-col gap-5 p-5 sm:p-6">
         <TextField
           name="title"
+          lang={tag}
           label="Title"
           defaultValue={post?.title ?? ""}
           required
@@ -82,6 +96,7 @@ export function PostForm({
         />
         <TextareaField
           name="excerpt"
+          lang={tag}
           label="Summary"
           hint="Shown on the blog list and in search results (up to 320 characters)."
           defaultValue={post?.excerpt ?? ""}
@@ -90,8 +105,9 @@ export function PostForm({
         />
         <RichTextField
           name="body"
+          lang={tag}
           label="Post"
-          hint="Type / on an empty line for every block. Pasted and dropped pictures go to the media library."
+          hint="Type / on an empty line for every block. Pasted and dropped pictures are uploaded when you save."
           defaultValue={post?.body ?? ""}
         />
       </Card>
@@ -112,19 +128,21 @@ export function PostForm({
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <TextField
             name="seoTitle"
+            lang={tag}
             label="SEO title (optional)"
             hint="Up to 70 characters. Defaults to the title."
             defaultValue={post?.seoTitle ?? ""}
           />
           <TextField
             name="seoDescription"
+            lang={tag}
             label="SEO description (optional)"
             hint="Up to 170 characters. Defaults to the summary."
             defaultValue={post?.seoDescription ?? ""}
           />
         </div>
       </Card>
-      <Card className="flex flex-col gap-5 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-6">
+      <Card className="p-5 sm:p-6">
         <div className="w-full sm:max-w-56">
           <SelectField
             name="status"
@@ -137,13 +155,16 @@ export function PostForm({
             ]}
           />
         </div>
-        <div className="flex flex-col-reverse gap-3 sm:flex-row">
-          <BackLink href="/admin/blogs" label="Back to posts" text />
-          <SubmitButton pendingLabel="Saving">
-            <Save aria-hidden="true" /> {postId ? "Save" : "Create"} {name} post
-          </SubmitButton>
-        </div>
       </Card>
+      <SaveBar>
+        {/* A phone has the arrow beside the title, and little room here. */}
+        <div className="max-sm:hidden">
+          <BackLink href="/admin/blogs" label="Back to posts" text />
+        </div>
+        <SubmitButton pendingLabel="Saving">
+          <Save aria-hidden="true" /> {postId ? "Save" : "Create"} {name} post
+        </SubmitButton>
+      </SaveBar>
     </ActionForm>
   );
 }

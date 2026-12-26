@@ -12,8 +12,8 @@ export async function getCopyrightYear(): Promise<number> {
   return new Date().getFullYear();
 }
 
-/** When the site's pages last changed (the sitemap's lastModified). */
-export async function getSiteLastModified(): Promise<Date> {
+/** Today, for how long a current job has lasted. */
+export async function getToday(): Promise<Date> {
   "use cache";
   cacheLife("days");
   return new Date();

@@ -4,6 +4,7 @@ import { useEffect, useState, type KeyboardEvent, type RefObject } from "react";
 import { themeColor } from "@/lib/rich-text/colors";
 
 import type { TextSide } from "./align";
+import type { LetterCase } from "./change-case";
 import { clearFormat } from "./clear-format";
 import type { BlockCommand } from "./commands";
 import type { DialogName, ToolContext } from "./toolbar-items";
@@ -51,6 +52,7 @@ export function useEditorTools({
   const [ink, setInk] = useState<string>(themeColor("ink", "red"));
   const [mark, setMark] = useState<string | null>(null);
   const [side, setSide] = useState<TextSide>("center");
+  const [letterCase, setLetterCase] = useState<LetterCase>("upper");
   useFullScreen(ref, full);
 
   useEffect(() => {
@@ -71,6 +73,8 @@ export function useEditorTools({
     mark,
     side,
     setSide,
+    letterCase,
+    setLetterCase,
     open: setDialog,
     canPreview,
     finding,

@@ -19,6 +19,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
+  cancelLabel = "Cancel",
   tone = "default",
   confirmPhrase,
   pending = false,
@@ -30,6 +31,7 @@ export function ConfirmDialog({
   title: string;
   description: ReactNode;
   confirmLabel: string;
+  cancelLabel?: string;
   tone?: "default" | "warning" | "danger";
   confirmPhrase?: string;
   pending?: boolean;
@@ -80,22 +82,29 @@ export function ConfirmDialog({
               }}
               autoComplete="off"
               spellCheck={false}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? `${id}-error` : undefined}
             />
           </div>
         ) : null}
         {error ? (
-          <p role="alert" className="text-sm font-medium text-error">
+          <p
+            id={`${id}-error`}
+            role="alert"
+            className="text-sm font-medium text-error"
+          >
             {error}
           </p>
         ) : null}
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <Button
             variant="outline"
+            disabled={pending}
             onClick={() => {
               onOpenChange(false);
             }}
           >
-            Cancel
+            {cancelLabel}
           </Button>
           <Button
             onClick={onConfirm}

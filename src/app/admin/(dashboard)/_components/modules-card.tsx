@@ -1,7 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { NAV_ITEMS } from "@/components/admin/nav-config";
+import { NAV_ITEMS, navVisibility } from "@/components/admin/nav-config";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -17,7 +17,7 @@ export function ModulesCard() {
       <CardContent>
         <ul className="flex flex-col gap-2">
           {modules.map((item) => (
-            <li key={item.href}>
+            <li key={item.href} className={navVisibility(item)}>
               <Link
                 href={(item.start ?? item.href) as Route}
                 className="group flex items-center gap-3 rounded-2xl border border-transparent px-3 py-2.5 transition-colors hover:border-border-strong hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
@@ -30,7 +30,7 @@ export function ModulesCard() {
                   <span className="block truncate text-sm font-medium">
                     {item.label}
                   </span>
-                  <span className="block truncate text-xs text-muted-foreground">
+                  <span className="block text-xs text-muted-foreground">
                     {item.description}
                   </span>
                 </span>

@@ -5,7 +5,7 @@ import { ButtonLink } from "@/components/ui/button-link";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { formatDateTime } from "@/lib/format";
-import { requireAdmin } from "@/server/modules/auth/auth.guard";
+import { requireAccess } from "@/server/modules/auth/auth.guard";
 import { getMessageById } from "@/server/modules/messages/messages.service";
 import { MessageActions } from "../_components/message-actions";
 import { MessageStatusBadge } from "../_components/message-status-badge";
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Message" };
 export default async function MessagePage({
   params,
 }: PageProps<"/admin/messages/[id]">) {
-  await requireAdmin();
+  await requireAccess("messages");
   const { id } = await params;
   const message = await getMessageById(id);
   if (!message) notFound();

@@ -87,7 +87,7 @@ export function BlockSelect({
         <DropdownMenuTrigger className="w-full">
           <button
             type="button"
-            aria-label="Block type"
+            aria-label={`${current.label}, block type`}
             className="flex h-8 w-full items-center gap-2 rounded-lg border border-input bg-card px-2.5 text-left text-xs font-medium text-foreground transition-colors hover:border-primary/70 focus-visible:outline-2 focus-visible:outline-ring"
           >
             <CurrentIcon

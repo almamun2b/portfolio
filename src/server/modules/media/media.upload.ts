@@ -19,8 +19,8 @@ import {
 import { matchesSignature, SIGNATURE_BYTES } from "@/lib/media/signature";
 import type { PrepareUploadInput, SaveUploadInput } from "@/lib/schemas/media";
 import { writeAudit } from "@/server/core/audit";
-import { db } from "@/server/core/db";
 import { AppError } from "@/server/core/errors/app-error";
+import { transaction } from "@/server/core/transaction";
 import { logger } from "@/server/core/logger";
 import {
   here,
@@ -30,10 +30,12 @@ import {
   type MediaStorage,
   type UploadRequest,
 } from "@/server/core/storage";
-import { assertAdmin } from "@/server/modules/auth/auth.guard";
+import { assertAccess } from "@/server/modules/auth/auth.guard";
 import { reserveAddress, type Address } from "./media.addresses";
 import { firstBytes } from "./media.bytes";
-import { driverOf, mediaSelect, toMediaDTO } from "./media.model";
+import * as addresses from "./media-address.repository";
+import { toMediaDTO } from "./media.model";
+import * as repo from "./media.repository";
 import { requireStorage, uploadDriver } from "./media.storage";
 
 // An upload takes three steps, because a Vercel function can't receive more
@@ -75,37 +77,11 @@ export type UploadTarget = UploadRequest & {
   driver: MediaDriver;
 };
 
-/** The oldest public file made from the same original, if it can still be opened. */
-async function findCopy(fingerprint: string): Promise<MediaDTO | null> {
-  const rows = await db.mediaAsset.findMany({
-    where: { fingerprint, visibility: "PUBLIC" },
-    select: { ...mediaSelect, pathname: true },
-    orderBy: { createdAt: "asc" },
-    take: 5,
-  });
-  for (const row of rows) {
-    const driver = driverOf(row.driver);
-    if (problemOf(driver)) continue;
-    const storage = await openStorage(driver);
-    if ((await storage.stat(row.pathname)) !== null) return toMediaDTO(row);
-  }
-  return null;
-}
-
-/**
- * Step 1: checks the file's name and size, and says where to send it. With
- * `reuse` (what is pasted into the editor) a file the library has already is
- * the answer instead, and nothing is sent.
- */
+/** Step 1: checks the file's name and size, and says where to send it. */
 export async function prepareUpload(
   input: PrepareUploadInput,
-): Promise<{ target: UploadTarget } | { existing: MediaDTO }> {
-  await assertAdmin();
-  const existing =
-    input.reuse && input.visibility === "PUBLIC"
-      ? await findCopy(input.reuse)
-      : null;
-  if (existing) return { existing };
+): Promise<UploadTarget> {
+  await assertAccess("media");
   const rule = mediaRule(input.name);
   const problem = checkMediaFile({ ...input, type: rule?.mimeType ?? "" });
   if (!rule || problem)
@@ -125,7 +101,7 @@ export async function prepareUpload(
     mimeType: rule.mimeType,
     size: input.size,
   });
-  return { target: { ...request, pathname, driver } };
+  return { ...request, pathname, driver };
 }
 
 /** A file that arrived in tmp/ and is what it says it is. */
@@ -233,30 +209,26 @@ export async function saveUpload({
   driver,
   ...details
 }: SaveUploadInput): Promise<MediaDTO> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("media");
   const file = await checkArrived({ pathname, driver });
   const created = await keepArrived(
     file,
     fileNameOf(details.name) ?? "file",
     (address, columns) =>
-      db.$transaction(async (tx) => {
-        const row = await tx.mediaAsset.create({
-          data: {
+      transaction(async (tx) => {
+        const row = await repo.create(
+          {
             ...columns,
             visibility: file.visibility,
             name: titleOf(details.name),
             width: details.width ?? null,
             height: details.height ?? null,
             duration: details.duration ?? null,
-            fingerprint: details.fingerprint ?? null,
             uploadedById: actor.id,
           },
-          select: mediaSelect,
-        });
-        await tx.mediaAddress.update({
-          where: { path: address.path },
-          data: { mediaId: row.id },
-        });
+          tx,
+        );
+        await addresses.assign(address.path, row.id, tx);
         await writeAudit(
           {
             actorId: actor.id,

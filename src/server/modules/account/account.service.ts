@@ -1,10 +1,13 @@
 import "server-only";
 import { writeAudit } from "@/server/core/audit";
-import { db } from "@/server/core/db";
 import { AppError } from "@/server/core/errors/app-error";
+import { transaction } from "@/server/core/transaction";
 import { hashPassword, verifyPassword } from "@/server/core/password";
 import { consume, minutes } from "@/server/core/rate-limit";
-import { assertAdmin } from "@/server/modules/auth/auth.guard";
+import { assertAccess } from "@/server/modules/auth/auth.guard";
+import * as media from "../media/media.repository";
+import * as sessions from "../sessions/sessions.repository";
+import * as users from "../users/users.repository";
 
 /** Own password: needs the current one; other devices are signed out. */
 export async function changeOwnPassword(
@@ -12,17 +15,14 @@ export async function changeOwnPassword(
   newPassword: string,
   currentSessionId: string,
 ): Promise<{ userId: string }> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("account");
   const limit = await consume(`pwchange:${actor.id}`, 5, 15 * 60 * 1000);
   if (!limit.allowed) {
     throw AppError.rateLimited(
       `Too many attempts. Try again in about ${String(minutes(limit.retryAfterSec))} minutes.`,
     );
   }
-  const row = await db.user.findUnique({
-    where: { id: actor.id },
-    select: { passwordHash: true },
-  });
+  const row = await users.findCredentials({ id: actor.id });
   const ok = row?.passwordHash
     ? await verifyPassword(row.passwordHash, currentPassword)
     : false;
@@ -38,19 +38,13 @@ export async function changeOwnPassword(
     });
   }
   const passwordHash = await hashPassword(newPassword);
-  await db.$transaction(async (tx) => {
-    await tx.user.update({
-      where: { id: actor.id },
-      data: { passwordHash, passwordChangedAt: new Date() },
-    });
-    await tx.session.updateMany({
-      where: {
-        userId: actor.id,
-        revokedAt: null,
-        id: { not: currentSessionId },
-      },
-      data: { revokedAt: new Date() },
-    });
+  await transaction(async (tx) => {
+    await users.update(
+      actor.id,
+      { passwordHash, passwordChangedAt: new Date() },
+      tx,
+    );
+    await sessions.revokeAll(actor.id, currentSessionId, tx);
     await writeAudit(
       {
         actorId: actor.id,
@@ -68,21 +62,14 @@ export async function changeOwnPassword(
 export async function setProfileImage(
   mediaId: string | null,
 ): Promise<{ userId: string }> {
-  const actor = await assertAdmin();
+  const actor = await assertAccess("account");
   if (mediaId) {
-    const image = await db.mediaAsset.findUnique({
-      where: { id: mediaId },
-      select: { kind: true, visibility: true },
-    });
+    const image = await media.findById(mediaId);
     if (image?.kind !== "IMAGE" || image.visibility !== "PUBLIC")
       throw AppError.badRequest("Choose a public image from the library.");
   }
-  await db.$transaction(async (tx) => {
-    await tx.user.update({
-      where: { id: actor.id },
-      data: { imageId: mediaId },
-      select: { id: true },
-    });
+  await transaction(async (tx) => {
+    await users.update(actor.id, { imageId: mediaId }, tx);
     await writeAudit(
       {
         actorId: actor.id,

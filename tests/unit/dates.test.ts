@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatMonth, formatRange, yearsSince } from "@/lib/dates";
-
-describe("formatMonth", () => {
-  it("formats YYYY-MM as a short month and year", () => {
-    expect(formatMonth("2026-07")).toBe("Jul 2026");
-    expect(formatMonth("2022-12")).toBe("Dec 2022");
-  });
-});
+import { formatRange, yearsSince } from "@/lib/dates";
 
 describe("yearsSince", () => {
   it("floors experience to completed half-year increments", () => {

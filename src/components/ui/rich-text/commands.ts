@@ -7,23 +7,22 @@ import {
   Heading2,
   Heading3,
   Heading4,
-  Image,
-  ImagePlus,
   Info,
   List,
   ListOrdered,
   type LucideIcon,
   Minus,
-  MonitorPlay,
-  Music,
   Pilcrow,
   Quote,
   Table,
   TextQuote,
-  Video,
 } from "lucide-react";
 
-import type { PickMedia } from "./nodes";
+import {
+  MEDIA_NAMES,
+  mediaCommands,
+  type MediaSources,
+} from "./media-commands";
 
 export interface BlockCommand {
   title: string;
@@ -31,7 +30,7 @@ export interface BlockCommand {
   keywords: string;
   icon: LucideIcon;
   run: (editor: Editor, range?: Range) => void;
-  /** Cannot be used here (media blocks without a media library). */
+  /** Cannot be used here (media without a place to keep it). */
   disabled?: boolean;
 }
 
@@ -41,77 +40,7 @@ const at = (editor: Editor, range?: Range) => {
   return range ? chain.deleteRange(range) : chain;
 };
 
-const mediaCommand = (
-  kind: "IMAGE" | "VIDEO",
-  pick?: PickMedia,
-): BlockCommand => ({
-  title: kind === "IMAGE" ? "Image" : "Video",
-  keywords: "media upload picture file",
-  icon: kind === "IMAGE" ? Image : Video,
-  disabled: !pick,
-  run: (editor, range) => {
-    at(editor, range).run();
-    if (!pick) return;
-    void pick(kind).then((file) => {
-      if (!file) return;
-      editor
-        .chain()
-        .focus()
-        .insertContent({
-          type: kind === "IMAGE" ? "mediaImage" : "mediaVideo",
-          attrs: {
-            mediaId: file.id,
-            src: file.src,
-            alt: file.alt,
-            caption: "",
-          },
-        })
-        .run();
-    });
-  },
-});
-
-/** Which "from a web address" dialog to open. */
-export type UrlMediaKind = "image" | "video" | "audio";
-
-const URL_COMMANDS: Record<
-  UrlMediaKind,
-  { title: string; keywords: string; icon: LucideIcon }
-> = {
-  image: {
-    title: "Image from URL",
-    keywords: "picture photo link web address https",
-    icon: ImagePlus,
-  },
-  video: {
-    title: "Video from URL",
-    keywords: "youtube vimeo mp4 embed link web address https",
-    icon: MonitorPlay,
-  },
-  audio: {
-    title: "Audio from URL",
-    keywords: "sound music podcast mp3 link web address https",
-    icon: Music,
-  },
-};
-
-/** Image / Video / Audio from a web address: no media library needed, the dialog does the asking. */
-const urlCommand = (
-  kind: UrlMediaKind,
-  open?: (kind: UrlMediaKind) => void,
-): BlockCommand => ({
-  ...URL_COMMANDS[kind],
-  disabled: !open,
-  run: (editor, range) => {
-    at(editor, range).run();
-    open?.(kind);
-  },
-});
-
-export function blockCommands(
-  pickMedia?: PickMedia,
-  openUrlMedia?: (kind: UrlMediaKind) => void,
-): BlockCommand[] {
+export function blockCommands(sources: MediaSources = {}): BlockCommand[] {
   const command = (
     title: string,
     keywords: string,
@@ -161,11 +90,7 @@ export function blockCommands(
     command("Divider", "line rule separator", Minus, (e, r) =>
       at(e, r).setHorizontalRule().run(),
     ),
-    mediaCommand("IMAGE", pickMedia),
-    mediaCommand("VIDEO", pickMedia),
-    urlCommand("image", openUrlMedia),
-    urlCommand("video", openUrlMedia),
-    urlCommand("audio", openUrlMedia),
+    ...MEDIA_NAMES.flatMap((name) => mediaCommands(name, sources)),
   ];
 }
 
