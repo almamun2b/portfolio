@@ -1,3 +1,4 @@
+import type { Prisma } from "@/generated/prisma/client";
 import type { Paginated, UserDTO } from "@/lib/dto";
 import type {
   CreateUserInput,
@@ -153,12 +154,20 @@ export async function updateUser(input: UpdateUserInput): Promise<UserDTO> {
   }
 }
 
-/** Refuses to leave the system without an active admin. */
-async function assertAnotherActiveAdmin(excludeId: string): Promise<void> {
-  const others = await db.user.count({
-    where: { id: { not: excludeId }, status: "ACTIVE", role: "ADMIN" },
-  });
-  if (others === 0) {
+/**
+ * Refuses to leave the system without an active admin. The rows stay locked
+ * until the transaction ends, so two admins who disable or delete each other at
+ * the same moment take turns, and the second one is refused.
+ */
+async function assertAnotherActiveAdmin(
+  tx: Prisma.TransactionClient,
+  excludeId: string,
+): Promise<void> {
+  const active = await tx.$queryRaw<{ id: string }[]>`
+    SELECT "id" FROM "User"
+    WHERE "status" = 'ACTIVE' AND "role" = 'ADMIN'
+    ORDER BY "id" FOR UPDATE`;
+  if (!active.some(({ id }) => id !== excludeId)) {
     throw AppError.conflict("At least one active admin must remain.");
   }
 }
@@ -177,9 +186,9 @@ export async function setUserStatus(
   });
   if (!target) throw gone();
   if (target.status === status) return toUserDTO(target);
-  if (status === "DISABLED") await assertAnotherActiveAdmin(id);
 
   const row = await db.$transaction(async (tx) => {
+    if (status === "DISABLED") await assertAnotherActiveAdmin(tx, id);
     const updated = await tx.user.update({
       where: { id },
       data: { status },
@@ -217,9 +226,9 @@ export async function deleteUser(id: string): Promise<void> {
     select: userSelect,
   });
   if (!target) throw gone();
-  if (target.status === "ACTIVE") await assertAnotherActiveAdmin(id);
 
   await db.$transaction(async (tx) => {
+    if (target.status === "ACTIVE") await assertAnotherActiveAdmin(tx, id);
     await writeAudit(
       {
         actorId: actor.id,
