@@ -1,6 +1,7 @@
 "use client";
 
 import { CircleCheck, Send } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { ActionForm } from "@/components/forms/action-form";
 import { TextField, TextareaField } from "@/components/forms/form-fields";
@@ -157,7 +158,15 @@ function ContactForm({
       <Honeypot />
       <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="max-w-sm text-sm text-muted-foreground">
-          Your message is sent to me directly and I reply by email.
+          Your message is stored on this site for me to read, and I reply by
+          email. See the{" "}
+          <Link
+            href="/privacy-policy"
+            className="rounded-sm font-medium text-primary-strong underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            privacy policy
+          </Link>
+          .
         </p>
         <SubmitButton
           size="lg"

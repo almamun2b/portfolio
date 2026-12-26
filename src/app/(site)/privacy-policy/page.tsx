@@ -1,17 +1,19 @@
 import { LegalPage, LegalSection } from "@/components/layout/legal-page";
+import { LEGAL_UPDATED } from "@/lib/legal";
 import { pageMetadata } from "@/lib/metadata";
 import { getProfile } from "@/server/modules/content/profile.service";
 
 export const metadata = pageMetadata({
   title: "Privacy",
   description:
-    "What this portfolio does and doesn't collect: no accounts, no cookies, no analytics, and contact only through your own email or WhatsApp.",
+    "What this portfolio collects and why: the messages you send through the contact form, and no visitor accounts, analytics, or advertising trackers.",
   path: "/privacy-policy",
 });
 
-// Describe only what the site actually does. Update this page (and the date)
-// before adding analytics, a contact backend, or anything that sets cookies.
-const UPDATED = "2026-12-24";
+// Describe only what the site actually does. Update this page (and its date in
+// lib/legal.ts) before adding analytics, email notifications, or anything that
+// sets cookies. What a message stores: submitContactMessage() in
+// server/modules/messages.
 
 // Checked in dev: opening this page never waits (see (site)/layout.tsx).
 export const instant = true;
@@ -26,7 +28,7 @@ export default async function PrivacyPage() {
       title="Privacy"
       highlight="policy"
       description="This is a personal portfolio. It collects as little as it can, and this page lists all of it."
-      updated={UPDATED}
+      updated={LEGAL_UPDATED["privacy-policy"]}
     >
       <LegalSection title="Who runs this site">
         <p>
@@ -39,15 +41,15 @@ export default async function PrivacyPage() {
       <LegalSection title="What the site collects">
         <ul>
           <li>
-            <strong>No accounts and no stored messages.</strong> The contact
-            form doesn&apos;t send anything to this site. It opens a pre-filled
-            email in your own mail app (or Gmail or Outlook, if you choose), and
-            you decide whether to send it.
+            <strong>Messages you send.</strong> When you submit the contact
+            form, the site stores your name, email address, subject, and
+            message, with the date, your IP address, and your browser&apos;s
+            name and version. The last two are there to stop spam.
           </li>
           <li>
-            <strong>No cookies, analytics, or advertising trackers.</strong>{" "}
-            Fonts and scripts are served from this site, not from third-party
-            CDNs.
+            <strong>No analytics or advertising trackers.</strong> Visitors get
+            no cookies and need no account. Fonts and scripts are served from
+            this site, not from third-party CDNs.
           </li>
           <li>
             <strong>A few preferences in your browser.</strong> Your theme
@@ -55,6 +57,11 @@ export default async function PrivacyPage() {
             animations, and the blog language you pick are kept in your
             browser&apos;s local storage. They never leave your device; clear
             your site data to remove them.
+          </li>
+          <li>
+            <strong>Players in blog posts.</strong> A post can show a YouTube or
+            Vimeo video, or a picture from another website. Your browser then
+            loads it from that site, which sees your request.
           </li>
         </ul>
       </LegalSection>
@@ -77,10 +84,15 @@ export default async function PrivacyPage() {
 
       <LegalSection title="When you contact me">
         <p>
-          If you email me or message me on WhatsApp, I receive what you send and
-          use it only to reply and to discuss the role or project you wrote
-          about. I don&apos;t sell it, share it, or add you to a mailing list.
-          Ask at {email} and I&apos;ll delete our correspondence.
+          Whether you use the form, email, or WhatsApp, I use what you send only
+          to reply and to discuss the role or project you wrote about. I
+          don&apos;t sell it, share it, or add you to a mailing list. Messages
+          from the form stay in this site&apos;s database, behind my admin
+          sign-in, until I delete them.
+        </p>
+        <p>
+          Ask at {email} and I&apos;ll send you a copy of what I have or delete
+          it.
         </p>
       </LegalSection>
 
