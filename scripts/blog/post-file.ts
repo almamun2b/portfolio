@@ -10,10 +10,30 @@ import {
 import { postBodySchema } from "../../src/lib/schemas/posts";
 import { renderPost } from "./render";
 
-// Posts as files: content/blog/<slug>/post.<bn|en>.md, one per language, with
-// every field of the admin's post form above the text (content/blog/README.md).
+// Posts as files: content/blog/<NN>-<slug>/post.<bn|en>.md, one per language,
+// with every field of the admin's post form above the text
+// (content/blog/README.md).
 
 export const BLOG_DIR = path.resolve(import.meta.dirname, "../../content/blog");
+
+/**
+ * The parts of a folder's name. The number is the order to read and publish
+ * the posts in; it is no part of the slug, so an address never changes with it.
+ */
+export function splitFolder(name: string): {
+  number: string | null;
+  slug: string;
+} {
+  const match = /^(\d{2})-(.+)$/.exec(name);
+  return { number: match?.[1] ?? null, slug: match?.[2] ?? name };
+}
+
+/** Folder names in reading order. */
+const folders = () =>
+  readdirSync(BLOG_DIR, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map(({ name }) => name)
+    .sort();
 
 const text = z.string().trim().min(1);
 const metaSchema = z.strictObject({
@@ -122,7 +142,9 @@ export function parsePost(
   if (meta) {
     if (!cover) problems.push(`Cover not found: ${meta.cover}`);
     if (meta.slug !== slug)
-      problems.push(`slug: must be the folder's name, ${slug}`);
+      problems.push(
+        `slug: must be the folder's name without its number, ${slug}`,
+      );
     if (meta.language !== language)
       problems.push(`language: must be ${language} in ${fileName(language)}`);
     problems.push(...checkForm(meta, html));
@@ -134,9 +156,11 @@ export function readPost(
   slug: string,
   language: PostLanguage,
 ): PostFile | null {
-  const folder = path.join(BLOG_DIR, slug);
+  const name = folders().find((folder) => splitFolder(folder).slug === slug);
+  if (!name) return null;
+  const folder = path.join(BLOG_DIR, name);
   const file = path.join(folder, fileName(language));
-  if (path.dirname(folder) !== BLOG_DIR || !existsSync(file)) return null;
+  if (!existsSync(file)) return null;
   const { cover, ...post } = parsePost(
     readFileSync(file, "utf8"),
     slug,
@@ -152,15 +176,16 @@ export function readPost(
   };
 }
 
-/** Every folder with its copies; null marks a language that isn't written yet. */
+/** Every folder with its copies, in order; null marks a language that isn't written yet. */
 export function readPosts() {
-  return readdirSync(BLOG_DIR, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map(({ name }) => ({
-      slug: name,
+  return folders()
+    .map(splitFolder)
+    .map(({ number, slug }) => ({
+      number,
+      slug,
       copies: POST_LANGUAGES.map((language) => ({
         language,
-        post: readPost(name, language),
+        post: readPost(slug, language),
       })),
     }));
 }

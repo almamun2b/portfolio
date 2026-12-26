@@ -79,7 +79,7 @@ const problemList = (problems: string[]) =>
     : "";
 
 export function indexPage(posts: ReturnType<typeof readPosts>): string {
-  const rows = posts.map(({ slug, copies }) => {
+  const rows = posts.map(({ number, slug, copies }) => {
     const links = copies.map(({ language, post }) => {
       const { label, tag } = POST_LANGUAGE[language];
       if (!post) return `<li class="note">${label}: not written yet</li>`;
@@ -87,7 +87,7 @@ export function indexPage(posts: ReturnType<typeof readPosts>): string {
       const fix = count ? ` (${String(count)} to fix)` : "";
       return `<li><a href="${escape(postPath(post))}" lang="${tag}">${escape(post.meta?.title ?? label)}</a>${fix}</li>`;
     });
-    return `<h2>${escape(slug)}</h2><ul>${links.join("")}</ul>`;
+    return `<h2>${number ? `${number}. ` : ""}${escape(slug)}</h2><ul>${links.join("")}</ul>`;
   });
   return page(
     "Blog posts",
