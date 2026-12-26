@@ -51,6 +51,14 @@ export class AppError extends Error {
     return new AppError(HTTP_STATUS.CONFLICT, message, "CONFLICT", fieldErrors);
   }
 
+  static tooLarge(message = "The request body is too large.") {
+    return new AppError(
+      HTTP_STATUS.CONTENT_TOO_LARGE,
+      message,
+      "CONTENT_TOO_LARGE",
+    );
+  }
+
   static rateLimited(message: string) {
     return new AppError(HTTP_STATUS.TOO_MANY_REQUESTS, message, "RATE_LIMITED");
   }

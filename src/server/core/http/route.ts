@@ -12,6 +12,7 @@ import {
   getSession,
   type AdminUser,
 } from "@/server/modules/auth/auth.guard";
+import { assertSameOrigin, readBody } from "./request";
 import { fail, ok } from "./response";
 
 // The controller wrapper: authenticate, CSRF-check, parse params/query/body
@@ -23,8 +24,6 @@ type Params = Record<string, string | string[] | undefined>;
 export interface RouteContext {
   params: Promise<Params>;
 }
-
-const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 interface Parts<P, Q, B> {
   params: P;
@@ -72,27 +71,6 @@ function isPaginated(value: unknown): value is {
     typeof (value as { meta: { totalPage?: unknown } }).meta.totalPage ===
       "number"
   );
-}
-
-/** Cookie-authenticated writes must come from this site (CSRF defence in depth). */
-function assertSameOrigin(req: NextRequest): void {
-  if (SAFE_METHODS.has(req.method)) return;
-  const origin = req.headers.get("origin");
-  const site = req.headers.get("sec-fetch-site");
-  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
-  const crossSite = site === "cross-site";
-  const foreign = origin !== null && new URL(origin).host !== host;
-  if (crossSite || foreign)
-    throw AppError.forbidden("Cross-site request blocked.");
-}
-
-async function readBody(req: NextRequest): Promise<unknown> {
-  if (SAFE_METHODS.has(req.method)) return undefined;
-  try {
-    return (await req.json()) as unknown;
-  } catch {
-    throw AppError.badRequest("The request body must be valid JSON.");
-  }
 }
 
 function parse<S extends z.ZodType>(schema: S | undefined, value: unknown) {
