@@ -31,6 +31,7 @@ export function UserMenu({ user }: { user: MenuUser }) {
     <div className="border-t border-border px-3 py-1.5">
       <Dropdown
         label="Account menu"
+        named
         triggerClassName="flex h-11 w-full items-center gap-3 rounded-2xl px-2 text-left hover:bg-muted"
         trigger={
           <>
@@ -57,6 +58,7 @@ export function UserMenu({ user }: { user: MenuUser }) {
               aria-hidden="true"
               className="size-4 shrink-0 collapsed:hidden"
             />
+            <span className="sr-only">Account menu</span>
           </>
         }
       >

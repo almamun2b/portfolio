@@ -55,7 +55,8 @@ export function PostForm({
   sharedChanged: boolean;
   formRef: Ref<HTMLFormElement>;
 }) {
-  const { name } = POST_LANGUAGE[language];
+  // What is typed is in the post's language, the labels around it in English.
+  const { name, tag } = POST_LANGUAGE[language];
   return (
     <ActionForm
       ref={formRef}
@@ -71,6 +72,7 @@ export function PostForm({
       <Card className="flex flex-col gap-5 p-5 sm:p-6">
         <TextField
           name="title"
+          lang={tag}
           label="Title"
           defaultValue={post?.title ?? ""}
           required
@@ -88,6 +90,7 @@ export function PostForm({
         />
         <TextareaField
           name="excerpt"
+          lang={tag}
           label="Summary"
           hint="Shown on the blog list and in search results (up to 320 characters)."
           defaultValue={post?.excerpt ?? ""}
@@ -96,6 +99,7 @@ export function PostForm({
         />
         <RichTextField
           name="body"
+          lang={tag}
           label="Post"
           hint="Type / on an empty line for every block. Pasted and dropped pictures go to the media library."
           defaultValue={post?.body ?? ""}
@@ -118,12 +122,14 @@ export function PostForm({
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <TextField
             name="seoTitle"
+            lang={tag}
             label="SEO title (optional)"
             hint="Up to 70 characters. Defaults to the title."
             defaultValue={post?.seoTitle ?? ""}
           />
           <TextField
             name="seoDescription"
+            lang={tag}
             label="SEO description (optional)"
             hint="Up to 170 characters. Defaults to the summary."
             defaultValue={post?.seoDescription ?? ""}
@@ -145,7 +151,10 @@ export function PostForm({
         </div>
       </Card>
       <SaveBar>
-        <BackLink href="/admin/blogs" label="Back to posts" text />
+        {/* A phone has the arrow beside the title, and little room here. */}
+        <div className="max-sm:hidden">
+          <BackLink href="/admin/blogs" label="Back to posts" text />
+        </div>
         <SubmitButton pendingLabel="Saving">
           <Save aria-hidden="true" /> {postId ? "Save" : "Create"} {name} post
         </SubmitButton>

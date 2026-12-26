@@ -80,7 +80,7 @@
     "--border-glow": "rgb(14 116 144 / 0.5)",
     "--input": "rgb(14 116 144 / 0.6)",
     "--ring": "#0e7490",
-    "--success": "#047857",
+    "--success": "#046c4e",
     "--warning": "#b45309",
     "--error": "#be123c",
     "--header": "rgb(244 250 253 / 0.8)",

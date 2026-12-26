@@ -40,6 +40,8 @@ export interface RichTextEditorProps {
   onChange?: (doc: RichDoc) => void;
   onHtmlChange?: (html: string) => void;
   label: string;
+  /** The language it is written in, when that isn't the page's. */
+  lang?: string | undefined;
   invalid?: boolean;
   /** Opens the media library; without it there are no image or video blocks. */
   pickMedia?: PickMedia;
@@ -167,6 +169,7 @@ export function RichTextEditor({
   onChange,
   onHtmlChange,
   label,
+  lang,
   invalid,
   pickMedia,
   uploadMedia,
@@ -185,6 +188,7 @@ export function RichTextEditor({
         role: "textbox",
         "aria-multiline": "true",
         "aria-label": label,
+        ...(lang ? { lang } : {}),
       },
       ...(uploadMedia
         ? {

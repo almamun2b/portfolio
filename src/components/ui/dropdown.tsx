@@ -11,6 +11,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { useFormStatus } from "react-dom";
 import { moveFocus } from "./_internal/move-focus";
 import { floatingClass, useNativePopover } from "./_internal/use-floating";
 
@@ -30,14 +31,17 @@ const itemClass =
 export function Dropdown({
   label,
   trigger,
+  named = false,
   triggerRef,
   triggerClassName,
   align = "start",
   children,
 }: {
-  /** Accessible name of the trigger button. */
+  /** Accessible name of the menu, and of the trigger button unless `named`. */
   label: string;
   trigger: ReactNode;
+  /** What the button shows is its name already. */
+  named?: boolean;
   triggerRef?: RefObject<HTMLButtonElement | null>;
   triggerClassName?: string;
   align?: "start" | "end";
@@ -56,7 +60,7 @@ export function Dropdown({
           if (triggerRef) triggerRef.current = node;
         }}
         popoverTarget={id}
-        aria-label={label}
+        aria-label={named ? undefined : label}
         aria-haspopup="menu"
         aria-expanded={open}
         className={cn(
@@ -176,8 +180,15 @@ export function DropdownSubmit({
   children: ReactNode;
   className?: string;
 }) {
+  const { pending } = useFormStatus();
   return (
-    <button type="submit" role="menuitem" className={cn(itemClass, className)}>
+    <button
+      type="submit"
+      role="menuitem"
+      disabled={pending}
+      aria-busy={pending}
+      className={cn(itemClass, "disabled:cursor-progress", className)}
+    >
       {icon}
       {children}
     </button>

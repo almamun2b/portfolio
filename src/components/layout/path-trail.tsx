@@ -32,7 +32,7 @@ export function PathTrail({
     >
       <ol className="flex flex-wrap items-center">
         <li>
-          <Link href="/" aria-label="Home" className={link}>
+          <Link href="/" aria-label="~ Home" className={cn(link, "min-w-6")}>
             ~
           </Link>
         </li>

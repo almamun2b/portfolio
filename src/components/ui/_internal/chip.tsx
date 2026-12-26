@@ -23,8 +23,8 @@ export function Chip({
     <span
       aria-disabled={disabled}
       className={cn(
-        "inline-flex h-6 max-w-full items-center gap-1 rounded-full border border-border-strong bg-muted pl-2.5 text-xs font-medium text-primary-strong",
-        onRemove ? "pr-0.5" : "pr-2.5",
+        "inline-flex h-6 max-w-full items-center gap-0.5 rounded-full border border-border-strong bg-muted pl-2.5 text-xs font-medium text-primary-strong",
+        !onRemove && "pr-2.5",
         className,
       )}
     >
@@ -42,7 +42,7 @@ export function Chip({
             event.stopPropagation();
             onRemove();
           }}
-          className="grid size-5 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground transition-colors hover:bg-primary/15 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none"
+          className="grid size-6 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground transition-colors hover:bg-primary/15 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none"
         >
           <X aria-hidden="true" className="size-3" />
         </button>

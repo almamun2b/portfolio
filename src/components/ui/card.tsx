@@ -54,9 +54,14 @@ export function CardHeader({ className, ...props }: ComponentProps<"div">) {
   );
 }
 
-export function CardTitle({ className, ...props }: ComponentProps<"h3">) {
+/** `as`: a card straight below the page title is an h2, one inside a section an h3. */
+export function CardTitle({
+  as: Heading = "h2",
+  className,
+  ...props
+}: ComponentProps<"h2"> & { as?: "h2" | "h3" }) {
   return (
-    <h3
+    <Heading
       className={cn(
         "text-lg leading-snug font-semibold text-foreground",
         className,

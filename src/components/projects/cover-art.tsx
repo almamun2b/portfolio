@@ -12,8 +12,9 @@ export function CoverArt({ kind, slug }: { kind: CoverArtKind; slug: string }) {
   const lines = copy?.lines ?? [];
   return (
     <div className="relative size-full overflow-hidden bg-cover-glow p-4 pb-9 sm:p-5 sm:pb-10">
-      {/* Content is clipped above the bottom strip the tag lives in. */}
-      <div className="size-full overflow-hidden">
+      {/* Made-up text of a made-up screen, so only the tag is read out. The
+          content is clipped above the bottom strip the tag lives in. */}
+      <div aria-hidden="true" className="size-full overflow-hidden">
         {kind === "terminal" ? <Terminal lines={lines} /> : null}
         {kind === "dashboard" ? <Dashboard lines={lines} /> : null}
         {kind === "inbox" ? <Inbox lines={lines} /> : null}

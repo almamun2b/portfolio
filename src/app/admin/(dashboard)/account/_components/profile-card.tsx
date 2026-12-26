@@ -55,7 +55,6 @@ export function ProfileCard({
         <div className="flex min-w-0 flex-1 items-center gap-5">
           <button
             type="button"
-            aria-label="Change profile picture"
             disabled={saving}
             onClick={() => void choose()}
             className="group relative flex shrink-0 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ring disabled:cursor-progress"
@@ -67,6 +66,7 @@ export function ProfileCard({
               size="xl"
               loading={saving}
             />
+            <span className="sr-only">Change profile picture</span>
             <span className="absolute right-0 bottom-0 grid size-7 place-items-center rounded-full border border-border-strong bg-card-solid text-primary-strong transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
               <Camera aria-hidden="true" className="size-4" />
             </span>

@@ -69,7 +69,10 @@ export function ProjectForm({
         </div>
       </Card>
       <SaveBar>
-        <BackLink href="/admin/projects" label="Back to projects" text />
+        {/* A phone has the arrow beside the title, and little room here. */}
+        <div className="max-sm:hidden">
+          <BackLink href="/admin/projects" label="Back to projects" text />
+        </div>
         <SubmitButton pendingLabel="Saving">
           <Save aria-hidden="true" />{" "}
           {project ? "Save project" : "Create project"}

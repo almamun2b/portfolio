@@ -45,11 +45,14 @@ export function RichTextField({
   label,
   hint,
   defaultValue = "",
+  lang,
 }: {
   name: string;
   label: ReactNode;
   hint?: ReactNode;
   defaultValue?: string;
+  /** The language of the text, not of the label. */
+  lang?: string;
   placeholder?: string;
 }) {
   const id = useId();
@@ -77,6 +80,7 @@ export function RichTextField({
         uploadMedia={uploadMedia}
         renderPreview={renderPreview}
         label={typeof label === "string" ? label : "Post content"}
+        lang={lang}
         invalid={Boolean(error)}
       />
       <input type="hidden" name={name} value={html} />

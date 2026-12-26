@@ -139,7 +139,7 @@ function SlideStage({
     <button
       type="button"
       onClick={onOpen}
-      aria-label={`Enlarge: ${shot.alt}`}
+      aria-label={`${shot.device}: enlarge ${shot.alt}`}
       className="group relative block aspect-[16/10] w-full cursor-zoom-in focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring"
     >
       <Image
