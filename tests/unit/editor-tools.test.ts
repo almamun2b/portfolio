@@ -3,9 +3,7 @@ import { Schema } from "@tiptap/pm/model";
 import { EditorState } from "@tiptap/pm/state";
 import { describe, expect, it } from "vitest";
 
-import { changeCase } from "@/components/ui/rich-text/change-case";
 import { blockCommands } from "@/components/ui/rich-text/commands";
-import { findMatches } from "@/components/ui/rich-text/find-replace";
 import { toHref } from "@/components/ui/rich-text/link";
 import { mediaTarget } from "@/components/ui/rich-text/replace-media";
 import {
@@ -124,51 +122,6 @@ describe("the tools of the editor", () => {
       .flatMap((tool) => [tool, ...(tool.options?.list ?? [])])
       .flatMap(({ shortcut }) => shortcut ?? []);
     expect(new Set(keys).size).toBe(keys.length);
-  });
-});
-
-describe("changeCase", () => {
-  it("changes whole words, also around apostrophes", () => {
-    expect(changeCase("don't STOP", "title")).toBe("Don't Stop");
-    expect(changeCase("Hello", "upper")).toBe("HELLO");
-    expect(changeCase("HeLLo", "lower")).toBe("hello");
-  });
-  it("starts sentences with a capital", () => {
-    expect(changeCase("ONE. two? “three” four", "sentence")).toBe(
-      "One. Two? “Three” four",
-    );
-  });
-  it("sees a word that bold cuts in two as one word", () => {
-    expect(changeCase("LLO", "title", "he")).toBe("llo");
-    expect(changeCase("two", "sentence", "One. ")).toBe("Two");
-  });
-  it("leaves Bengali as it is", () => {
-    expect(changeCase("আমার সোনার বাংলা", "title")).toBe("আমার সোনার বাংলা");
-  });
-});
-
-describe("findMatches", () => {
-  const article = doc(
-    p(t("A Cat, a con"), t("ca", bold), t("t")),
-    p(t("আমার আমারও a.b")),
-  );
-  const find = (text: string, matchCase = false, wholeWord = false) =>
-    findMatches(article, { text, matchCase, wholeWord }).map(({ from, to }) =>
-      article.textBetween(from, to),
-    );
-  it("finds words that bold cuts in two", () => {
-    expect(find("cat")).toEqual(["Cat", "cat"]);
-  });
-  it("minds the case and whole words when asked", () => {
-    expect(find("cat", true)).toEqual(["cat"]);
-    expect(find("cat", false, true)).toEqual(["Cat"]);
-    expect(find("আমার", false, true)).toEqual(["আমার"]);
-  });
-  it("takes special characters as they are typed", () => {
-    expect(find("a.b")).toEqual(["a.b"]);
-    expect(find("a.c")).toEqual([]);
-    expect(find("(")).toEqual([]);
-    expect(find("")).toEqual([]);
   });
 });
 

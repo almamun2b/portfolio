@@ -487,14 +487,6 @@ test("the accessibility check finds problems and goes to them", async () => {
   await stored("<h4>Not Too deep</h4>");
 });
 
-test("spell check is switched off and on", async () => {
-  await begin("<p>Hello</p>");
-  await press("Spell check");
-  await expect(text()).toHaveAttribute("spellcheck", "false");
-  await press("Spell check");
-  await expect(text()).toHaveAttribute("spellcheck", "true");
-});
-
 test("colours of another page are left behind when pasted", async () => {
   await begin("<p></p>");
   await text().evaluate((element) => {

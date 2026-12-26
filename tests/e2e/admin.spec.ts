@@ -249,6 +249,39 @@ test.describe("signed in", () => {
     await expectNoSeriousA11yIssues(page);
   });
 
+  test("every list can be read to its last row and page link", async ({
+    page,
+  }) => {
+    await signInAsAdmin(page);
+    const { width = 0 } = page.viewportSize() ?? {};
+    for (const path of [
+      "projects",
+      "project-categories",
+      "blogs",
+      "blog-categories",
+      "messages",
+      "users",
+      "audit-log",
+    ]) {
+      await page.goto(`/admin/${path}`);
+      const row = page.getByRole("table").getByRole("row").last();
+      // An empty list has no table.
+      if ((await row.count()) === 0) continue;
+      await row.scrollIntoViewIfNeeded();
+      for (const cell of await row.getByRole("cell").all()) {
+        await expect(cell, path).toBeInViewport();
+        const box = await cell.boundingBox();
+        expect(box?.x, path).toBeGreaterThanOrEqual(0);
+        expect((box?.x ?? 0) + (box?.width ?? 0), path).toBeLessThanOrEqual(
+          width,
+        );
+      }
+      const foot = page.getByText(/^Showing/).filter({ visible: true });
+      await foot.scrollIntoViewIfNeeded();
+      await expect(foot, path).toBeInViewport();
+    }
+  });
+
   test("a page arrives finished, with nothing filled in later", async ({
     page,
   }) => {

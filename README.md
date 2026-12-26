@@ -50,6 +50,8 @@ Sessions end after 12 hours, or after 60 minutes without activity, and can be re
 | `pnpm db:migrate`              | Create and apply a migration in development                                                                                           |
 | `pnpm db:push`                 | Push the schema without a migration (prototyping only)                                                                                |
 | `pnpm db:seed`                 | Run `prisma/seed.ts` (creates the default admin)                                                                                      |
+| `pnpm db:deploy`               | Apply pending migrations (the build does it too)                                                                                      |
+| `pnpm db:studio`               | Browse the database                                                                                                                   |
 
 ## Project layout
 

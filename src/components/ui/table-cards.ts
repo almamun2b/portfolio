@@ -19,11 +19,11 @@ export const CARD_LEAD =
   "max-lg:col-start-1 max-lg:row-start-1 max-lg:w-auto max-lg:self-start max-lg:p-0 max-lg:pr-3";
 
 // Long text takes a second line instead of being cut off. Also in the table of
-// a small laptop, where one-line cells would push the last columns out of sight.
+// a laptop, where one-line cells would push the last columns out of sight.
 const WRAP =
-  "max-xl:[&_.truncate]:max-w-none max-xl:[&_.truncate]:wrap-anywhere max-xl:[&_.truncate]:whitespace-normal";
+  "max-2xl:[&_.truncate]:max-w-none max-xl:[&_.truncate]:wrap-anywhere max-2xl:[&_.truncate]:whitespace-normal";
 
-export const CARD_TITLE = `lg:max-xl:min-w-44 max-lg:col-start-2 max-lg:row-start-1 max-lg:self-center max-lg:p-0 ${WRAP}`;
+export const CARD_TITLE = `lg:max-2xl:min-w-44 max-lg:col-start-2 max-lg:row-start-1 max-lg:self-center max-lg:p-0 ${WRAP}`;
 
 export const CARD_ACTIONS =
   "max-lg:col-start-3 max-lg:row-start-1 max-lg:self-start max-lg:p-0 max-lg:pl-3";

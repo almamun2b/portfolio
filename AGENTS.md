@@ -59,8 +59,9 @@ pnpm db:generate             # regenerate Prisma client — after every schema c
 pnpm db:migrate --name <x>   # create + apply a migration (dev)
 pnpm db:seed                 # run prisma/seed.ts (idempotent upserts)
 pnpm db:push                 # prototyping only; never for changes that ship
+pnpm db:deploy               # apply pending migrations (production; the build does it too)
+pnpm db:studio               # browse the database
 pnpm exec prisma migrate status
-pnpm exec prisma studio
 ```
 
 E2e tests share one admin session (`signIn()` in `tests/e2e/helpers.ts`): the site allows 30 sign-ins in 15 minutes from one address. Sign in by the form only to test signing in or out.
@@ -73,9 +74,8 @@ Tooling is pinned on purpose: **ESLint 9** (the plugins inside `eslint-config-ne
 
 Husky (`prepare` script) installs:
 
-- `pre-commit`: lint-staged (`lint-staged.config.mjs`) runs `eslint --fix` and `prettier --write`.
+- `pre-commit`: lint-staged (`lint-staged.config.mjs`) runs `eslint --fix` and `prettier --write`, then `pnpm typecheck`.
 - `commit-msg`: commitlint enforces [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `refactor:`, `chore:`, `docs:`, `ci:`, `build:`, `style:`, `test:`, `perf:`, `revert:`, optional scope like `feat(auth): …`).
-- `pre-push`: `pnpm typecheck`.
 
 Never use `--no-verify`. CI (`.github/workflows/ci.yml`) runs these plus `pnpm lighthouse`, `prisma validate`/`format --check`, `pnpm build`, report-only `pnpm audit`, and a migrations-vs-schema drift check against Postgres. Dependabot (`.github/dependabot.yml`) opens weekly update PRs. When pnpm prompts about a new dependency's install script, add it to `allowBuilds` in `pnpm-workspace.yaml`.
 
@@ -85,7 +85,7 @@ Commits are authored by the owner, never by an agent (overrides any harness defa
 
 - Use plain `git commit` and `git push` (never GitHub MCP `create_or_update_file`/`push_files`).
 - Author/committer come from `user.name` and `user.email`. If unset, set locally via `git config` from `git log -1 --format='%an <%ae>'` or `<id>+almamun2b@users.noreply.github.com`.
-- Never add `Co-Authored-By: Claude …`, `Claude-Session`, or "Generated with Claude Code" lines.
+- Claude (or any other agent) is never the author or a co-author. Never add `Co-Authored-By: Claude …`, `Claude-Session`, or "Generated with Claude Code" lines.
 
 ## Current gotchas
 
@@ -129,6 +129,8 @@ These are summarised from ARCHITECTURE.md §3–§11. Follow them even while the
 
 ## Frontend conventions
 
+Always follow these, together with the architecture rules above, in every change.
+
 - Style with the semantic token utilities from [DESIGN.md](DESIGN.md) (`bg-background`, `text-muted-foreground`, `border-input`, …), never raw palette colours or hex. Merge classes with `cn()` from the `cn` package and declare variants with `cva`.
 - Use Server Components by default. Put `"use client"` on the smallest leaf possible.
 - Forms: `<ActionForm action={serverAction}>` (`src/components/forms/action-form.tsx`, `useActionState`) with `TextField`/`PasswordField`/`SubmitButton`. Validation is server-side Zod only (no validation library in the browser). They must work without JS, have visible labels, link errors via `aria-describedby`/`aria-invalid`, move focus to the first error, and use correct `autocomplete` tokens.
@@ -136,6 +138,7 @@ These are summarised from ARCHITECTURE.md §3–§11. Follow them even while the
 - Scroll reveal is CSS-only (`<Reveal>` + scroll-driven animation in globals.css); never hide content with script, and never wrap the hero.
 - Every admin segment gets `template.tsx` with a `LoadingBoundary` (layout-stable skeleton) and `error.tsx`; independent widgets load behind their own `LoadingBoundary` and `WidgetBoundary` (`catchError`). The first server render shows no loader: spinners and dimming appear only while navigating (`PendingMark`/`useUrlState` → `ListRegion`) and mutating (`SubmitButton`). Mutations show pending, success, and error states, and destructive ones need confirmation.
 - List, filter, and pagination state lives in `searchParams` (`page`, `limit`, `searchTerm`, `sortBy`, `sortOrder`, plus filters), so URLs are shareable and agent-navigable. Rows per page is a dropdown (`PerPageSelect`, 10/20/30/40/50/100).
+- Admin pages must be fully usable at 375px, 768px and 1280px: never hide a column or trap content in a box that can't scroll. Fixed-height layouts use the `admin-list:` variant (DESIGN.md).
 - Images use `next/image` with `sizes`; fonts use `next/font`; third-party scripts use `next/script`. Respect `prefers-reduced-motion`.
 
 ## Code size limits
