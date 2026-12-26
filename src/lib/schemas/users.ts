@@ -39,7 +39,7 @@ export const createUserSchema = createUserBodySchema
   .extend({ confirmPassword: z.string().min(1, "Confirm the password.") })
   .refine((v) => v.password === v.confirmPassword, {
     path: ["confirmPassword"],
-    message: "Passwords do not match.",
+    error: "Passwords do not match.",
   });
 
 export const updateUserBodySchema = z.object({
@@ -58,7 +58,7 @@ export const setPasswordSchema = setPasswordBodySchema
   })
   .refine((v) => v.password === v.confirmPassword, {
     path: ["confirmPassword"],
-    message: "Passwords do not match.",
+    error: "Passwords do not match.",
   });
 export type SetPasswordInput = z.input<typeof setPasswordSchema>;
 

@@ -37,19 +37,19 @@ content/blog/<slug>/
 
 সব ঘর লাগবে, দুই ফাইলেই। একটা বাদ গেলে `pnpm blog` আর `pnpm test` জানিয়ে দেয়।
 
-| ঘর               | লাইভ ফর্মে             | নিয়ম                                            |
-| ---------------- | ---------------------- | ------------------------------------------------ |
-| `title`          | Title                  | ৩ থেকে ১৪০ অক্ষর                                 |
+| ঘর               | লাইভ ফর্মে              | নিয়ম                                         |
+| ---------------- | ---------------------- | -------------------------------------------- |
+| `title`          | Title                  | ৩ থেকে ১৪০ অক্ষর                              |
 | `slug`           | Slug                   | ফোল্ডারের নাম; দুই ভাষায় একই, এতেই জোড়া লাগে   |
-| `language`       | ওপরের ভাষার সুইচ       | `BN` বা `EN`                                     |
-| `summary`        | Summary                | ১০ থেকে ৩২০ অক্ষর                                |
-| `categories`     | Blog categories        | লাইভের ক্যাটাগরির নাম                            |
+| `language`       | ওপরের ভাষার সুইচ        | `BN` বা `EN`                                 |
+| `summary`        | Summary                | ১০ থেকে ৩২০ অক্ষর                             |
+| `categories`     | Blog categories        | লাইভের ক্যাটাগরির নাম                         |
 | `tags`           | নেই                    | সাইটে ব্যবহার হয় না, অন্য কোথাও কাজে লাগার জন্য |
-| `cover`          | Cover image            | ছবি, যেমন `images/cover.png`                     |
-| `coverAlt`       | Description (alt text) | ছবিতে কী আছে, ২০০ অক্ষরের মধ্যে                  |
-| `seoTitle`       | SEO title              | ৭০ অক্ষরের মধ্যে                                 |
-| `seoDescription` | SEO description        | ১৭০ অক্ষরের মধ্যে                                |
-| `status`         | Status                 | `DRAFT` বা `PUBLISHED`                           |
+| `cover`          | Cover image            | ছবি, যেমন `images/cover.png`                 |
+| `coverAlt`       | Description (alt text) | ছবিতে কী আছে, ২০০ অক্ষরের মধ্যে                |
+| `seoTitle`       | SEO title              | ৭০ অক্ষরের মধ্যে                               |
+| `seoDescription` | SEO description        | ১৭০ অক্ষরের মধ্যে                              |
+| `status`         | Status                 | `DRAFT` বা `PUBLISHED`                       |
 
 এর নিচে কভার ছবি, `# শিরোনাম`, তারপর লেখা। কভার আর শিরোনাম সাইট নিজেই দেখায়, তাই কপির সময় এ দুটো বাদ যায়।
 

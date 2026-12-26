@@ -53,7 +53,6 @@ export function RichTextField({
   defaultValue?: string;
   /** The language of the text, not of the label. */
   lang?: string;
-  placeholder?: string;
 }) {
   const id = useId();
   const error = useFormState().errors[name]?.[0];
