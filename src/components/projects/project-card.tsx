@@ -15,10 +15,13 @@ const MAX_STACK = 5;
 export function ProjectCard({
   project,
   headingLevel = 3,
+  priority = false,
   className,
 }: {
   project: Project;
   headingLevel?: 2 | 3;
+  /** The first card of a page, whose picture is seen right away. */
+  priority?: boolean;
   className?: string;
 }) {
   const Heading = headingLevel === 2 ? "h2" : "h3";
@@ -35,6 +38,7 @@ export function ProjectCard({
     >
       <ProjectCover
         project={project}
+        priority={priority}
         sizes="(min-width: 1280px) 26rem, (min-width: 768px) 45vw, 92vw"
       />
       <div className="flex flex-1 flex-col gap-3 px-3">

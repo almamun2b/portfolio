@@ -148,6 +148,7 @@ function SlideStage({
         fill
         unoptimized={shot.unoptimized}
         preload={first}
+        fetchPriority={first ? "high" : undefined}
         sizes="(min-width: 1280px) 76rem, 100vw"
         className={cn(
           "object-contain",

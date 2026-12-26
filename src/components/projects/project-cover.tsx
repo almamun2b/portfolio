@@ -64,6 +64,7 @@ export function ProjectCover({
             unoptimized={shot.unoptimized}
             sizes={sizes}
             preload={priority}
+            fetchPriority={priority ? "high" : undefined}
             className={cn(
               "transition-transform duration-700 ease-out-expo group-hover:scale-[1.04]",
               shot.device === "detail"

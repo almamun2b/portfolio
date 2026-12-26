@@ -67,7 +67,7 @@ export default async function ProjectsPage() {
             data-filter="all"
             className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3"
           >
-            {projects.map((project) => (
+            {projects.map((project, index) => (
               <li
                 key={project.slug}
                 data-categories={project.categories.join(" ")}
@@ -75,6 +75,7 @@ export default async function ProjectsPage() {
                 <ProjectCard
                   project={project}
                   headingLevel={2}
+                  priority={index === 0}
                   className="h-full"
                 />
               </li>
