@@ -7,11 +7,14 @@ export interface FormState {
   /** Field name -> messages from the last Server Action result. */
   errors: FieldErrors;
   pending: boolean;
+  /** Something in the form is not saved yet; only for a form with `guard`. */
+  unsaved: boolean;
 }
 
 const FormStateContext = createContext<FormState>({
   errors: {},
   pending: false,
+  unsaved: false,
 });
 
 export const FormStateProvider = FormStateContext.Provider;

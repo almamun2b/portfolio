@@ -10,6 +10,7 @@ import {
 } from "@/components/forms/form-fields";
 import { MultiSelectField } from "@/components/forms/multi-select-field";
 import { RichTextField } from "@/components/forms/rich-text-field";
+import { SaveBar } from "@/components/forms/save-bar";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { BackLink } from "@/components/ui/back-link";
 import { Card } from "@/components/ui/card";
@@ -20,6 +21,7 @@ import {
   updatePostAction,
 } from "@/server/modules/posts/posts.actions";
 import { CoverField } from "./cover-field";
+import { NOT_TYPED } from "./form-text";
 
 /**
  * One language of a post: its whole form, with its own save button. Without a
@@ -36,6 +38,7 @@ export function PostForm({
   onCategoriesChange,
   categories,
   onSaved,
+  sharedChanged,
   formRef,
 }: {
   language: PostLanguage;
@@ -48,6 +51,8 @@ export function PostForm({
   onCategoriesChange: (ids: string[]) => void;
   categories: { value: string; label: string }[];
   onSaved: (post: { id: string; slug: string }) => void;
+  /** The slug or the categories differ from what is saved. */
+  sharedChanged: boolean;
   formRef: Ref<HTMLFormElement>;
 }) {
   const { name } = POST_LANGUAGE[language];
@@ -57,6 +62,7 @@ export function PostForm({
       action={postId ? updatePostAction : createPostAction}
       successMessage={`${name} post ${postId ? "saved" : "created"}.`}
       onSuccess={onSaved}
+      guard={{ ignore: NOT_TYPED, also: sharedChanged }}
       className="flex flex-col gap-6"
       aria-label={`${name} post`}
     >
@@ -124,7 +130,7 @@ export function PostForm({
           />
         </div>
       </Card>
-      <Card className="flex flex-col gap-5 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-6">
+      <Card className="p-5 sm:p-6">
         <div className="w-full sm:max-w-56">
           <SelectField
             name="status"
@@ -137,13 +143,13 @@ export function PostForm({
             ]}
           />
         </div>
-        <div className="flex flex-col-reverse gap-3 sm:flex-row">
-          <BackLink href="/admin/blogs" label="Back to posts" text />
-          <SubmitButton pendingLabel="Saving">
-            <Save aria-hidden="true" /> {postId ? "Save" : "Create"} {name} post
-          </SubmitButton>
-        </div>
       </Card>
+      <SaveBar>
+        <BackLink href="/admin/blogs" label="Back to posts" text />
+        <SubmitButton pendingLabel="Saving">
+          <Save aria-hidden="true" /> {postId ? "Save" : "Create"} {name} post
+        </SubmitButton>
+      </SaveBar>
     </ActionForm>
   );
 }

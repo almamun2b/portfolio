@@ -1,12 +1,7 @@
 // What is typed into a post form, read from the form itself.
 
 /** Set by the editor, not typed into this form, or shared by both and saved with either. */
-const NOT_TYPED = new Set(["id", "language", "slug", "categoryIds"]);
-
-export const formText = (form: HTMLFormElement): string =>
-  JSON.stringify(
-    [...new FormData(form)].filter(([name]) => !NOT_TYPED.has(name)),
-  );
+export const NOT_TYPED = ["id", "language", "slug", "categoryIds"];
 
 /** True once there is something to lose: words, or a picture. */
 export function hasPostText(form: HTMLFormElement): boolean {

@@ -407,6 +407,10 @@
     scroll-padding-top: 6rem;
     -webkit-tap-highlight-color: transparent;
   }
+  /* A field reached with Tab stops above the save bar, not behind it. */
+  html:has([data-save-bar]) {
+    scroll-padding-bottom: 7rem;
+  }
 
   /* Every scrollbar on the site is thin. `scrollbar-width` isn't inherited, and
      in Chrome and Safari setting `scrollbar-color` would switch off the

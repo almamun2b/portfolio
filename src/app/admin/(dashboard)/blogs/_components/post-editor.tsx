@@ -87,6 +87,7 @@ export function PostEditor({
               onSaved={(result) => {
                 editor.onSaved(value, result);
               }}
+              sharedChanged={editor.sharedChanged}
               formRef={editor.formRefs[value]}
             />
           ) : null}
