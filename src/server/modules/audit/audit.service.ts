@@ -15,6 +15,13 @@ export async function listAuditLogs(
   return listAuditLogsCached(params);
 }
 
+/** Projects and posts each have categories of their own; older entries say only "category". */
+const inArea = (area: string) =>
+  (area === "category"
+    ? ["category", "projectCategory", "blogCategory"]
+    : [area]
+  ).map((prefix) => ({ action: { startsWith: `${prefix}.` } }));
+
 async function listAuditLogsCached(
   params: AuditListParams,
 ): Promise<Paginated<AuditLogDTO>> {
@@ -23,20 +30,20 @@ async function listAuditLogsCached(
   cacheLife("admin");
   const term = params.searchTerm;
   const { data, meta } = await new QueryBuilder(db.auditLog)
-    .filter({
-      action: params.area ? { startsWith: `${params.area}.` } : undefined,
-    })
     // The actor's email lives on a relation, which search() can't reach.
-    .where(
-      term
-        ? {
-            OR: [
-              { action: { contains: term, mode: "insensitive" } },
-              { actor: { email: { contains: term, mode: "insensitive" } } },
-            ],
-          }
-        : {},
-    )
+    .where({
+      AND: [
+        params.area ? { OR: inArea(params.area) } : {},
+        term
+          ? {
+              OR: [
+                { action: { contains: term, mode: "insensitive" } },
+                { actor: { email: { contains: term, mode: "insensitive" } } },
+              ],
+            }
+          : {},
+      ],
+    })
     .orderBy([{ createdAt: params.sortOrder }, { id: "asc" }])
     .paginate({ page: params.page, limit: params.limit })
     .select(auditSelect)
