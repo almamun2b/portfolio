@@ -32,8 +32,9 @@ export function ConstellationBackground() {
     let cancelled = false;
     void scene?.then((loaded) => {
       if (cancelled || !loaded) return;
-      dispose = loaded.createConstellation(canvas);
-      if (dispose) canvas.dataset.ready = "";
+      dispose = loaded.createConstellation(canvas, () => {
+        canvas.dataset.ready = "";
+      });
     });
     return () => {
       cancelled = true;

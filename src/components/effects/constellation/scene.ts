@@ -149,6 +149,7 @@ const FRAME_MS = 1000 / 30;
 
 export function createConstellation(
   canvas: HTMLCanvasElement,
+  onReady: () => void,
 ): (() => void) | undefined {
   const renderer = createRenderer(canvas);
   if (!renderer) return undefined; // No WebGL: the CSS glows stay.
@@ -188,12 +189,14 @@ export function createConstellation(
   const { shapes, rings, materials } = createShapes(scene, palette);
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const pointer = { x: 0, y: 0 };
+  // Nothing is drawn before the shaders are built.
+  let ready = false;
   let frame = 0;
   let raf = 0;
   let last = 0;
 
   const render = () => {
-    renderer.render(scene, camera);
+    if (ready) renderer.render(scene, camera);
   };
   // Capped at 30 fps; the scene is ambient and doesn't need more.
   const tick = (now: number) => {
@@ -224,6 +227,7 @@ export function createConstellation(
     document.documentElement.dataset.motion === "paused";
   const play = () => {
     cancelAnimationFrame(raf);
+    if (!ready) return;
     if (paused()) {
       links.update();
       render();
@@ -260,9 +264,19 @@ export function createConstellation(
     attributes: true,
     attributeFilter: ["class", "data-motion"],
   });
-  play();
+  // The graphics card builds the shaders on the side: drawing at once would
+  // make the page wait for them (about half a second on a slow phone).
+  let disposed = false;
+  void renderer.compileAsync(scene, camera).then(() => {
+    if (disposed) return;
+    ready = true;
+    play();
+    onReady();
+  });
 
   return () => {
+    disposed = true;
+    ready = false;
     cancelAnimationFrame(raf);
     window.removeEventListener("pointermove", onPointer);
     window.removeEventListener("resize", onResize);
