@@ -108,14 +108,20 @@ function Honeypot() {
   );
 }
 
-function ContactForm({
+/** On the contact page, and in the chat, which fills in the start of a message. */
+export function ContactForm({
   autoFocus,
   onSent,
+  draft,
+  onNavigate,
 }: {
   autoFocus: boolean;
   onSent: () => void;
+  draft?: { subject: string; message: string };
+  /** Its link to the privacy policy was followed. */
+  onNavigate?: () => void;
 }) {
-  const [length, setLength] = useState(0);
+  const [length, setLength] = useState(draft?.message.length ?? 0);
   return (
     <ActionForm
       action={submitContactAction}
@@ -146,10 +152,12 @@ function ContactForm({
         label="Subject"
         hint="Optional. A role title or project name helps."
         autoComplete="off"
+        defaultValue={draft?.subject}
       />
       <TextareaField
         name="body"
         label="Message"
+        defaultValue={draft?.message}
         required
         rows={6}
         maxLength={BODY_MAX}
@@ -166,6 +174,7 @@ function ContactForm({
           email. See the{" "}
           <Link
             href="/privacy-policy"
+            onClick={onNavigate}
             className="rounded-sm font-medium text-primary-strong underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             privacy policy

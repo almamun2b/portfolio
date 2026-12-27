@@ -41,7 +41,11 @@ export async function getChatState(
   const conversation = await chat.findConversation(hashOf(token), SHOWN);
   return {
     available,
-    turns: (conversation?.turns ?? []).map(toTurnDTO).reverse(),
+    // A question that failed was asked again, or given up.
+    turns: (conversation?.turns ?? [])
+      .map(toTurnDTO)
+      .filter((turn) => turn.answer)
+      .reverse(),
   };
 }
 

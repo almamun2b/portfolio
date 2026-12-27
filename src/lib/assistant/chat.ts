@@ -32,3 +32,6 @@ export interface ChatStateDTO {
 }
 
 export const CHAT_API = "/api/chat";
+
+/** Letters in one question. */
+export const MAX_QUESTION = 500;

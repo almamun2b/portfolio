@@ -1,6 +1,5 @@
 import { z } from "zod";
-
-export const MAX_QUESTION = 500;
+import { MAX_QUESTION } from "@/lib/assistant/chat";
 
 export const askSchema = z.object({
   question: z
