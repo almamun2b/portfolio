@@ -116,7 +116,7 @@
       transparent 60%
     );
 
-  /* Read by the Three.js constellation (components/effects/constellation). */
+  /* Read by the moving backgrounds (components/effects/background). */
   --scene-point: #8b5cf6;
   --scene-a: #8b5cf6;
   --scene-b: #818cf8;
@@ -514,7 +514,7 @@ html:has([data-save-bar]:not([style*="display: none"] *)) {
     cursor: pointer;
   }
 
-  /* The page glow on its own fixed layer (below the constellation canvas at
+  /* The page glow on its own fixed layer (below the moving background at
      -z-10): `background-attachment: fixed` on <body> repaints the whole page
      on every scroll in some browsers. */
   body::before {

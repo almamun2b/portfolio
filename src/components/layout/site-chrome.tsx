@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { ConstellationBackground } from "@/components/effects/constellation/background";
+import { SiteBackground } from "@/components/effects/background/site-background";
 import { SmoothScroll } from "@/components/effects/smooth-scroll";
 import { FloatingActions } from "@/components/widgets/floating-actions";
+import { DEFAULT_BACKGROUND } from "@/lib/backgrounds";
 import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
 
@@ -20,7 +21,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <SmoothScroll />
-      <ConstellationBackground />
+      <SiteBackground scene={DEFAULT_BACKGROUND} />
       <SiteHeader />
       <main id="main" tabIndex={-1} className="relative isolate outline-none">
         {children}
