@@ -21,7 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:17
+        # Postgres with pgvector, for the assistant's search by meaning.
+        image: pgvector/pgvector:pg17
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -98,6 +99,8 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
+        # Without pgvector on purpose: the migrations, which every build runs,
+        # must work on a host that doesn't have it.
         image: postgres:17
         env:
           POSTGRES_USER: ci
