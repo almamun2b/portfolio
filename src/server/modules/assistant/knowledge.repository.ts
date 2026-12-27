@@ -32,6 +32,16 @@ export async function enableVectors(): Promise<boolean> {
   return row?.enabled ?? false;
 }
 
+/** Whether passages have a place for a vector. */
+export async function hasVectors(): Promise<boolean> {
+  const [row] = await db.$queryRaw<{ found: boolean }[]>`
+    SELECT EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema = 'assistant' AND table_name = 'passage'
+        AND column_name = 'embedding') AS "found"`;
+  return row?.found ?? false;
+}
+
 /** Notes that the content changed, so an update that is running now goes round once more. */
 export const requestSync = () =>
   db.$executeRaw`UPDATE "assistant"."sync" SET "requested_at" = clock_timestamp()`;
@@ -156,3 +166,111 @@ export async function countIndex(): Promise<{
              WHERE "embedded_with" IS NULL) AS "waiting"`;
   return row ?? { documents: 0, passages: 0, waiting: 0 };
 }
+
+// ---- searching -------------------------------------------------------------
+
+export interface FoundPassage {
+  id: string;
+  documentId: string;
+  heading: string;
+  url: string;
+  content: string;
+}
+
+export interface SearchQuery {
+  kind: "fact" | "post";
+  /** Its words are looked up; more than one language may be in it. */
+  words: string;
+  /** With the model that made it: vectors of two models can't be compared. */
+  meaning: { vector: number[]; model: string } | null;
+  /** A post with a copy in this language is found in that copy only. */
+  language: "en" | "bn";
+  limit: number;
+}
+
+/** How deep each of the two searches looks before they are put together. */
+const DEPTH = 40;
+
+/**
+ * Hybrid search. By meaning finds "is he free for a job" under "Available for
+ * work"; by words finds names and versions, which mean nothing to a vector.
+ * Their scores can't be compared, so their ranks are added up instead
+ * (reciprocal rank fusion, with the usual 60).
+ *
+ * PostgreSQL ranks matches without asking how rare a word is, and has no list
+ * of small words for Bengali. So each word is looked up by itself and weighed
+ * by how few passages have it.
+ */
+export function searchPassages({
+  kind,
+  words,
+  meaning,
+  language,
+  limit,
+}: SearchQuery): Promise<FoundPassage[]> {
+  // Written out, not a parameter: only then can the index of that kind be used.
+  const ofKind =
+    kind === "fact"
+      ? Prisma.sql`p."kind" = 'fact'`
+      : Prisma.sql`p."kind" = 'post'`;
+  const nearest = meaning
+    ? Prisma.sql`
+        SELECT p."id", p."document_id",
+               p."embedding" <=> ${vector(meaning.vector)}::vector AS "distance"
+        FROM "assistant"."passage" p
+        WHERE ${ofKind} AND p."embedding" IS NOT NULL
+        ORDER BY "distance" LIMIT ${DEPTH}`
+    : Prisma.sql`SELECT NULL::bigint AS "id", NULL::text AS "document_id", NULL::float8 AS "distance" WHERE false`;
+  return db.$queryRaw<FoundPassage[]>`
+    WITH "readable" AS MATERIALIZED (
+      SELECT d."id", d."embedded_with" FROM "assistant"."document" d
+      WHERE d."kind" = ${kind}
+        AND (d."language" IS NULL OR d."language" = ${language} OR NOT EXISTS (
+          SELECT 1 FROM "assistant"."document" copy
+          WHERE copy."kind" = 'post' AND copy."language" = ${language}
+            AND split_part(copy."id", ':', 2) = split_part(d."id", ':', 2)))
+    ),
+    "nearest" AS MATERIALIZED (${nearest}),
+    "by_meaning" AS (
+      SELECT n."id", row_number() OVER (ORDER BY n."distance") AS "rank"
+      FROM "nearest" n JOIN "readable" d ON d."id" = n."document_id"
+      WHERE d."embedded_with" = ${meaning?.model ?? null}
+    ),
+    "terms" AS MATERIALIZED (
+      SELECT plainto_tsquery('simple', t."lexeme") AS "query"
+      FROM unnest(to_tsvector('english', ${words})) t
+    ),
+    "matches" AS MATERIALIZED (
+      SELECT p."id", t."query", ts_rank(p."words", t."query") AS "score",
+             count(*) OVER (PARTITION BY t."query") AS "having"
+      FROM "terms" t
+      JOIN "assistant"."passage" p ON ${ofKind} AND p."words" @@ t."query"
+      JOIN "readable" d ON d."id" = p."document_id"
+    ),
+    "by_words" AS (
+      SELECT m."id", row_number() OVER (
+        ORDER BY sum(m."score" * ln(1 + (
+          SELECT count(*) FROM "assistant"."passage" p WHERE ${ofKind}
+        )::float8 / m."having")) DESC, m."id") AS "rank"
+      FROM "matches" m GROUP BY m."id"
+      ORDER BY "rank" LIMIT ${DEPTH}
+    ),
+    "merged" AS (
+      SELECT "id", sum(1.0 / (60 + "rank")) AS "score"
+      FROM (SELECT * FROM "by_meaning" UNION ALL SELECT * FROM "by_words") both_ranks
+      GROUP BY "id" ORDER BY "score" DESC, "id" LIMIT ${limit}
+    )
+    SELECT p."id"::text AS "id", p."document_id" AS "documentId",
+           p."heading", p."url", p."content"
+    FROM "merged" m JOIN "assistant"."passage" p ON p."id" = m."id"
+    ORDER BY m."score" DESC, p."id"`;
+}
+
+/** The first passage of each of these documents, in the order asked for. */
+export const findPinned = (ids: string[]) =>
+  db.$queryRaw<FoundPassage[]>`
+    SELECT p."id"::text AS "id", p."document_id" AS "documentId",
+           p."heading", p."url", p."content"
+    FROM "assistant"."passage" p
+    WHERE p."document_id" = ANY(${ids}) AND p."position" = 0
+    ORDER BY array_position(${ids}, p."document_id")`;

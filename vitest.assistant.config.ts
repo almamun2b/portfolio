@@ -13,7 +13,7 @@ config.test = {
   globalSetup: ["tests/assistant/database.ts"],
   setupFiles: ["tests/assistant/use-database.ts"],
   environment: "node",
-  // They share the database.
+  // Copying a database waits for other copies.
   fileParallelism: false,
   testTimeout: 30_000,
 };

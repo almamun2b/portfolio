@@ -135,6 +135,8 @@ export function apiRoute<
         requestId,
         ms: Date.now() - started,
       });
+      // A stream (the assistant's answer) is no JSON envelope and goes out as it is.
+      if (result instanceof Response) return result;
       const options = { status: config.status, message: config.message };
       return isPaginated(result)
         ? ok(req, result.data, { ...options, meta: result.meta })

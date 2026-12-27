@@ -37,8 +37,8 @@ model ChatTurn {
   outcome        ChatOutcome
   /// The sources the answer cites, as they were: [{ n, title, url }].
   sources        Json             @default("[]")
-  /// The assistant offered the contact form.
-  handedOver     Boolean          @default(false)
+  /// The message it offered to send to the owner: { subject, message }.
+  contact        Json?
   /// 1 helpful, -1 not helpful.
   rating         Int?
   model          String?

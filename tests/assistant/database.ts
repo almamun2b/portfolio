@@ -1,33 +1,30 @@
 import { execFileSync } from "node:child_process";
-import { PrismaPg } from "@prisma/adapter-pg";
 import type { TestProject } from "vitest/node";
 import { env } from "../../src/env-node";
-import { PrismaClient } from "../../src/generated/prisma/client";
+import { onServer, withDatabase } from "./server";
 
-/** Makes a fresh, migrated and seeded database for this run, and drops it after. */
+/** Makes a migrated and seeded database for this run. Every test file gets a copy of it (use-database.ts), and all of them are dropped after. */
 export default async function setup(project: TestProject) {
-  if (!env.DATABASE_URL) throw new Error("DATABASE_URL is not set.");
-  const server = new URL(env.DATABASE_URL_UNPOOLED ?? env.DATABASE_URL);
+  const server = env.DATABASE_URL_UNPOOLED ?? env.DATABASE_URL;
+  if (!server) throw new Error("DATABASE_URL is not set.");
   const name = `assistant_test_${String(process.pid)}_${String(Date.now())}`;
-  const drop = async () => {
-    const db = new PrismaClient({
-      adapter: new PrismaPg({ connectionString: server.href }),
+  const url = withDatabase(server, name);
+
+  const drop = () =>
+    onServer(server, async (db) => {
+      const made = await db.$queryRaw<{ datname: string }[]>`
+        SELECT datname FROM pg_database WHERE starts_with(datname, ${name})`;
+      for (const { datname } of made)
+        await db.$executeRawUnsafe(`DROP DATABASE "${datname}" WITH (FORCE)`);
     });
-    await db.$executeRawUnsafe(
-      `DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`,
-    );
-    await db.$disconnect();
-  };
 
   try {
-    const own = new URL(server);
-    own.pathname = `/${name}`;
     const prisma = (...args: string[]) =>
       execFileSync("pnpm", ["exec", "prisma", ...args], {
         env: {
           ...process.env,
-          DATABASE_URL: own.href,
-          DATABASE_URL_UNPOOLED: own.href,
+          DATABASE_URL: url,
+          DATABASE_URL_UNPOOLED: url,
           SEED_ADMIN_PASSWORD: "only-for-this-test",
         },
         stdio: "pipe",
@@ -35,7 +32,8 @@ export default async function setup(project: TestProject) {
     // Creates the database as well.
     prisma("migrate", "deploy");
     prisma("db", "seed");
-    project.provide("databaseUrl", own.href);
+    project.provide("server", server);
+    project.provide("template", name);
   } catch (error) {
     await drop();
     throw error;
@@ -45,6 +43,7 @@ export default async function setup(project: TestProject) {
 
 declare module "vitest" {
   export interface ProvidedContext {
-    databaseUrl: string;
+    server: string;
+    template: string;
   }
 }

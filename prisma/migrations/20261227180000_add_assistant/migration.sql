@@ -20,7 +20,7 @@ CREATE TABLE "ChatTurn" (
     "answer" TEXT NOT NULL,
     "outcome" "ChatOutcome" NOT NULL,
     "sources" JSONB NOT NULL DEFAULT '[]',
-    "handedOver" BOOLEAN NOT NULL DEFAULT false,
+    "contact" JSONB,
     "rating" INTEGER,
     "model" TEXT,
     "promptVersion" TEXT NOT NULL,

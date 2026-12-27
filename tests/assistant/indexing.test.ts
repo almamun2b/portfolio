@@ -143,6 +143,8 @@ describe("syncKnowledge", () => {
   });
 
   it("works in a database without pgvector", async () => {
+    const [real] = await db.$queryRaw<{ source: string }[]>`
+      SELECT pg_get_functiondef('assistant.enable_vectors'::regproc) AS "source"`;
     await db.$executeRaw`ALTER TABLE "assistant"."passage" DROP COLUMN "embedding"`;
     await db.$executeRaw`DELETE FROM "assistant"."document"`;
     await db.$executeRaw`CREATE OR REPLACE FUNCTION "assistant"."enable_vectors"() RETURNS BOOLEAN LANGUAGE sql AS 'SELECT false'`;
@@ -151,5 +153,13 @@ describe("syncKnowledge", () => {
     expect(report).toMatchObject({ vectors: false, waiting: 0 });
     expect(report.changed).toBe(report.documents);
     expect(fake.seen).toHaveLength(0);
+
+    // pgvector arrives later: the next run finds it.
+    await db.$executeRawUnsafe(real?.source ?? "");
+    expect(await sync(fake.embedder)).toMatchObject({
+      vectors: true,
+      waiting: 0,
+      changed: report.documents,
+    });
   });
 });

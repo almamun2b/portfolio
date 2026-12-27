@@ -21,5 +21,6 @@ export type ErrorCode =
   | "CONFLICT"
   | "CONTENT_TOO_LARGE"
   | "RATE_LIMITED"
+  | "UNAVAILABLE"
   | "DATABASE_ERROR"
   | "INTERNAL_ERROR";
