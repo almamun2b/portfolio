@@ -794,7 +794,7 @@ The words from this post in one place.
 
 In a good automation the AI is the smallest part. Here it is two short prompts, and the rest is old-fashioned engineering: save first, make sure that twice does no harm, know when to stop, and tell a person when it fails.
 
-Treat an agent like a new colleague who is quick and confident. You wouldn't hand over all the keys on the first day.
+Treat an agent like a new colleague who is quick and confident. You wouldn't hand over all the keys on the first day. The same agent with a voice, on the telephone, is in [the post on call agents](/blog/ai-voice-agent-guide).
 
 Previous: [A RAG assistant for production](/blog/production-rag-assistant-guide)
 

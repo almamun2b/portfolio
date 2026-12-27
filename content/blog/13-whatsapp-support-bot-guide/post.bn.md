@@ -1701,6 +1701,8 @@ WhatsApp-এ ব্যবসার জন্য কলও আছে। তবে
 
 আগের লেখা: [n8n দিয়ে AI automation: lead থেকে CRM, তারপর Slack](/bn/blog/n8n-ai-automation-guide)
 
+পরের লেখা: [AI call agent বানানো: ফোন ধরা থেকে মানুষের কাছে কল দেওয়া পর্যন্ত](/bn/blog/ai-voice-agent-guide)
+
 আরও পড়তে:
 
 - [WhatsApp-এর webhook](https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/overview), Meta

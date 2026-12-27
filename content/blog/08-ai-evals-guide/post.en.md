@@ -551,7 +551,7 @@ console.log(wrongTurns(steps)); // [] when nothing is wrong
 
 Repeating matters even more here. If each of five steps goes well 95% of the time, all five go well only 77% of the time. Run each job several times and count how often **all** of them succeeded, not whether it worked once.
 
-The same goes for an [MCP server](/blog/mcp-server-guide). There the question is whether the model picks the right tool, and the list consists of requests and the name of the tool that should be called.
+[A call agent](/blog/ai-voice-agent-guide) is tested the same way, in writing and without any sound. And the same goes for an [MCP server](/blog/mcp-server-guide). There the question is whether the model picks the right tool, and the list consists of requests and the name of the tool that should be called.
 
 ## 12. Having it run by itself
 

@@ -1701,6 +1701,8 @@ So far the customer has been writing. What if they pick up the phone instead? Th
 
 Previous: [AI automation with n8n: from lead to CRM to Slack](/blog/n8n-ai-automation-guide)
 
+Next post: [Building an AI call agent: from the first ring to a clean transfer](/blog/ai-voice-agent-guide)
+
 Further reading:
 
 - [WhatsApp webhooks](https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/overview), Meta
