@@ -1,5 +1,7 @@
 import { z } from "zod";
+import { OUTCOMES } from "@/lib/assistant/admin";
 import { MAX_QUESTION } from "@/lib/assistant/chat";
+import { idSchema, listBase, sortByParam, sortOrder } from "./common";
 
 export const askSchema = z.object({
   question: z
@@ -24,3 +26,20 @@ export const contactDraftSchema = z.object({
 export const chatSourcesSchema = z.array(
   z.object({ n: z.number(), title: z.string(), url: z.string() }),
 );
+
+// ---- admin -----------------------------------------------------------------
+
+export const QUESTION_SORT_KEYS = ["createdAt", "outcome", "rating"] as const;
+
+export const questionListParamsSchema = z.object({
+  ...listBase,
+  outcome: z.enum(OUTCOMES).optional().catch(undefined),
+  rating: z.enum(["helpful", "not-helpful"]).optional().catch(undefined),
+  sortBy: sortByParam(QUESTION_SORT_KEYS, "createdAt"),
+  sortOrder,
+});
+export type QuestionListParams = z.output<typeof questionListParamsSchema>;
+
+export const conversationIdSchema = z.object({ id: idSchema });
+
+export const updateKnowledgeSchema = z.object({});

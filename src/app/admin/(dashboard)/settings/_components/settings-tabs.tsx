@@ -2,9 +2,11 @@
 
 import type { ComponentProps } from "react";
 import { Tabs, TabsList, TabsPanel, TabsTrigger } from "@/components/ui/tabs";
+import type { AssistantStatusDTO } from "@/lib/assistant/admin";
 import type { Background } from "@/lib/backgrounds";
 import type { EditorPosts, ProfileFormInput } from "@/lib/schemas/settings";
 import { EditorsForm } from "./editors-form";
+import { KnowledgeCard } from "./knowledge-card";
 import { ProfileForm } from "./profile-form";
 import { AssistantForm } from "./assistant-form";
 import { BackgroundForm } from "./background-form";
@@ -17,6 +19,7 @@ export function SettingsTabs({
   resumeId,
   socials,
   assistantEnabled,
+  assistant,
   background,
   storage,
   editorPosts,
@@ -28,7 +31,8 @@ export function SettingsTabs({
   socials: Record<string, string>;
   assistantEnabled: boolean;
   background: Background;
-  /** Null for someone who may not change it, as below. */
+  /** Null for someone who may not see or change it, as below. */
+  assistant: AssistantStatusDTO | null;
   storage: ComponentProps<typeof SyncFilesCard> | null;
   editorPosts: EditorPosts | null;
   techOptions: { value: string; label: string }[];
@@ -61,7 +65,10 @@ export function SettingsTabs({
         <BackgroundForm current={background} />
       </TabsPanel>
       <TabsPanel value="assistant">
-        <AssistantForm enabled={assistantEnabled} />
+        <div className="flex flex-col gap-6">
+          <AssistantForm enabled={assistantEnabled} />
+          {assistant ? <KnowledgeCard status={assistant} /> : null}
+        </div>
       </TabsPanel>
       {storage ? (
         <TabsPanel value="storage">

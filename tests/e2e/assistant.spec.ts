@@ -12,6 +12,7 @@ import {
   adminSession,
   expect,
   expectAccessible,
+  signIn,
 } from "./helpers";
 
 // Turns the assistant on for everybody, so it runs after the other tests
@@ -19,6 +20,12 @@ import {
 test.describe.configure({ mode: "serial", timeout: 90_000 });
 test.skip(!EMAIL || !PASSWORD, "needs a seeded admin");
 test.skip(Boolean(env.E2E_BASE_URL), "needs the stand-in for the model");
+
+// Six questions a minute per visitor: each run is another visitor.
+const part = () => String(Math.floor(Math.random() * 250) + 1);
+test.use({
+  extraHTTPHeaders: { "x-forwarded-for": `10.${part()}.${part()}.${part()}` },
+});
 
 let admin: APIRequestContext;
 let before: boolean | null = null;
@@ -155,6 +162,46 @@ test("an answer can be stopped, and a failure can be tried again", async ({
     chat.getByRole("alert").getByRole("link", { name: "WhatsApp" }),
   ).toBeVisible();
   await expect(chat.getByRole("button", { name: "Try again" })).toBeVisible();
+});
+
+test("an admin sees what was asked, and brings the knowledge up to date", async ({
+  page,
+}) => {
+  const chat = await openChat(page);
+  const question = `What about Travel Buddy ${Date.now().toString(36)}?`;
+  await ask(chat, question);
+  await expect(chat.getByRole("list", { name: "Sources" })).toBeVisible();
+
+  await signIn(page);
+  await page.goto(
+    `/admin/assistant?searchTerm=${encodeURIComponent(question)}`,
+  );
+  const list = page.getByRole("table", { name: "Questions" });
+  await expect(list.getByText("Answered")).toBeVisible();
+  await expectAccessible(page);
+  await page.setViewportSize({ width: 375, height: 700 });
+  await expectAccessible(page);
+  await page.getByRole("link", { name: question, exact: true }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Conversation" }),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: question })).toBeVisible();
+  await page.getByText("Details").click();
+  await expect(page.getByText("1200 in, 40 out")).toBeVisible();
+  await expectAccessible(page);
+
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("button", { name: "Delete conversation" }).click();
+  await expect(page).toHaveURL(/\/admin\/assistant$/);
+  await expect(page.getByRole("link", { name: question })).toHaveCount(0);
+
+  await page.goto("/admin/settings");
+  await page.getByRole("tab", { name: "Assistant" }).click();
+  const panel = page.getByRole("tabpanel", { name: "Assistant" });
+  await expect(panel.getByText("By meaning and by words.")).toBeVisible();
+  await panel.getByRole("button", { name: "Update knowledge" }).click();
+  await expect(page.getByText(/the knowledge is up to date/)).toBeVisible();
+  await expectAccessible(page);
 });
 
 test("nothing is sent to anyone while it is off", async ({ page }) => {

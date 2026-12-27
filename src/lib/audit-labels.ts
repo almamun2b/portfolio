@@ -40,6 +40,8 @@ const LABELS: Record<string, string> = {
   "media.delete": "Deleted a file",
   "message.update": "Changed a message's status",
   "message.delete": "Deleted a message",
+  "assistant.sync": "Updated the assistant's knowledge",
+  "assistant.conversation.delete": "Deleted a conversation with the assistant",
   "settings.update": "Updated site settings",
   "session.revoke": "Revoked a session",
   "session.revoke_all": "Revoked all sessions",
@@ -65,5 +67,6 @@ export const AUDIT_AREAS = [
   { value: "category", label: "Categories" },
   { value: "media", label: "Media" },
   { value: "message", label: "Messages" },
+  { value: "assistant", label: "Assistant" },
   { value: "settings", label: "Settings" },
 ] as const;

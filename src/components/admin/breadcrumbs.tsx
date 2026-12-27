@@ -10,6 +10,7 @@ function labelFor(href: string, previous: string | undefined): string {
   if (href.endsWith("/new")) return "New";
   if (previous === "users" || previous === "media") return "Details";
   if (previous === "messages") return "Message";
+  if (previous === "assistant") return "Conversation";
   if (previous === "projects" || previous === "blogs") return "Edit";
   if (href.endsWith("/account")) return "Account";
   if (previous === "ui-kit") {
