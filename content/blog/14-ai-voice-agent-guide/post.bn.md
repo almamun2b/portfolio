@@ -1880,6 +1880,8 @@ WhatsApp-এ ব্যবসার জন্য কল আছে, আর LiveKit
 
 আগের লেখা: [WhatsApp-এ AI support বট: order-এর খবর থেকে মানুষের হাতে দেওয়া](/bn/blog/whatsapp-support-bot-guide)
 
+পরের লেখা: [Shopify দোকানের AI shopping agent: খোঁজা, মাপ, stock আর cart](/bn/blog/shopify-ai-shopping-agent-guide)
+
 আরও পড়তে:
 
 - [LiveKit Agents](https://docs.livekit.io/agents/), LiveKit

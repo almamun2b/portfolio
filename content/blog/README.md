@@ -31,6 +31,7 @@ content/blog/<NN>-<slug>/
 | 12   | [n8n-ai-automation-guide](12-n8n-ai-automation-guide/)                       | n8n দিয়ে automation: lead থেকে CRM, তারপর Slack          |
 | 13   | [whatsapp-support-bot-guide](13-whatsapp-support-bot-guide/)                 | WhatsApp-এ support বট, আর মানুষের হাতে দেওয়া              |
 | 14   | [ai-voice-agent-guide](14-ai-voice-agent-guide/)                             | ফোনে কথা বলা AI call agent                               |
+| 15   | [shopify-ai-shopping-agent-guide](15-shopify-ai-shopping-agent-guide/)       | Shopify দোকানের AI shopping agent                        |
 
 নিয়ম:
 

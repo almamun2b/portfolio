@@ -1667,7 +1667,7 @@ WhatsApp has calls for businesses as well. Whatever needs a voice, though, is a 
 The same platform, very similar webhooks, other ids. The tables and the worker stay as they are.
 
 **Can it sell something?**
-It can show goods and send a link to the cart. How to do that well is in the post on shopping agents.
+It can show goods and send a link to the cart. How to do that well is in [the post on shopping agents](/blog/shopify-ai-shopping-agent-guide).
 
 **What if somebody writes something alarming, about self-harm for example?**
 Then the bot shouldn't be clever. Put such words into the first layer, in plain code, with a fixed answer that names a local helpline, and call a person at once.

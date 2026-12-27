@@ -1417,7 +1417,7 @@ With little content you never needed RAG. With a lot, sending everything for eac
 Not for facts. Perhaps for tone or format, when a prompt can't get you there.
 
 **Who is responsible for a wrong answer?**
-You are. To a client, the assistant is part of your website. That is why the rules about prices, deadlines and promises are so strict.
+You are. To a client, the assistant is part of your website. That is why the rules about prices, deadlines and promises are so strict. In a shop, prices shouldn't come from passages at all: [a shopping agent](/blog/shopify-ai-shopping-agent-guide) asks the shop itself each time.
 
 ## 26. Glossary
 

@@ -1878,6 +1878,8 @@ A phone sells with words alone. In a shop there are pictures, sizes, stock and a
 
 Previous: [An AI support bot on WhatsApp, with a proper handoff to a person](/blog/whatsapp-support-bot-guide)
 
+Next post: [An AI shopping agent for Shopify: search, sizing, stock and cart](/blog/shopify-ai-shopping-agent-guide)
+
 Further reading:
 
 - [LiveKit Agents](https://docs.livekit.io/agents/), LiveKit
