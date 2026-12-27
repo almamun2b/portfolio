@@ -245,6 +245,8 @@ Most of those mistakes come from doing things in the wrong order. This order wor
 7. MCP, when other apps should use your tools: [the MCP post](/blog/mcp-server-guide).
 8. Measuring, so that you know whether a change made things better: [the post on evals](/blog/ai-evals-guide). It is last because you need something to measure, but read it before your first big change.
 
+After that come the things clients ask for most: [reading documents](/blog/ai-document-extraction-guide), [connecting Google Drive and other services](/blog/ai-integrations-guide), [automation with n8n](/blog/n8n-ai-automation-guide), [a bot on WhatsApp](/blog/whatsapp-support-bot-guide), [an agent on the phone](/blog/ai-voice-agent-guide) and [one in a shop](/blog/shopify-ai-shopping-agent-guide). Take the one you need, their order doesn't matter much. The last post is about [the project around it](/blog/ai-client-project-guide), from the first call to the handover.
+
 You don't need to know anything about AI beforehand, though being able to read JavaScript or TypeScript will help.
 
 ## 10. Before you build

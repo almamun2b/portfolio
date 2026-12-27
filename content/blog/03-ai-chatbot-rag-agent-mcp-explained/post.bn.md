@@ -245,6 +245,8 @@ RAG রহিমের লেখাগুলো খুঁজে দেখল স
 7. অন্য অ্যাপকে নিজের tool দিতে চাইলে MCP: [MCP-র লেখাটা](/bn/blog/mcp-server-guide)।
 8. মাপা, যাতে বোঝা যায় একটা বদলে ভালো হলো না খারাপ: [eval নিয়ে লেখাটা](/bn/blog/ai-evals-guide)। এটা শেষে, কারণ মাপতে হলে আগে কিছু একটা বানানো থাকতে হয়। তবে প্রথম বড় বদলের আগেই পড়ে নেবেন।
 
+এরপর আসে ক্লায়েন্টরা সবচেয়ে বেশি যা চান: [কাগজপত্র পড়া](/bn/blog/ai-document-extraction-guide), [Google Drive আর অন্য সেবা জোড়া](/bn/blog/ai-integrations-guide), [n8n দিয়ে automation](/bn/blog/n8n-ai-automation-guide), [WhatsApp-এ বট](/bn/blog/whatsapp-support-bot-guide), [ফোনে agent](/bn/blog/ai-voice-agent-guide) আর [দোকানে agent](/bn/blog/shopify-ai-shopping-agent-guide)। যেটা দরকার সেটা ধরুন, এগুলোর ক্রম তেমন জরুরি না। শেষ লেখাটা [এসবের চারপাশের প্রজেক্ট](/bn/blog/ai-client-project-guide) নিয়ে, প্রথম কল থেকে বুঝিয়ে দেওয়া পর্যন্ত।
+
 আগে থেকে AI নিয়ে কিছু জানা লাগবে না, তবে JavaScript বা TypeScript পড়তে পারলে সুবিধা হবে।
 
 ## ১০. বানানোর আগে

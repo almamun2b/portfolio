@@ -1439,6 +1439,8 @@ Demo দোকানে cart পর্যন্ত সব চলে। Checkout-
 
 আগের লেখা: [AI call agent বানানো: ফোন ধরা থেকে মানুষের কাছে কল দেওয়া পর্যন্ত](/bn/blog/ai-voice-agent-guide)
 
+পরের লেখা: [ক্লায়েন্টের AI প্রজেক্ট: প্রথম কথা থেকে বুঝিয়ে দেওয়া পর্যন্ত](/bn/blog/ai-client-project-guide)
+
 আরও পড়তে:
 
 - [Shopify-এ agent](https://shopify.dev/docs/agents), Shopify

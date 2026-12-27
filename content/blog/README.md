@@ -32,6 +32,7 @@ content/blog/<NN>-<slug>/
 | 13   | [whatsapp-support-bot-guide](13-whatsapp-support-bot-guide/)                 | WhatsApp-এ support বট, আর মানুষের হাতে দেওয়া              |
 | 14   | [ai-voice-agent-guide](14-ai-voice-agent-guide/)                             | ফোনে কথা বলা AI call agent                               |
 | 15   | [shopify-ai-shopping-agent-guide](15-shopify-ai-shopping-agent-guide/)       | Shopify দোকানের AI shopping agent                        |
+| 16   | [ai-client-project-guide](16-ai-client-project-guide/)                       | ক্লায়েন্টের AI প্রজেক্ট: প্রথম কথা থেকে বুঝিয়ে দেওয়া           |
 
 নিয়ম:
 

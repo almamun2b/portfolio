@@ -1439,6 +1439,8 @@ You can build quite a few things now: a chat, an assistant for documents, a bot,
 
 Previous: [Building an AI call agent: from the first ring to a clean transfer](/blog/ai-voice-agent-guide)
 
+Next post: [A client's AI project, from the first call to the handover](/blog/ai-client-project-guide)
+
 Further reading:
 
 - [Agents on Shopify](https://shopify.dev/docs/agents), Shopify
