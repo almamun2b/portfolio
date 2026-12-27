@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import { usePathname } from "next/navigation";
 import { useId } from "react";
 import { Select } from "./select";
@@ -15,12 +16,14 @@ export function FilterSelect({
   value,
   options,
   allLabel,
+  className,
 }: {
   param: string;
   label: string;
   value: string | undefined;
   options: { value: string; label: string }[];
   allLabel: string;
+  className?: string;
 }) {
   const id = useId();
   const pathname = usePathname();
@@ -29,7 +32,7 @@ export function FilterSelect({
     <form
       action={pathname}
       method="get"
-      className="min-w-36 flex-1 sm:w-44 sm:flex-none"
+      className={cn("min-w-36 flex-1 sm:w-44 sm:flex-none", className)}
       data-pending={pending ? "true" : undefined}
     >
       <label htmlFor={id} className="sr-only">

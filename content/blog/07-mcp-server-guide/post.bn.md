@@ -6,14 +6,14 @@ summary: "MCP কেন এল, host, client আর server কে কী কর�
 categories: [AI, Backend]
 tags:
   [mcp, ai, model-context-protocol, typescript, nextjs, oauth, claude, security]
-cover: images/cover.png
+cover: images/mcp-server-guide-cover.png
 coverAlt: "মাঝখানে MCP লেখা একটা সংযোগ: বামে Claude, ChatGPT, এডিটর আর নিজের অ্যাপ, ডানে projects, database, files আর calendar"
 seoTitle: "MCP server বানানোর গাইড: TypeScript, Next.js, OAuth"
 seoDescription: "Model Context Protocol কী, tools, resources আর prompts, 2026-07-28 spec-এ কী বদলেছে, আর TypeScript-এ MCP server বানানো, টেস্ট, Claude-এ জোড়া ও নিরাপত্তা।"
 status: PUBLISHED
 ---
 
-![এক সংযোগে অনেক AI অ্যাপ আর অনেক সেবা](images/cover.png)
+![এক সংযোগে অনেক AI অ্যাপ আর অনেক সেবা](images/mcp-server-guide-cover.png)
 
 # MCP কী, আর নিজের MCP server কীভাবে বানাবেন
 

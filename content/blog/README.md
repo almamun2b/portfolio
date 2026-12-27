@@ -7,7 +7,7 @@ content/blog/<NN>-<slug>/
   post.bn.md     বাংলা
   post.en.md     ইংরেজি
   images/        সব ছবি, দুই ভাষাতেই এগুলো
-    cover.png    কভার
+    <slug>-cover.png    কভার, যেমন mcp-server-guide-cover.png
     ...          লেখার ভেতরের ছবি
 ```
 
@@ -15,16 +15,24 @@ content/blog/<NN>-<slug>/
 
 কোনটার পর কোনটা পড়তে হবে, আর লাইভে কোন ক্রমে দিতে হবে, সেটা বলে ফোল্ডারের নম্বর।
 
-| নম্বর | ফোল্ডার                                                                       | কী নিয়ে                               |
-| ---- | ---------------------------------------------------------------------------- | ------------------------------------- |
-| 01   | [mx-record-guide](01-mx-record-guide/)                                       | মেইল ঠিক সার্ভার খুঁজে পায় কীভাবে        |
-| 02   | [rcpt-to-email-guide](02-rcpt-to-email-guide/)                               | সার্ভারে পৌঁছে মেইল কার কাছে যায়        |
-| 03   | [ai-chatbot-rag-agent-mcp-explained](03-ai-chatbot-rag-agent-mcp-explained/) | chatbot, RAG, agent, MCP: কোনটা কী    |
-| 04   | [build-ai-assistant-beginner-guide](04-build-ai-assistant-beginner-guide/)   | শূন্য থেকে নিজের সাইটের AI অ্যাসিস্ট্যান্ট  |
-| 05   | [production-rag-assistant-guide](05-production-rag-assistant-guide/)         | সেই অ্যাসিস্ট্যান্ট প্রোডাকশনের মানে নেওয়া |
-| 06   | [ai-agents-automation-guide](06-ai-agents-automation-guide/)                 | AI agent, workflow আর automation      |
-| 07   | [mcp-server-guide](07-mcp-server-guide/)                                     | MCP কী, আর নিজের MCP server           |
-| 08   | [ai-evals-guide](08-ai-evals-guide/)                                         | AI-এর উত্তর ঠিক হচ্ছে কি না মাপা        |
+| নম্বর | ফোল্ডার                                                                       | কী নিয়ে                                                  |
+| ---- | ---------------------------------------------------------------------------- | -------------------------------------------------------- |
+| 01   | [mx-record-guide](01-mx-record-guide/)                                       | মেইল ঠিক সার্ভার খুঁজে পায় কীভাবে                           |
+| 02   | [rcpt-to-email-guide](02-rcpt-to-email-guide/)                               | সার্ভারে পৌঁছে মেইল কার কাছে যায়                           |
+| 03   | [ai-chatbot-rag-agent-mcp-explained](03-ai-chatbot-rag-agent-mcp-explained/) | chatbot, RAG, agent, MCP: কোনটা কী                       |
+| 04   | [build-ai-assistant-beginner-guide](04-build-ai-assistant-beginner-guide/)   | শূন্য থেকে নিজের সাইটের AI অ্যাসিস্ট্যান্ট                     |
+| 05   | [production-rag-assistant-guide](05-production-rag-assistant-guide/)         | সেই অ্যাসিস্ট্যান্ট প্রোডাকশনের মানে নেওয়া                    |
+| 06   | [ai-agents-automation-guide](06-ai-agents-automation-guide/)                 | AI agent, workflow আর automation                         |
+| 07   | [mcp-server-guide](07-mcp-server-guide/)                                     | MCP কী, আর নিজের MCP server                              |
+| 08   | [ai-evals-guide](08-ai-evals-guide/)                                         | AI-এর উত্তর ঠিক হচ্ছে কি না মাপা                           |
+| 09   | [prompt-engineering-guide](09-prompt-engineering-guide/)                     | মডেলকে দিয়ে কাজ করানো: prompt, উদাহরণ, structured output |
+| 10   | [ai-document-extraction-guide](10-ai-document-extraction-guide/)             | PDF, ছবি আর invoice থেকে ডাটা বের করা                    |
+| 11   | [ai-integrations-guide](11-ai-integrations-guide/)                           | Google Drive, Notion আর বাইরের সেবা জোড়া                 |
+| 12   | [n8n-ai-automation-guide](12-n8n-ai-automation-guide/)                       | n8n দিয়ে automation: lead থেকে CRM, তারপর Slack          |
+| 13   | [whatsapp-support-bot-guide](13-whatsapp-support-bot-guide/)                 | WhatsApp-এ support বট, আর মানুষের হাতে দেওয়া              |
+| 14   | [ai-voice-agent-guide](14-ai-voice-agent-guide/)                             | ফোনে কথা বলা AI call agent                               |
+| 15   | [shopify-ai-shopping-agent-guide](15-shopify-ai-shopping-agent-guide/)       | Shopify দোকানের AI shopping agent                        |
+| 16   | [ai-client-project-guide](16-ai-client-project-guide/)                       | ক্লায়েন্টের AI প্রজেক্ট: প্রথম কথা থেকে বুঝিয়ে দেওয়া           |
 
 নিয়ম:
 
@@ -51,7 +59,7 @@ content/blog/<NN>-<slug>/
 - **তথ্য যাচাই করে লিখুন।** RFC, অফিসিয়াল ডকুমেন্ট বা নিজে চালিয়ে দেখা ফল থেকে। দরকারি জায়গায় লিংক দিন।
 - **দুই ভাষাতেই লিখুন**, একই slug-এ, একই গঠনে।
 - **ছবির ভেতরের লেখা সবসময় ইংরেজি, কখনো বাংলা না।** বাংলা পোস্টেও। তাই দুই পোস্টে একই ছবি বসে, আর নামের শেষে `.en` লাগে না। ছবির বর্ণনা (alt) কিন্তু পোস্টের নিজের ভাষায়।
-- **সব ছবি `images/` ফোল্ডারে**, লেখায় ঠিকানা `images/cover.png`, এভাবে।
+- **সব ছবি `images/` ফোল্ডারে**, লেখায় ঠিকানা `images/flow.png`, এভাবে। কভারের নামে ব্লগের slug থাকে (`images/<slug>-cover.png`), যাতে media library-তে দেখেই বোঝা যায় কোন ব্লগের কভার।
 - **ছবি ১২০০×৬৩০**, কিনারার কাছে লেখা না রেখে। প্রতিটা পোস্টে একটা কভার, আর যেখানে ছবিতে বোঝা সহজ সেখানে ভেতরের ছবি।
 - **দুই ব্লগের কভার একরকম দেখাবে না।** প্রতিটার ব্যাকগ্রাউন্ড, রং আর গঠন আলাদা। তালিকায় ছোট করে দেখলেও যেন চেনা যায় কোনটা কোন লেখা। কার্ডে দুই পাশ একটু কাটা পড়ে, তাই লেখা কিনারা থেকে অন্তত ৬০ পিক্সেল ভেতরে রাখুন।
 - **উদাহরণে আসল নাম না।** `example.com` ধরনের ঠিকানা দিন। ক্লায়েন্ট, কোম্পানি বা তাদের পণ্যের নাম লেখা যাবে না।
@@ -61,19 +69,19 @@ content/blog/<NN>-<slug>/
 
 সব ঘর লাগবে, দুই ফাইলেই। একটা বাদ গেলে `pnpm blog` আর `pnpm test` জানিয়ে দেয়।
 
-| ঘর               | লাইভ ফর্মে              | নিয়ম                                         |
-| ---------------- | ---------------------- | -------------------------------------------- |
-| `title`          | Title                  | ৩ থেকে ১৪০ অক্ষর                              |
-| `slug`           | Slug                   | ফোল্ডারের নাম, নম্বরটা বাদে; দুই ভাষায় একই      |
-| `language`       | ওপরের ভাষার সুইচ        | `BN` বা `EN`                                 |
-| `summary`        | Summary                | ১০ থেকে ৩২০ অক্ষর                             |
-| `categories`     | Blog categories        | লাইভের ক্যাটাগরির নাম                         |
-| `tags`           | নেই                    | সাইটে ব্যবহার হয় না, অন্য কোথাও কাজে লাগার জন্য |
-| `cover`          | Cover image            | ছবি, যেমন `images/cover.png`                 |
-| `coverAlt`       | Description (alt text) | ছবিতে কী আছে, ২০০ অক্ষরের মধ্যে                |
-| `seoTitle`       | SEO title              | ৭০ অক্ষরের মধ্যে                               |
-| `seoDescription` | SEO description        | ১৭০ অক্ষরের মধ্যে                              |
-| `status`         | Status                 | `DRAFT` বা `PUBLISHED`                       |
+| ঘর               | লাইভ ফর্মে              | নিয়ম                                          |
+| ---------------- | ---------------------- | --------------------------------------------- |
+| `title`          | Title                  | ৩ থেকে ১৪০ অক্ষর                               |
+| `slug`           | Slug                   | ফোল্ডারের নাম, নম্বরটা বাদে; দুই ভাষায় একই       |
+| `language`       | ওপরের ভাষার সুইচ        | `BN` বা `EN`                                  |
+| `summary`        | Summary                | ১০ থেকে ৩২০ অক্ষর                              |
+| `categories`     | Blog categories        | লাইভের ক্যাটাগরির নাম                          |
+| `tags`           | নেই                    | সাইটে ব্যবহার হয় না, অন্য কোথাও কাজে লাগার জন্য  |
+| `cover`          | Cover image            | ছবি, যেমন `images/mcp-server-guide-cover.png` |
+| `coverAlt`       | Description (alt text) | ছবিতে কী আছে, ২০০ অক্ষরের মধ্যে                 |
+| `seoTitle`       | SEO title              | ৭০ অক্ষরের মধ্যে                                |
+| `seoDescription` | SEO description        | ১৭০ অক্ষরের মধ্যে                               |
+| `status`         | Status                 | `DRAFT` বা `PUBLISHED`                        |
 
 এর নিচে কভার ছবি, `# শিরোনাম`, তারপর লেখা। কভার আর শিরোনাম সাইট নিজেই দেখায়, তাই কপির সময় এ দুটো বাদ যায়।
 

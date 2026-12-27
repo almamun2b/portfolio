@@ -5,14 +5,14 @@ language: EN
 summary: "Rule-based bots, LLMs, RAG, tools, AI agents, workflows, fine-tuning and MCP: what each one does, why it appeared, how each answers the same question, and how to pick."
 categories: [AI, Backend]
 tags: [ai, llm, rag, ai-agent, mcp, chatbot, backend]
-cover: images/cover.png
+cover: images/ai-chatbot-rag-agent-mcp-explained-cover.png
 coverAlt: "A metro map: a line runs from Rules to LLM, branches to RAG, Tools and Agent, and the MCP line crosses them all"
 seoTitle: "Chatbot vs RAG vs AI agent vs MCP, explained simply"
 seoDescription: "The difference between an LLM, RAG, tool calling, AI agents, workflows, fine-tuning and MCP, with one example throughout and a table to help you choose."
 status: PUBLISHED
 ---
 
-![The kinds of AI systems drawn as a metro map](images/cover.png)
+![The kinds of AI systems drawn as a metro map](images/ai-chatbot-rag-agent-mcp-explained-cover.png)
 
 # Chatbot, RAG, AI agent, MCP: what each one is, and which one you need
 
@@ -237,13 +237,15 @@ Knowing what you need is half of it. These are the ways people end up with somet
 Most of those mistakes come from doing things in the wrong order. This order works, and the posts of this series follow it:
 
 1. Call an LLM from code, and show the answer as it is being written.
-2. Write clear rules, and get it to say "I don't know".
+2. Write clear rules, and get it to say "I don't know". [The post on prompts](/blog/prompt-engineering-guide) goes deeper, once you have something running.
 3. Put your own facts in the prompt, then learn embeddings and search. That is RAG.
 4. Put limits on it and test it with real questions. Don't go public without both. Steps 1 to 4 are [the beginner's post](/blog/build-ai-assistant-beginner-guide).
 5. Improve the search, add one tool, and deal with security, privacy and cost: [the production post](/blog/production-rag-assistant-guide).
 6. Workflows, and agents if you still need them: [the post on agents](/blog/ai-agents-automation-guide).
 7. MCP, when other apps should use your tools: [the MCP post](/blog/mcp-server-guide).
 8. Measuring, so that you know whether a change made things better: [the post on evals](/blog/ai-evals-guide). It is last because you need something to measure, but read it before your first big change.
+
+After that come the things clients ask for most: [reading documents](/blog/ai-document-extraction-guide), [connecting Google Drive and other services](/blog/ai-integrations-guide), [automation with n8n](/blog/n8n-ai-automation-guide), [a bot on WhatsApp](/blog/whatsapp-support-bot-guide), [an agent on the phone](/blog/ai-voice-agent-guide) and [one in a shop](/blog/shopify-ai-shopping-agent-guide). Take the one you need, their order doesn't matter much. The last post is about [the project around it](/blog/ai-client-project-guide), from the first call to the handover.
 
 You don't need to know anything about AI beforehand, though being able to read JavaScript or TypeScript will help.
 

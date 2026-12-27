@@ -7,6 +7,10 @@ import { checkFile } from "@/lib/files";
 export const MEDIA_KINDS = ["IMAGE", "VIDEO", "AUDIO", "DOCUMENT"] as const;
 export type MediaKind = (typeof MEDIA_KINDS)[number];
 
+/** Whether anything of the site shows a file: a post, a project, an account or the CV link. */
+export const MEDIA_USAGES = ["USED", "UNUSED"] as const;
+export type MediaUsage = (typeof MEDIA_USAGES)[number];
+
 const MB = 1_000_000;
 
 export const MEDIA_LIMITS: Record<MediaKind, number> = {

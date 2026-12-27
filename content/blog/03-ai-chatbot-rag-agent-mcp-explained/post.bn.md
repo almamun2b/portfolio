@@ -5,14 +5,14 @@ language: BN
 summary: "Rule-based bot, LLM, RAG, tool, AI agent, workflow, fine-tuning আর MCP: প্রতিটা কী, কেন এল, একই প্রশ্নে কোনটা কী করে, আর নিজের কাজের জন্য কোনটা বাছবেন, সহজ বাংলায়।"
 categories: [AI, Backend]
 tags: [ai, llm, rag, ai-agent, mcp, chatbot, backend]
-cover: images/cover.png
+cover: images/ai-chatbot-rag-agent-mcp-explained-cover.png
 coverAlt: "মেট্রো ম্যাপের মতো আঁকা ছবি: Rules থেকে LLM, সেখান থেকে RAG, Tools আর Agent, আর MCP লাইন সবগুলোকে জোড়ে"
 seoTitle: "Chatbot, RAG, AI agent ও MCP: কোনটা কী? সহজ বাংলা গাইড"
 seoDescription: "LLM, RAG, tool calling, AI agent, workflow, fine-tuning আর MCP-এর তফাত উদাহরণসহ। নিজের সাইট বা ব্যবসার জন্য কোনটা লাগবে, সেটা বাছার সহজ উপায়।"
 status: PUBLISHED
 ---
 
-![মেট্রো ম্যাপের মতো করে AI-এর ধরনগুলো](images/cover.png)
+![মেট্রো ম্যাপের মতো করে AI-এর ধরনগুলো](images/ai-chatbot-rag-agent-mcp-explained-cover.png)
 
 # Chatbot, RAG, AI agent, MCP: কোনটা কী, আর আপনার কোনটা লাগবে
 
@@ -45,9 +45,7 @@ status: PUBLISHED
 
 ## ২. আগে পাঁচটা শব্দ
 
-এবার জিনিসগুলোর ভেতরে তাকাব। তার জন্য পাঁচটা শব্দ লাগবে, এরপরের প্রতিটা অংশে এগুলো আসবে।
-
-এই পাঁচটা শব্দ জানা থাকলে AI নিয়ে যেকোনো লেখা পড়তে পারবেন।
+এবার জিনিসগুলোর ভেতরে তাকাব। তার জন্য পাঁচটা শব্দ লাগবে, এরপরের প্রতিটা অংশে এগুলো আসবে। AI নিয়ে অন্য লেখা পড়তে গেলেও এই পাঁচটাই কাজে দেবে।
 
 **LLM** একটা প্রোগ্রাম, যেটা প্রচুর লেখা পড়ে শিখেছে একটা লেখার পরে কী আসার সম্ভাবনা বেশি। প্রশ্ন দিলে সে উত্তরের পরের টুকরোটা অনুমান করে, তারপর তার পরেরটা, এভাবে শেষ পর্যন্ত। সে কোনো ডাটাবেস খুলে দেখে না।
 
@@ -239,13 +237,15 @@ RAG রহিমের লেখাগুলো খুঁজে দেখল স
 ভুলগুলোর বেশিরভাগই আসে উল্টো ক্রমে কাজ করায়। এই ক্রমটা কাজে দেয়, আর সিরিজের লেখাগুলোও এভাবেই সাজানো:
 
 1. একটা LLM-কে কোড থেকে ডাকা, আর উত্তরটা টুকরো টুকরো করে দেখানো।
-2. ভালো নিয়ম লেখা, আর "জানি না" বলতে শেখানো।
+2. ভালো নিয়ম লেখা, আর "জানি না" বলতে শেখানো। কিছু একটা চালু হয়ে গেলে [prompt নিয়ে লেখাটা](/bn/blog/prompt-engineering-guide) আরও ভেতরে নিয়ে যাবে।
 3. নিজের তথ্য prompt-এ দেওয়া, তারপর embedding আর খোঁজা। এই পর্যন্ত হলে RAG হয়ে গেল।
 4. সীমা বসানো, আর আসল প্রশ্ন দিয়ে পরীক্ষা। এই দুইটা ছাড়া পাবলিক করবেন না। ১ থেকে ৪ আছে [শুরুর লেখাটায়](/bn/blog/build-ai-assistant-beginner-guide)।
 5. খোঁজা আরও ভালো করা, একটা tool যোগ করা, আর নিরাপত্তা, গোপনীয়তা ও খরচ সামলানো: [প্রোডাকশনের লেখাটা](/bn/blog/production-rag-assistant-guide)।
 6. Workflow, তারপর দরকার হলে agent: [agent নিয়ে লেখাটা](/bn/blog/ai-agents-automation-guide)।
 7. অন্য অ্যাপকে নিজের tool দিতে চাইলে MCP: [MCP-র লেখাটা](/bn/blog/mcp-server-guide)।
 8. মাপা, যাতে বোঝা যায় একটা বদলে ভালো হলো না খারাপ: [eval নিয়ে লেখাটা](/bn/blog/ai-evals-guide)। এটা শেষে, কারণ মাপতে হলে আগে কিছু একটা বানানো থাকতে হয়। তবে প্রথম বড় বদলের আগেই পড়ে নেবেন।
+
+এরপর আসে ক্লায়েন্টরা সবচেয়ে বেশি যা চান: [কাগজপত্র পড়া](/bn/blog/ai-document-extraction-guide), [Google Drive আর অন্য সেবা জোড়া](/bn/blog/ai-integrations-guide), [n8n দিয়ে automation](/bn/blog/n8n-ai-automation-guide), [WhatsApp-এ বট](/bn/blog/whatsapp-support-bot-guide), [ফোনে agent](/bn/blog/ai-voice-agent-guide) আর [দোকানে agent](/bn/blog/shopify-ai-shopping-agent-guide)। যেটা দরকার সেটা ধরুন, এগুলোর ক্রম তেমন জরুরি না। শেষ লেখাটা [এসবের চারপাশের প্রজেক্ট](/bn/blog/ai-client-project-guide) নিয়ে, প্রথম কল থেকে বুঝিয়ে দেওয়া পর্যন্ত।
 
 আগে থেকে AI নিয়ে কিছু জানা লাগবে না, তবে JavaScript বা TypeScript পড়তে পারলে সুবিধা হবে।
 

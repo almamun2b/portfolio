@@ -8,10 +8,13 @@ function Loading() {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-6">
       <HeaderSkeleton />
-      <div className="flex flex-col gap-3 sm:flex-row">
+      <div className="flex flex-wrap gap-3 xl:flex-nowrap">
         <Skeleton className="h-11 w-full sm:max-w-sm" />
-        <Skeleton className="h-11 w-full sm:w-44" />
-        <Skeleton className="h-11 w-full sm:w-44" />
+        <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-4 xl:flex xl:w-auto">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-11 w-full xl:w-44" />
+          ))}
+        </div>
       </div>
       <Card className="grid min-h-0 flex-1 auto-rows-max grid-cols-2 gap-3 overflow-hidden p-3 sm:grid-cols-3 sm:gap-4 sm:p-4 xl:grid-cols-5">
         {Array.from({ length: 10 }, (_, i) => (

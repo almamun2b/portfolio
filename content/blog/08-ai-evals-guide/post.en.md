@@ -5,14 +5,14 @@ language: EN
 summary: "You changed the prompt and it feels better. Is it? How to collect questions, read the bad answers, check them with code and with a second model, test that judge, and know how far to trust the number."
 categories: [AI, Backend]
 tags: [ai, evals, llm, testing, llm-judge, rag, agents, typescript, ci]
-cover: images/cover.png
+cover: images/ai-evals-guide-cover.png
 coverAlt: "A school test paper for an AI assistant: three answers ticked, one crossed out, 3 out of 4 in a red circle"
 seoTitle: "LLM evals: a practical guide with TypeScript code"
 seoDescription: "LLM evals from the beginning: test questions, error analysis, code checks, an LLM judge and how to verify it, agents, small samples, CI and live feedback."
 status: PUBLISHED
 ---
 
-![A test paper for an AI assistant, with one answer marked wrong](images/cover.png)
+![A test paper for an AI assistant, with one answer marked wrong](images/ai-evals-guide-cover.png)
 
 # LLM evals: how to measure whether an AI's answers are right
 
@@ -325,7 +325,7 @@ All the parts are there. This script puts them together. It replaces the small `
 
 ```ts
 // evals/measure.mts
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { generateText } from "ai";
 import { db } from "../src/ai/db";
 import { chatModel } from "../src/ai/models";
@@ -375,6 +375,7 @@ for (const example of cases) {
   );
 }
 await db.end();
+await mkdir("evals/results", { recursive: true });
 await writeFile(`evals/results/${name}.json`, JSON.stringify(results, null, 2));
 
 const passed = Object.values(results).filter(
@@ -550,7 +551,7 @@ console.log(wrongTurns(steps)); // [] when nothing is wrong
 
 Repeating matters even more here. If each of five steps goes well 95% of the time, all five go well only 77% of the time. Run each job several times and count how often **all** of them succeeded, not whether it worked once.
 
-The same goes for an [MCP server](/blog/mcp-server-guide). There the question is whether the model picks the right tool, and the list consists of requests and the name of the tool that should be called.
+[A call agent](/blog/ai-voice-agent-guide) is tested the same way, in writing and without any sound. And the same goes for an [MCP server](/blog/mcp-server-guide). There the question is whether the model picks the right tool, and the list consists of requests and the name of the tool that should be called.
 
 ## 12. Having it run by itself
 
@@ -625,6 +626,21 @@ Once a week, take twenty conversations: some with a bad rating, some with "I don
 You can also let the judge look at a small share of live answers and set an alert for when the rate falls. That works only if you have checked it as in section 7. And remember that these are conversations with real people. The rules from [the production post](/blog/production-rag-assistant-guide) apply: say so in your privacy notice, delete after a fixed time, and send them to no service that isn't mentioned there.
 
 Then the loop starts again.
+
+### When something is wrong
+
+An eval can be wrong too. These are the usual places:
+
+| What you see                                          | Look here first                                                                                              |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Everything fails, all of it at once                   | Rarely the prompt. Look at one answer: is it empty, and did `search()` return anything?                      |
+| `right page found` fails everywhere                   | Whether the `url` in your list is written exactly like the one in the database, slash included               |
+| `no invented number` fails on a correct answer        | A number the model worked out itself, such as "3 years" from 2023 and 2026. Say in the prompt whether it may |
+| The judge says `unknown` almost every time            | The passages. Is it getting the same ones the assistant had?                                                 |
+| The judge says `pass` every time                      | Give it an answer you have spoiled on purpose. If that passes as well, its instructions are too vague        |
+| The same question passes today and fails tomorrow     | The three reasons that were printed. Often the question itself can be read in two ways                       |
+| `ENOENT … main.json`                                  | There is nothing to compare with yet. Run it once with the name `main`                                       |
+| A comparison full of differences after a small change | Whether the list changed as well. Then make a new `main` with the old version first                          |
 
 ## 14. Common mistakes
 
@@ -719,9 +735,11 @@ None of this makes the assistant better by itself. It only tells you the truth a
 
 If you take only one thing from this post, take section 4. Read thirty answers this week, with a pen in your hand. Everything else grows out of that.
 
-This is the last post in the series. You now know which kind of AI does what, how to build an assistant, make it safe, let it take on work, open it to other apps, and tell whether it is any good.
+By now you know which kind of AI does what, how to build an assistant, make it safe, let it take on work, open it to other apps, and tell whether it is any good.
 
 Previous: [What MCP is, and how to build your own MCP server](/blog/mcp-server-guide)
+
+Next post: [Getting a model to do the job: prompts, examples, structured output and choosing a model](/blog/prompt-engineering-guide)
 
 Where the series begins: [Chatbot, RAG, AI agent, MCP: what each one is](/blog/ai-chatbot-rag-agent-mcp-explained)
 

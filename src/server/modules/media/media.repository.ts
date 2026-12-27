@@ -1,5 +1,6 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
+import type { MediaUsage } from "@/lib/media/rules";
 import type { MediaDriver } from "@/lib/media/storage-config";
 import type { MediaListParams } from "@/lib/schemas/media";
 import { db } from "@/server/core/db";
@@ -40,6 +41,32 @@ function outsideFolder(driver: MediaDriver) {
   } satisfies Prisma.MediaAssetWhereInput;
 }
 
+/**
+ * The files that something shows, or that nothing shows. The same places as
+ * `findUses`, asked for the whole library at once: a new one goes into both.
+ */
+async function byUsage(usage: MediaUsage) {
+  const rows = await db.$queryRaw<{ id: string }[]>`
+    SELECT m."id" FROM "MediaAsset" m
+    WHERE EXISTS (SELECT 1 FROM "User" u WHERE u."imageId" = m."id")
+      OR EXISTS (
+        SELECT 1 FROM "Post" p
+        WHERE p."coverUrl" = m."url" OR strpos(p."body", m."url") > 0
+      )
+      OR EXISTS (
+        SELECT 1 FROM "Project" p
+        WHERE p."media" @> jsonb_build_array(jsonb_build_object('src', m."url"))
+      )
+      OR EXISTS (
+        SELECT 1 FROM "SiteSetting" s
+        WHERE s."key" = 'profile' AND s."value" #>> '{resume,href}' = m."url"
+      )`;
+  const used = rows.map(({ id }) => id);
+  return {
+    id: usage === "USED" ? { in: used } : { notIn: used },
+  } satisfies Prisma.MediaAssetWhereInput;
+}
+
 // ---- reads -----------------------------------------------------------------
 
 export async function findPage(params: MediaListParams) {
@@ -49,6 +76,7 @@ export async function findPage(params: MediaListParams) {
       fields: [...MEDIA_SEARCHABLE_FIELDS],
     })
     .filter({ kind: params.kind, visibility: params.visibility })
+    .where(params.usage ? await byUsage(params.usage) : {})
     .orderBy([{ [params.sortBy]: params.sortOrder }, { id: "asc" }])
     .paginate({ page: params.page, limit: params.limit })
     .select(mediaSelect)
@@ -114,8 +142,11 @@ export const findToSync = (
     take: limit,
   });
 
-export async function totals(): Promise<{ count: number; size: number }> {
+export async function totals(
+  usage?: MediaUsage,
+): Promise<{ count: number; size: number }> {
   const { _count, _sum } = await db.mediaAsset.aggregate({
+    where: usage && (await byUsage(usage)),
     _count: true,
     _sum: { size: true },
   });

@@ -22,7 +22,7 @@ export function MediaGrid({
   searchParams: SearchParamsInput;
 }) {
   const filtered = Boolean(
-    params.searchTerm || (params.kind ?? params.visibility),
+    params.searchTerm || (params.kind ?? params.visibility ?? params.usage),
   );
   if (data.meta.total === 0)
     return (

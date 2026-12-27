@@ -6,14 +6,14 @@ summary: "Why MCP exists, what hosts, clients and servers do, and what the 2026-
 categories: [AI, Backend]
 tags:
   [mcp, ai, model-context-protocol, typescript, nextjs, oauth, claude, security]
-cover: images/cover.png
+cover: images/mcp-server-guide-cover.png
 coverAlt: "One connector labelled MCP in the middle: Claude, ChatGPT, an editor and your own app on the left, projects, a database, files and a calendar on the right"
 seoTitle: "Build an MCP server: TypeScript, Next.js and OAuth"
 seoDescription: "What the Model Context Protocol is, how tools, resources and prompts work, and how to build, test, connect and secure an MCP server in TypeScript."
 status: PUBLISHED
 ---
 
-![One connector between many AI apps and many services](images/cover.png)
+![One connector between many AI apps and many services](images/mcp-server-guide-cover.png)
 
 # What MCP is, and how to build your own MCP server
 

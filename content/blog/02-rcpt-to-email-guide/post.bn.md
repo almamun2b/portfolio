@@ -5,14 +5,14 @@ language: BN
 summary: "Send বাটনে চাপ দেওয়ার পর মেইলটা কোথায় যায়? SMTP, envelope, RCPT TO, DNS, SPF, DKIM, DMARC আর নিজের অ্যাপ থেকে মেইল পাঠানো ও গ্রহণ করার সহজ বাংলা গাইড।"
 categories: [Backend, Network]
 tags: [email, smtp, backend, dns, webdev]
-cover: images/cover.png
+cover: images/rcpt-to-email-guide-cover.png
 coverAlt: "খামের ওপরে লেখা RCPT TO: rahim@example.net, আর ভেতর থেকে বেরিয়ে থাকা চিঠিতে লেখা To: team@example.com"
 seoTitle: "rcptTo কী? ইমেইল যেভাবে ইনবক্সে পৌঁছায়"
 seoDescription: "rcptTo, SMTP envelope আর header-এর তফাত, MX, SPF, DKIM, DMARC, bounce আর নিজের অ্যাপ থেকে মেইল পাঠানো ও গ্রহণ করার সহজ বাংলা গাইড।"
 status: PUBLISHED
 ---
 
-![ইমেইলের খাম আর ভেতরের চিঠি](images/cover.png)
+![ইমেইলের খাম আর ভেতরের চিঠি](images/rcpt-to-email-guide-cover.png)
 
 # rcptTo কী? খামের ঠিকানা থেকে ইনবক্স পর্যন্ত ইমেইলের পুরো গল্প
 

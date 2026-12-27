@@ -20,7 +20,7 @@ export function MediaSort({
 }: Pick<MediaListParams, "sortBy" | "sortOrder">) {
   const { update, pending } = useUrlState();
   return (
-    <div className="w-full sm:w-44" data-pending={pending ? "true" : undefined}>
+    <div className="w-full xl:w-44" data-pending={pending ? "true" : undefined}>
       <Select
         aria-label="Sort by"
         value={`${sortBy}:${sortOrder}`}

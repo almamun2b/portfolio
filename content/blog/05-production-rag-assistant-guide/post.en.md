@@ -5,14 +5,14 @@ language: EN
 summary: "The demo works. What breaks when real visitors arrive? Hybrid search, reranking, citations, prompt injection, evals, cost, provider outages, tenants and a trap in Prisma migrations, with tested code."
 categories: [AI, Backend]
 tags: [ai, rag, pgvector, postgresql, prisma, nextjs, security, evals, owasp]
-cover: images/cover.png
+cover: images/production-rag-assistant-guide-cover.png
 coverAlt: "A RAG assistant drawn on blueprint paper: from the visitor to guard, search and answer, with Postgres and evals below"
 seoTitle: "RAG in production: a guide from search to evals"
 seoDescription: "Production RAG explained: ingestion, hybrid search, reranking, the OWASP LLM Top 10, evals, cost, fallback and tenants, with Next.js, Prisma and Postgres."
 status: PUBLISHED
 ---
 
-![The design of a RAG assistant for production](images/cover.png)
+![The design of a RAG assistant for production](images/production-rag-assistant-guide-cover.png)
 
 # A RAG assistant for production: search, security, measurement and cost
 
@@ -209,7 +209,7 @@ export function split(markdown: string): Passage[] {
 
 First by heading, then by paragraph if a section is too long, and never in the middle of a sentence. Fifteen hundred characters is a good start: enough to hold a complete thought, not so much that everything blurs together in one embedding.
 
-Code blocks, tables and PDFs are what will make this function grow. With PDFs, expect to spend more time on getting clean text out than on anything to do with RAG.
+Code blocks, tables and PDFs are what will make this function grow. With PDFs, expect to spend more time on getting clean text out than on anything to do with RAG. [The post on documents](/blog/ai-document-extraction-guide) shows how.
 
 ### Indexing
 
@@ -989,7 +989,7 @@ export const traced = (functionId: string) => ({
 });
 ```
 
-With visitors from Europe the GDPR applies, and the EU AI Act has a rule about telling people that they are talking to an AI. Ask a lawyer what exactly that means for you.
+With visitors from Europe the GDPR applies. So does the EU AI Act: since 2 August 2026, [Article 50](https://artificialintelligenceact.eu/article/50/) says that people must be told they are talking to an AI unless that is obvious anyway. That line on the page has become law, so don't let a redesign remove it. What else applies to you is a question for a lawyer.
 
 ## 15. Cost
 
@@ -1249,7 +1249,7 @@ I tried this with 50 tenants. With 7 set, only the rows of tenant 7 came back. W
 
 ### Who may see what
 
-For an internal assistant, permissions come from where the documents live: Drive, SharePoint, Confluence. Store who may see a document when you index it, filter on that when you search, and treat a change of permission like a change of content, to be picked up just as fast. Most leaks happen in that delay.
+For an internal assistant, permissions come from where the documents live: Drive, SharePoint, Confluence. Store who may see a document when you index it, filter on that when you search, and treat a change of permission like a change of content, to be picked up just as fast. Most leaks happen in that delay. [The post on integrations](/blog/ai-integrations-guide) does it with Drive.
 
 ### What else you will be asked for
 
@@ -1417,7 +1417,7 @@ With little content you never needed RAG. With a lot, sending everything for eac
 Not for facts. Perhaps for tone or format, when a prompt can't get you there.
 
 **Who is responsible for a wrong answer?**
-You are. To a client, the assistant is part of your website. That is why the rules about prices, deadlines and promises are so strict.
+You are. To a client, the assistant is part of your website. That is why the rules about prices, deadlines and promises are so strict. In a shop, prices shouldn't come from passages at all: [a shopping agent](/blog/shopify-ai-shopping-agent-guide) asks the shop itself each time.
 
 ## 26. Glossary
 

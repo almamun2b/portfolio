@@ -5,14 +5,14 @@ language: EN
 summary: "Build a website assistant that answers from your own facts and says so when it doesn't know. Next.js, the AI SDK, RAG with Postgres, spending limits, testing and deployment, with all the code."
 categories: [AI, Backend]
 tags: [ai, rag, chatbot, nextjs, ai-sdk, postgresql, pgvector, typescript]
-cover: images/cover.png
+cover: images/build-ai-assistant-beginner-guide-cover.png
 coverAlt: "A chat window with Rahim's assistant: a visitor asks about his work, and for a question it can't answer it says it doesn't know"
 seoTitle: "Build an AI assistant for your website with Next.js"
 seoDescription: "Add an AI assistant to your site with Next.js and the AI SDK: API keys, system prompt, streaming, chat UI, RAG with pgvector, spending limits and deployment."
 status: PUBLISHED
 ---
 
-![An AI assistant that answers from your own facts](images/cover.png)
+![An AI assistant that answers from your own facts](images/build-ai-assistant-beginner-guide-cover.png)
 
 # Build your own AI assistant from zero: from a visitor's question to a real answer
 
@@ -233,7 +233,7 @@ Some of these lines need explaining.
 
 The facts sit between `<facts>` and `</facts>`, so the model can tell where the rules stop and the information starts.
 
-Resist the urge to keep adding rules. Seven clear ones are followed better than thirty. And remember that they are requests, not locks. The model follows them nearly always, which isn't the same as always. The code has to cover the difference.
+Resist the urge to keep adding rules. Seven clear ones are followed better than thirty. And remember that they are requests, not locks. The model follows them nearly always, which isn't the same as always. The code has to cover the difference. How to write, test and improve such instructions properly is [a post of its own](/blog/prompt-engineering-guide).
 
 ## 7. The server
 
@@ -890,6 +890,19 @@ When an answer is wrong, start here:
 | "An error occurred."                          | Look for `chat failed` in the server log                                                                  |
 | The answer arrives all at once                | A proxy in between is holding it back. With nginx: `proxy_buffering off`                                  |
 | The answer stops in the middle                | `maxOutputTokens` or the time limit is too low                                                            |
+
+And when it doesn't run at all, the message usually says why, only not in plain words:
+
+| The message                               | What it means                                                                                                                 |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `Google Generative AI API key is missing` | The key isn't being read. Check the name in `.env.local`, start `pnpm dev` again, and pass `--env-file=.env.local` to scripts |
+| `API key not valid`                       | It is being read, but it is the wrong one, or a space came along when you copied it                                           |
+| `429` from Google                         | You have used up the free allowance for the minute or the day. Wait, or move to the paid tier                                 |
+| `429` with "Too many questions today"     | That is your own limit from section 14, doing its job. Empty the `chat_limit` table while you test                            |
+| `extension "vector" is not available`     | This Postgres has no pgvector. Use the Docker image from section 11, or a host that offers it                                 |
+| `relation "chunk" does not exist`         | `schema.sql` hasn't been run, or `DATABASE_URL` points at a different database                                                |
+| `connect ECONNREFUSED`                    | The database isn't running, or the port in the address is wrong                                                               |
+| `expected 768 dimensions, not 1536`       | You changed the embedding model but not `DIMENSIONS` or the table. All three have to agree                                    |
 
 ## 16. Going live
 

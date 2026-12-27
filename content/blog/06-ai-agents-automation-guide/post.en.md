@@ -5,14 +5,14 @@ language: EN
 summary: "Workflows and agents, the loop inside an agent, and one real job: sort new leads, draft replies and tell the owner. With retries, locks, human approval, spending limits, and n8n versus code."
 categories: [AI, Backend]
 tags: [ai, ai-agents, automation, workflow, ai-sdk, postgresql, n8n, typescript]
-cover: images/cover.png
+cover: images/ai-agents-automation-guide-cover.png
 coverAlt: "An orange ring that keeps turning through think, ask, act and check, around the words AI agents and automation"
 seoTitle: "AI agents vs workflows: when to use which, with code"
 seoDescription: "How AI agents differ from workflows, how the tool loop works, approval, retries, idempotency, cost limits and n8n versus code, in TypeScript and Postgres."
 status: PUBLISHED
 ---
 
-![An AI agent is a loop that keeps turning](images/cover.png)
+![An AI agent is a loop that keeps turning](images/ai-agents-automation-guide-cover.png)
 
 # AI agents and automation: when you need an agent and when a workflow is enough
 
@@ -87,7 +87,7 @@ Messages arrive through the contact form of a portfolio. Some are about work, so
 
 All the steps are known, so this is a workflow. Only two of the five use AI. Of the patterns above it takes two: chaining, because the kind is worked out first and the draft comes after, and routing, because each kind gets its own instruction.
 
-The last step stays with a human on purpose. Fixing a bad draft takes a minute. A bad reply that has reached a client can't be taken back.
+The last step stays with a human on purpose. Fixing a bad draft takes a minute. A bad reply that has reached a client can't be taken back. How a bot hands a running conversation to a person is in [the post on WhatsApp](/blog/whatsapp-support-bot-guide).
 
 ## 5. Save first, AI later
 
@@ -683,7 +683,7 @@ You have now seen both kinds written in code. That isn't the only way to get the
 | It belongs inside your application and needs tests and review | Code, as in this post                                          |
 | Many steps, runs for days, waits for people in between        | A durable workflow engine (Temporal, Inngest, Vercel Workflow) |
 
-One thing to know about n8n: it is "fair-code", not open source. [Its license](https://docs.n8n.io/n8n-community-license/) lets you run it free of charge for your own organisation's internal work, but offering it to customers as a product needs a separate agreement.
+One thing to know about n8n: it is "fair-code", not open source. [Its license](https://docs.n8n.io/n8n-community-license/) lets you run it free of charge for your own organisation's internal work, but offering it to customers as a product needs a separate agreement. Being paid to build workflows for a client is allowed: the same page names consulting and support as free to offer. [The post on n8n](/blog/n8n-ai-automation-guide) builds the job from this one there.
 
 There is nothing wrong with starting in a visual tool. It's the fastest way to find out whether an automation is useful at all. If it survives, and a failure would do real harm, move it into code.
 
@@ -794,7 +794,7 @@ The words from this post in one place.
 
 In a good automation the AI is the smallest part. Here it is two short prompts, and the rest is old-fashioned engineering: save first, make sure that twice does no harm, know when to stop, and tell a person when it fails.
 
-Treat an agent like a new colleague who is quick and confident. You wouldn't hand over all the keys on the first day.
+Treat an agent like a new colleague who is quick and confident. You wouldn't hand over all the keys on the first day. The same agent with a voice, on the telephone, is in [the post on call agents](/blog/ai-voice-agent-guide).
 
 Previous: [A RAG assistant for production](/blog/production-rag-assistant-guide)
 
