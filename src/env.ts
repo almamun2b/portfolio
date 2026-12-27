@@ -11,6 +11,25 @@ const optionalText = z.preprocess(
 // "true"/"false" (also 1/0, yes/no); unset or blank is false.
 const flag = z.preprocess(blankToUndefined, z.stringbool().default(false));
 
+/** "provider:model"; the model's own name may have more colons in it. */
+const modelId = (fallback: string) =>
+  z.preprocess(
+    blankToUndefined,
+    z
+      .string()
+      .trim()
+      .regex(
+        /^(?:google|openrouter):\S+$/,
+        "Write provider:model, for example google:gemini-3.5-flash-lite.",
+      )
+      .default(fallback),
+  );
+/** Copied from a website: a stray space or line break is not part of it. */
+const apiKey = z.preprocess(
+  (value) => blankToUndefined(typeof value === "string" ? value.trim() : value),
+  z.string().optional(),
+);
+
 const schema = z.object({
   DATABASE_URL: z.string().trim().min(1).optional(),
   DATABASE_URL_UNPOOLED: z.string().trim().min(1).optional(),
@@ -84,6 +103,27 @@ const schema = z.object({
     z.enum(["production", "preview", "development"]).optional(),
   ),
 
+  // The assistant (src/server/core/ai). Without a key it says so, politely.
+  GOOGLE_GENERATIVE_AI_API_KEY: apiKey,
+  OPENROUTER_API_KEY: apiKey,
+  ASSISTANT_CHAT_MODEL: modelId("google:gemini-3.5-flash-lite"),
+  // Answers when the first one can't.
+  ASSISTANT_FALLBACK_MODEL: modelId("openrouter:openrouter/free"),
+  ASSISTANT_EMBEDDING_MODEL: modelId("google:gemini-embedding-2"),
+  // Questions a day from all visitors together: what a day can cost at most.
+  ASSISTANT_DAILY_LIMIT: z.preprocess(
+    blankToUndefined,
+    z.coerce.number().int().min(0).default(300),
+  ),
+  // Vercel sends it with the daily job (vercel.json).
+  CRON_SECRET: apiKey,
+  // Another address for the two APIs: a proxy, or the stand-in of the tests.
+  GOOGLE_GENERATIVE_AI_BASE_URL: z.preprocess(
+    blankToUndefined,
+    z.url().optional(),
+  ),
+  OPENROUTER_BASE_URL: z.preprocess(blankToUndefined, z.url().optional()),
+
   SEED_ADMIN_EMAIL: z.preprocess(
     blankToUndefined,
     z.string().trim().toLowerCase().min(1).default("admin@example.com"),
@@ -126,6 +166,15 @@ const parsed = schema.safeParse({
   BLOB_READ_WRITE_TOKEN: process.env.BLOB_READ_WRITE_TOKEN,
   CLOUDINARY_URL: process.env.CLOUDINARY_URL,
   VERCEL_ENV: process.env.VERCEL_ENV,
+  GOOGLE_GENERATIVE_AI_API_KEY: process.env.GOOGLE_GENERATIVE_AI_API_KEY,
+  OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY,
+  ASSISTANT_CHAT_MODEL: process.env.ASSISTANT_CHAT_MODEL,
+  ASSISTANT_FALLBACK_MODEL: process.env.ASSISTANT_FALLBACK_MODEL,
+  ASSISTANT_EMBEDDING_MODEL: process.env.ASSISTANT_EMBEDDING_MODEL,
+  ASSISTANT_DAILY_LIMIT: process.env.ASSISTANT_DAILY_LIMIT,
+  CRON_SECRET: process.env.CRON_SECRET,
+  GOOGLE_GENERATIVE_AI_BASE_URL: process.env.GOOGLE_GENERATIVE_AI_BASE_URL,
+  OPENROUTER_BASE_URL: process.env.OPENROUTER_BASE_URL,
   SEED_ADMIN_EMAIL: process.env.SEED_ADMIN_EMAIL,
   SEED_ADMIN_NAME: process.env.SEED_ADMIN_NAME,
   SEED_ADMIN_PASSWORD: process.env.SEED_ADMIN_PASSWORD,
