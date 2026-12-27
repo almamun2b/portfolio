@@ -1226,6 +1226,8 @@ So far the files came from an upload. In real companies they lie in Google Drive
 
 Previous: [Getting a model to do the job: prompts, examples, structured output and choosing a model](/blog/prompt-engineering-guide)
 
+Next post: [Connecting Google Drive, Notion and other services to an AI app](/blog/ai-integrations-guide)
+
 Further reading:
 
 - [File inputs](https://developers.openai.com/api/docs/guides/file-inputs), OpenAI

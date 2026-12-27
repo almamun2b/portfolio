@@ -1249,7 +1249,7 @@ I tried this with 50 tenants. With 7 set, only the rows of tenant 7 came back. W
 
 ### Who may see what
 
-For an internal assistant, permissions come from where the documents live: Drive, SharePoint, Confluence. Store who may see a document when you index it, filter on that when you search, and treat a change of permission like a change of content, to be picked up just as fast. Most leaks happen in that delay.
+For an internal assistant, permissions come from where the documents live: Drive, SharePoint, Confluence. Store who may see a document when you index it, filter on that when you search, and treat a change of permission like a change of content, to be picked up just as fast. Most leaks happen in that delay. [The post on integrations](/blog/ai-integrations-guide) does it with Drive.
 
 ### What else you will be asked for
 

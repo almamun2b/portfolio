@@ -1226,6 +1226,8 @@ test("a wrong sum goes back once, and stays a problem if nothing changes", async
 
 আগের লেখা: [মডেলকে দিয়ে ঠিকঠাক কাজ করানো: prompt, উদাহরণ, structured output আর মডেল বাছাই](/bn/blog/prompt-engineering-guide)
 
+পরের লেখা: [AI অ্যাপে Google Drive, Notion আর বাইরের সেবা জোড়া](/bn/blog/ai-integrations-guide)
+
 আরও পড়তে:
 
 - [File inputs](https://developers.openai.com/api/docs/guides/file-inputs), OpenAI
