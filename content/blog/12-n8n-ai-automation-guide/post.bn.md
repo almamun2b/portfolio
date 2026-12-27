@@ -570,6 +570,8 @@ Account, workflow আর জমা রাখা password, সব ফিরে �
 
 আগের লেখা: [AI অ্যাপে Google Drive, Notion আর বাইরের সেবা জোড়া](/bn/blog/ai-integrations-guide)
 
+পরের লেখা: [WhatsApp-এ AI support বট: order-এর খবর থেকে মানুষের হাতে দেওয়া](/bn/blog/whatsapp-support-bot-guide)
+
 আরও পড়তে:
 
 - [n8n 3.0-এ যা যা বদলেছে](https://docs.n8n.io/changelog/v30-breaking-changes), n8n

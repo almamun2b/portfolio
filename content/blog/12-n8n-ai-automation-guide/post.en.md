@@ -570,6 +570,8 @@ Next in this series, the person on the other side writes in the app they already
 
 Previous: [Connecting Google Drive, Notion and other services to an AI app](/blog/ai-integrations-guide)
 
+Next post: [An AI support bot on WhatsApp, with a proper handoff to a person](/blog/whatsapp-support-bot-guide)
+
 Further reading:
 
 - [n8n 3.0: what has changed](https://docs.n8n.io/changelog/v30-breaking-changes), n8n

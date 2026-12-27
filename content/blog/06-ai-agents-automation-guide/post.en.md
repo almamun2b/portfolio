@@ -87,7 +87,7 @@ Messages arrive through the contact form of a portfolio. Some are about work, so
 
 All the steps are known, so this is a workflow. Only two of the five use AI. Of the patterns above it takes two: chaining, because the kind is worked out first and the draft comes after, and routing, because each kind gets its own instruction.
 
-The last step stays with a human on purpose. Fixing a bad draft takes a minute. A bad reply that has reached a client can't be taken back.
+The last step stays with a human on purpose. Fixing a bad draft takes a minute. A bad reply that has reached a client can't be taken back. How a bot hands a running conversation to a person is in [the post on WhatsApp](/blog/whatsapp-support-bot-guide).
 
 ## 5. Save first, AI later
 
