@@ -1430,6 +1430,8 @@ Not every connection deserves this much code. When a form is filled in and the l
 
 Previous: [Getting data out of PDFs, scans and invoices with AI](/blog/ai-document-extraction-guide)
 
+Next post: [AI automation with n8n: from lead to CRM to Slack](/blog/n8n-ai-automation-guide)
+
 Further reading:
 
 - [Using OAuth 2.0 for web server applications](https://developers.google.com/identity/protocols/oauth2/web-server), Google

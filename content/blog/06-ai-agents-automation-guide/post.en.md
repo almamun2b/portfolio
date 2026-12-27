@@ -683,7 +683,7 @@ You have now seen both kinds written in code. That isn't the only way to get the
 | It belongs inside your application and needs tests and review | Code, as in this post                                          |
 | Many steps, runs for days, waits for people in between        | A durable workflow engine (Temporal, Inngest, Vercel Workflow) |
 
-One thing to know about n8n: it is "fair-code", not open source. [Its license](https://docs.n8n.io/n8n-community-license/) lets you run it free of charge for your own organisation's internal work, but offering it to customers as a product needs a separate agreement. Being paid to build workflows for a client is allowed: the same page names consulting and support as free to offer.
+One thing to know about n8n: it is "fair-code", not open source. [Its license](https://docs.n8n.io/n8n-community-license/) lets you run it free of charge for your own organisation's internal work, but offering it to customers as a product needs a separate agreement. Being paid to build workflows for a client is allowed: the same page names consulting and support as free to offer. [The post on n8n](/blog/n8n-ai-automation-guide) builds the job from this one there.
 
 There is nothing wrong with starting in a visual tool. It's the fastest way to find out whether an automation is useful at all. If it survives, and a failure would do real harm, move it into code.
 

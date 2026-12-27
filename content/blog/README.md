@@ -28,6 +28,7 @@ content/blog/<NN>-<slug>/
 | 09   | [prompt-engineering-guide](09-prompt-engineering-guide/)                     | মডেলকে দিয়ে কাজ করানো: prompt, উদাহরণ, structured output |
 | 10   | [ai-document-extraction-guide](10-ai-document-extraction-guide/)             | PDF, ছবি আর invoice থেকে ডাটা বের করা                    |
 | 11   | [ai-integrations-guide](11-ai-integrations-guide/)                           | Google Drive, Notion আর বাইরের সেবা জোড়া                 |
+| 12   | [n8n-ai-automation-guide](12-n8n-ai-automation-guide/)                       | n8n দিয়ে automation: lead থেকে CRM, তারপর Slack          |
 
 নিয়ম:
 

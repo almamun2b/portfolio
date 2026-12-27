@@ -1430,6 +1430,8 @@ test("only Notion can call the Notion webhook", async () => {
 
 আগের লেখা: [PDF, ছবি আর invoice থেকে AI দিয়ে ডাটা বের করা](/bn/blog/ai-document-extraction-guide)
 
+পরের লেখা: [n8n দিয়ে AI automation: lead থেকে CRM, তারপর Slack](/bn/blog/n8n-ai-automation-guide)
+
 আরও পড়তে:
 
 - [Using OAuth 2.0 for web server applications](https://developers.google.com/identity/protocols/oauth2/web-server), Google
