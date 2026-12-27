@@ -5,14 +5,14 @@ language: EN
 summary: "Rule-based bots, LLMs, RAG, tools, AI agents, workflows, fine-tuning and MCP: what each one does, why it appeared, how each answers the same question, and how to pick."
 categories: [AI, Backend]
 tags: [ai, llm, rag, ai-agent, mcp, chatbot, backend]
-cover: images/cover.png
+cover: images/ai-chatbot-rag-agent-mcp-explained-cover.png
 coverAlt: "A metro map: a line runs from Rules to LLM, branches to RAG, Tools and Agent, and the MCP line crosses them all"
 seoTitle: "Chatbot vs RAG vs AI agent vs MCP, explained simply"
 seoDescription: "The difference between an LLM, RAG, tool calling, AI agents, workflows, fine-tuning and MCP, with one example throughout and a table to help you choose."
 status: PUBLISHED
 ---
 
-![The kinds of AI systems drawn as a metro map](images/cover.png)
+![The kinds of AI systems drawn as a metro map](images/ai-chatbot-rag-agent-mcp-explained-cover.png)
 
 # Chatbot, RAG, AI agent, MCP: what each one is, and which one you need
 

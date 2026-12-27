@@ -5,14 +5,14 @@ language: EN
 summary: "How does an email know which server to go to? A plain guide to MX records, priority and failover, subdomains, how MX differs from SPF, DKIM and DMARC, setup, migration and debugging."
 categories: [Backend, Network]
 tags: [mx, dns, email, smtp, backend, devops]
-cover: images/cover.png
+cover: images/mx-record-guide-cover.png
 coverAlt: "A sender looks up the MX records of example.com in DNS and delivers to mx1, priority 10, with mx2, priority 20, as the backup"
 seoTitle: "What is an MX record and how does it work?"
 seoDescription: "MX records explained: priority and failover, root domain vs subdomain, Null MX, setup, moving mail providers, and debugging with dig, with examples."
 status: PUBLISHED
 ---
 
-![Looking up the MX record in DNS and delivering to the right server](images/cover.png)
+![Looking up the MX record in DNS and delivering to the right server](images/mx-record-guide-cover.png)
 
 # What is an MX record? How email finds the right server
 

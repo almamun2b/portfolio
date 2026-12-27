@@ -16,14 +16,14 @@ tags:
     typescript,
     zod,
   ]
-cover: images/cover.png
+cover: images/prompt-engineering-guide-cover.png
 coverAlt: "AI মডেলের জন্য কাগজের একটা job order: কাজ, কার জন্য, কোন আকারে, না জানলে কী, আর উদাহরণ হাতে লেখা, ওপরে CHECKED সিল"
 seoTitle: "Prompt engineering: ডেভেলপারদের জন্য হাতে-কলমে গাইড"
 seoDescription: "ডেভেলপারদের জন্য prompt: নির্দেশ, few-shot উদাহরণ, Zod দিয়ে structured output, যাচাই আর retry, মডেল বাছাই, ভার্সন, prompt injection আর cache।"
 status: PUBLISHED
 ---
 
-![AI মডেলের জন্য হাতে ভরা একটা job order](images/cover.png)
+![AI মডেলের জন্য হাতে ভরা একটা job order](images/prompt-engineering-guide-cover.png)
 
 # মডেলকে দিয়ে ঠিকঠাক কাজ করানো: prompt, উদাহরণ, structured output আর মডেল বাছাই
 

@@ -5,14 +5,14 @@ language: BN
 summary: "Workflow আর agent-এর তফাত, agent-এর ভেতরের loop, আর একটা আসল কাজ: নতুন lead বাছাই, খসড়া উত্তর আর মালিককে জানানো। Retry, lock, মানুষের অনুমতি, খরচের সীমা আর n8n বনাম কোড।"
 categories: [AI, Backend]
 tags: [ai, ai-agents, automation, workflow, ai-sdk, postgresql, n8n, typescript]
-cover: images/cover.png
+cover: images/ai-agents-automation-guide-cover.png
 coverAlt: "কমলা রঙের একটা ঘুরতে থাকা বৃত্ত: think, ask, act, check, মাঝখানে লেখা AI agents and automation"
 seoTitle: "AI agent বনাম workflow: কখন কোনটা লাগে, কোডসহ"
 seoDescription: "AI agent আর workflow-এর তফাত, tool loop, মানুষের অনুমতি, retry, idempotency, খরচের সীমা, n8n বনাম কোড। TypeScript, AI SDK আর Postgres-এর উদাহরণসহ।"
 status: PUBLISHED
 ---
 
-![AI agent একটা ঘুরতে থাকা loop](images/cover.png)
+![AI agent একটা ঘুরতে থাকা loop](images/ai-agents-automation-guide-cover.png)
 
 # AI agent আর automation: কখন agent, কখন সাধারণ workflow-ই যথেষ্ট
 

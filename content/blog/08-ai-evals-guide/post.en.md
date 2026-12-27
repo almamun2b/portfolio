@@ -5,14 +5,14 @@ language: EN
 summary: "You changed the prompt and it feels better. Is it? How to collect questions, read the bad answers, check them with code and with a second model, test that judge, and know how far to trust the number."
 categories: [AI, Backend]
 tags: [ai, evals, llm, testing, llm-judge, rag, agents, typescript, ci]
-cover: images/cover.png
+cover: images/ai-evals-guide-cover.png
 coverAlt: "A school test paper for an AI assistant: three answers ticked, one crossed out, 3 out of 4 in a red circle"
 seoTitle: "LLM evals: a practical guide with TypeScript code"
 seoDescription: "LLM evals from the beginning: test questions, error analysis, code checks, an LLM judge and how to verify it, agents, small samples, CI and live feedback."
 status: PUBLISHED
 ---
 
-![A test paper for an AI assistant, with one answer marked wrong](images/cover.png)
+![A test paper for an AI assistant, with one answer marked wrong](images/ai-evals-guide-cover.png)
 
 # LLM evals: how to measure whether an AI's answers are right
 

@@ -5,14 +5,14 @@ language: EN
 summary: "Where does an email go after you press Send? A plain guide to SMTP, the envelope, RCPT TO, DNS, SPF, DKIM, DMARC, and sending and receiving mail from your own app."
 categories: [Backend, Network]
 tags: [email, smtp, backend, dns, webdev]
-cover: images/cover.png
+cover: images/rcpt-to-email-guide-cover.png
 coverAlt: "An envelope addressed RCPT TO: rahim@example.net, with a letter sticking out that says To: team@example.com"
 seoTitle: "What is rcptTo? How email reaches the inbox"
 seoDescription: "rcptTo explained: the SMTP envelope vs the header, MX, SPF, DKIM, DMARC, bounces, and how to send and receive email from your own app."
 status: PUBLISHED
 ---
 
-![An email envelope and the letter inside it](images/cover.png)
+![An email envelope and the letter inside it](images/rcpt-to-email-guide-cover.png)
 
 # What is rcptTo? The full story of an email, from envelope to inbox
 

@@ -5,14 +5,14 @@ language: BN
 summary: "ডেমো চলে, কিন্তু আসল ভিজিটর এলে ভাঙে কোথায়? Hybrid search, reranking, সূত্র দেখানো, prompt injection, eval, খরচ, provider বন্ধ থাকলে কী হবে, multi-tenant আর Prisma-র একটা ফাঁদ, পরীক্ষা করা কোডসহ।"
 categories: [AI, Backend]
 tags: [ai, rag, pgvector, postgresql, prisma, nextjs, security, evals, owasp]
-cover: images/cover.png
+cover: images/production-rag-assistant-guide-cover.png
 coverAlt: "নীল নকশার কাগজে আঁকা RAG অ্যাসিস্ট্যান্ট: visitor থেকে guard, search আর answer, নিচে Postgres আর evals"
 seoTitle: "প্রোডাকশন RAG গাইড: hybrid search থেকে eval পর্যন্ত"
 seoDescription: "প্রোডাকশন মানের RAG: ingestion, hybrid search, RRF, reranking, OWASP LLM Top 10, eval, খরচ, fallback, multi-tenant আর Next.js + Prisma + Postgres-এ বসানো।"
 status: PUBLISHED
 ---
 
-![প্রোডাকশন RAG অ্যাসিস্ট্যান্টের নকশা](images/cover.png)
+![প্রোডাকশন RAG অ্যাসিস্ট্যান্টের নকশা](images/production-rag-assistant-guide-cover.png)
 
 # প্রোডাকশনের জন্য RAG অ্যাসিস্ট্যান্ট: খোঁজা, নিরাপত্তা, মাপা আর খরচ
 

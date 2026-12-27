@@ -5,14 +5,14 @@ language: BN
 summary: "AI নিয়ে কিছু না জেনেও নিজের ওয়েবসাইটে এমন একটা অ্যাসিস্ট্যান্ট বানান, যেটা আপনার তথ্য থেকে উত্তর দেয় আর না জানলে সেটা বলে। Next.js, AI SDK, RAG, Postgres, খরচের সীমা, টেস্ট আর deploy, পুরো কোডসহ।"
 categories: [AI, Backend]
 tags: [ai, rag, chatbot, nextjs, ai-sdk, postgresql, pgvector, typescript]
-cover: images/cover.png
+cover: images/build-ai-assistant-beginner-guide-cover.png
 coverAlt: "রহিমের অ্যাসিস্ট্যান্টের চ্যাট জানালা: একজন ভিজিটর তার কাজ নিয়ে প্রশ্ন করছে, আর না জানা প্রশ্নে অ্যাসিস্ট্যান্ট বলছে সে জানে না"
 seoTitle: "নিজের ওয়েবসাইটে AI অ্যাসিস্ট্যান্ট বানানোর বাংলা গাইড"
 seoDescription: "Next.js আর AI SDK দিয়ে নিজের সাইটের AI অ্যাসিস্ট্যান্ট: API key, system prompt, streaming, চ্যাট UI, RAG, pgvector, খরচের সীমা আর deploy, ধাপে ধাপে।"
 status: PUBLISHED
 ---
 
-![নিজের তথ্য থেকে উত্তর দেওয়া একটা AI অ্যাসিস্ট্যান্ট](images/cover.png)
+![নিজের তথ্য থেকে উত্তর দেওয়া একটা AI অ্যাসিস্ট্যান্ট](images/build-ai-assistant-beginner-guide-cover.png)
 
 # শূন্য থেকে নিজের সাইটের AI অ্যাসিস্ট্যান্ট: ভিজিটরের প্রশ্ন থেকে উত্তর পর্যন্ত
 

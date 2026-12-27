@@ -5,14 +5,14 @@ language: EN
 summary: "Build a website assistant that answers from your own facts and says so when it doesn't know. Next.js, the AI SDK, RAG with Postgres, spending limits, testing and deployment, with all the code."
 categories: [AI, Backend]
 tags: [ai, rag, chatbot, nextjs, ai-sdk, postgresql, pgvector, typescript]
-cover: images/cover.png
+cover: images/build-ai-assistant-beginner-guide-cover.png
 coverAlt: "A chat window with Rahim's assistant: a visitor asks about his work, and for a question it can't answer it says it doesn't know"
 seoTitle: "Build an AI assistant for your website with Next.js"
 seoDescription: "Add an AI assistant to your site with Next.js and the AI SDK: API keys, system prompt, streaming, chat UI, RAG with pgvector, spending limits and deployment."
 status: PUBLISHED
 ---
 
-![An AI assistant that answers from your own facts](images/cover.png)
+![An AI assistant that answers from your own facts](images/build-ai-assistant-beginner-guide-cover.png)
 
 # Build your own AI assistant from zero: from a visitor's question to a real answer
 

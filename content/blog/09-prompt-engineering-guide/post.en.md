@@ -16,14 +16,14 @@ tags:
     typescript,
     zod,
   ]
-cover: images/cover.png
+cover: images/prompt-engineering-guide-cover.png
 coverAlt: "A paper job order for an AI model with the fields task, for, format, if unsure and example filled in by hand, stamped CHECKED"
 seoTitle: "Prompt engineering for developers: a practical guide"
 seoDescription: "Prompts for developers: instructions, few-shot examples, structured output with Zod, checks and retries, choosing a model, versions, prompt injection and caching."
 status: PUBLISHED
 ---
 
-![A job order form for an AI model, filled in by hand](images/cover.png)
+![A job order form for an AI model, filled in by hand](images/prompt-engineering-guide-cover.png)
 
 # Getting a model to do the job: prompts, examples, structured output and choosing a model
 

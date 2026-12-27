@@ -5,14 +5,14 @@ language: BN
 summary: "মেইল পাঠালে সেটা ঠিক সার্ভার চেনে কীভাবে? MX রেকর্ড, priority, failover, সাবডোমেইন, SPF/DKIM/DMARC-এর সাথে তফাত, সেটআপ, সার্ভার বদল আর ডিবাগের সহজ বাংলা গাইড।"
 categories: [Backend, Network]
 tags: [mx, dns, email, smtp, backend, devops]
-cover: images/cover.png
+cover: images/mx-record-guide-cover.png
 coverAlt: "DNS-এ example.com-এর MX রেকর্ড খুঁজে মেইল যাচ্ছে priority 10-এর সার্ভার mx1-এ, আর priority 20-এর mx2 ব্যাকআপ"
 seoTitle: "MX রেকর্ড কী ও কীভাবে কাজ করে? সহজ বাংলা গাইড"
 seoDescription: "MX রেকর্ড কী, priority ও failover কীভাবে কাজ করে, মূল ডোমেইন বনাম সাবডোমেইন, Null MX, সেটআপ, সার্ভার বদল আর dig দিয়ে ডিবাগ, উদাহরণসহ।"
 status: PUBLISHED
 ---
 
-![DNS-এ MX রেকর্ড খুঁজে ঠিক সার্ভারে মেইল পাঠানো](images/cover.png)
+![DNS-এ MX রেকর্ড খুঁজে ঠিক সার্ভারে মেইল পাঠানো](images/mx-record-guide-cover.png)
 
 # MX রেকর্ড কী? ইমেইল কীভাবে ঠিক সার্ভার খুঁজে পায়
 

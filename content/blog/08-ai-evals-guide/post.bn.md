@@ -5,14 +5,14 @@ language: BN
 summary: "Prompt বদলালেন, মনে হলো উত্তর ভালো হয়েছে। আসলেই? প্রশ্ন জোগাড়, খারাপ উত্তর পড়া, কোড আর আরেকটা মডেল দিয়ে মাপা, সেই মডেলকেই যাচাই করা, আর সংখ্যাটা কতটা বিশ্বাস করা যায়, সব কোডসহ।"
 categories: [AI, Backend]
 tags: [ai, evals, llm, testing, llm-judge, rag, agents, typescript, ci]
-cover: images/cover.png
+cover: images/ai-evals-guide-cover.png
 coverAlt: "AI অ্যাসিস্ট্যান্টের পরীক্ষার খাতা: তিনটা উত্তরে টিক, একটায় কাটা, লাল গোলের ভেতরে ৩/৪"
 seoTitle: "LLM eval: AI-এর উত্তর মাপার গাইড, TypeScript কোডসহ"
 seoDescription: "LLM eval শুরু থেকে শেষ: প্রশ্নের তালিকা, ভুলের ধরন বের করা, কোড দিয়ে যাচাই, LLM judge আর তাকে মেলানো, agent, কম প্রশ্নের সমস্যা, CI আর লাইভ feedback।"
 status: PUBLISHED
 ---
 
-![AI অ্যাসিস্ট্যান্টের পরীক্ষার খাতা, একটা উত্তর ভুল](images/cover.png)
+![AI অ্যাসিস্ট্যান্টের পরীক্ষার খাতা, একটা উত্তর ভুল](images/ai-evals-guide-cover.png)
 
 # LLM eval: AI-এর উত্তর ঠিক হচ্ছে কি না, মাপবেন কীভাবে
 

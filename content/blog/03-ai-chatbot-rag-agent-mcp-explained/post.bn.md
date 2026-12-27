@@ -5,14 +5,14 @@ language: BN
 summary: "Rule-based bot, LLM, RAG, tool, AI agent, workflow, fine-tuning আর MCP: প্রতিটা কী, কেন এল, একই প্রশ্নে কোনটা কী করে, আর নিজের কাজের জন্য কোনটা বাছবেন, সহজ বাংলায়।"
 categories: [AI, Backend]
 tags: [ai, llm, rag, ai-agent, mcp, chatbot, backend]
-cover: images/cover.png
+cover: images/ai-chatbot-rag-agent-mcp-explained-cover.png
 coverAlt: "মেট্রো ম্যাপের মতো আঁকা ছবি: Rules থেকে LLM, সেখান থেকে RAG, Tools আর Agent, আর MCP লাইন সবগুলোকে জোড়ে"
 seoTitle: "Chatbot, RAG, AI agent ও MCP: কোনটা কী? সহজ বাংলা গাইড"
 seoDescription: "LLM, RAG, tool calling, AI agent, workflow, fine-tuning আর MCP-এর তফাত উদাহরণসহ। নিজের সাইট বা ব্যবসার জন্য কোনটা লাগবে, সেটা বাছার সহজ উপায়।"
 status: PUBLISHED
 ---
 
-![মেট্রো ম্যাপের মতো করে AI-এর ধরনগুলো](images/cover.png)
+![মেট্রো ম্যাপের মতো করে AI-এর ধরনগুলো](images/ai-chatbot-rag-agent-mcp-explained-cover.png)
 
 # Chatbot, RAG, AI agent, MCP: কোনটা কী, আর আপনার কোনটা লাগবে
 

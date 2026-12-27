@@ -5,14 +5,14 @@ language: EN
 summary: "The demo works. What breaks when real visitors arrive? Hybrid search, reranking, citations, prompt injection, evals, cost, provider outages, tenants and a trap in Prisma migrations, with tested code."
 categories: [AI, Backend]
 tags: [ai, rag, pgvector, postgresql, prisma, nextjs, security, evals, owasp]
-cover: images/cover.png
+cover: images/production-rag-assistant-guide-cover.png
 coverAlt: "A RAG assistant drawn on blueprint paper: from the visitor to guard, search and answer, with Postgres and evals below"
 seoTitle: "RAG in production: a guide from search to evals"
 seoDescription: "Production RAG explained: ingestion, hybrid search, reranking, the OWASP LLM Top 10, evals, cost, fallback and tenants, with Next.js, Prisma and Postgres."
 status: PUBLISHED
 ---
 
-![The design of a RAG assistant for production](images/cover.png)
+![The design of a RAG assistant for production](images/production-rag-assistant-guide-cover.png)
 
 # A RAG assistant for production: search, security, measurement and cost
 

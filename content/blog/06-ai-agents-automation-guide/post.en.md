@@ -5,14 +5,14 @@ language: EN
 summary: "Workflows and agents, the loop inside an agent, and one real job: sort new leads, draft replies and tell the owner. With retries, locks, human approval, spending limits, and n8n versus code."
 categories: [AI, Backend]
 tags: [ai, ai-agents, automation, workflow, ai-sdk, postgresql, n8n, typescript]
-cover: images/cover.png
+cover: images/ai-agents-automation-guide-cover.png
 coverAlt: "An orange ring that keeps turning through think, ask, act and check, around the words AI agents and automation"
 seoTitle: "AI agents vs workflows: when to use which, with code"
 seoDescription: "How AI agents differ from workflows, how the tool loop works, approval, retries, idempotency, cost limits and n8n versus code, in TypeScript and Postgres."
 status: PUBLISHED
 ---
 
-![An AI agent is a loop that keeps turning](images/cover.png)
+![An AI agent is a loop that keeps turning](images/ai-agents-automation-guide-cover.png)
 
 # AI agents and automation: when you need an agent and when a workflow is enough
 
