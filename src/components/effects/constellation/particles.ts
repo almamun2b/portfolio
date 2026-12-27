@@ -44,8 +44,7 @@ export function createParticles(count: number): Particles {
 
 /**
  * Line segments between particles closer than LINK_DISTANCE. One buffer is
- * allocated up front and only its draw range changes, instead of building a
- * new geometry on every rebuild as the original did.
+ * allocated up front and only its draw range changes.
  */
 export function createLinkBuffer({ positions, count }: Particles) {
   const buffer = new Float32Array(MAX_LINKS * 6);

@@ -18,11 +18,9 @@ import {
 import { brand } from "@/lib/brand-colors";
 import { createLinkBuffer, createParticles, type Particles } from "./particles";
 
-// Port of uniqtrix.com's init3DBackground: drifting points joined by faint
-// "constellation" lines, low-opacity wireframe solids, and a camera that
-// eases toward the pointer. Differences from the original: theme-aware
-// colours, a preallocated line buffer, pause while hidden, reduced-motion
-// (one static frame), resize handling, and full disposal on unmount.
+// Drifting points joined by faint "constellation" lines, low-opacity wireframe
+// solids, and a camera that eases toward the pointer. Colours follow the theme,
+// and it stops while hidden, paused, or under reduced motion (one still frame).
 
 interface Palette {
   point: Color;

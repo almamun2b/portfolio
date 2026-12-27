@@ -17,8 +17,7 @@ const loadScene = () => {
 const scene = typeof window === "undefined" ? null : loadScene();
 
 /**
- * Fixed, full-screen constellation behind the page (ported from uniqtrix).
- * The page's CSS glows remain as the fallback when WebGL is unavailable. It
+ * Fixed, full-screen constellation behind the page. The page's CSS glows remain as the fallback when WebGL is unavailable. It
  * renders at 30 fps and stops under reduced motion, "Pause animations", and
  * hidden tabs.
  */
