@@ -6,14 +6,15 @@ import { getProfile } from "@/server/modules/content/profile.service";
 export const metadata = pageMetadata({
   title: "Privacy",
   description:
-    "What this portfolio collects and why: the messages you send through the contact form, and no visitor accounts, analytics, or advertising trackers.",
+    "What this portfolio collects and why: the messages you send, the questions you ask its assistant, and no visitor accounts, analytics, or advertising trackers.",
   path: "/privacy-policy",
 });
 
 // Describe only what the site actually does. Update this page (and its date in
 // lib/legal.ts) before adding analytics, email notifications, or anything that
 // sets cookies. What a message stores: submitContactMessage() in
-// server/modules/messages.
+// server/modules/messages. What a question stores: ask() in
+// server/modules/assistant/assistant.service.ts.
 
 // Checked in dev: opening this page never waits (see (site)/layout.tsx).
 export const instant = true;
@@ -47,9 +48,16 @@ export default async function PrivacyPage() {
             name and version. The last two are there to stop spam.
           </li>
           <li>
-            <strong>No analytics or advertising trackers.</strong> Visitors get
-            no cookies and need no account. Fonts and scripts are served from
-            this site, not from third-party CDNs.
+            <strong>Questions to the assistant.</strong> When the site shows an
+            AI assistant and you ask it something, the site stores your question
+            and the answer, with the time and your thumbs up or down. Your name
+            and IP address are not stored with it. More about it below.
+          </li>
+          <li>
+            <strong>No analytics or advertising trackers.</strong> You need no
+            account, and you get no cookie unless you ask the assistant
+            something. Fonts and scripts are served from this site, not from
+            third-party CDNs.
           </li>
           <li>
             <strong>A few preferences in your browser.</strong> Your theme
@@ -64,6 +72,47 @@ export default async function PrivacyPage() {
             loads it from that site, which sees your request.
           </li>
         </ul>
+      </LegalSection>
+
+      <LegalSection title="The AI assistant">
+        <p>
+          Answers are written by an AI model. Your question, the last few
+          questions and answers of the conversation, and matching text from this
+          site are sent to Google&apos;s Gemini API. If that is not available,
+          they go through OpenRouter to a model of another company. These
+          companies may use what they get to improve their products, so please
+          don&apos;t write anything private or confidential. See the policies of{" "}
+          <a
+            href="https://ai.google.dev/gemini-api/terms"
+            target="_blank"
+            rel="noreferrer"
+          >
+            the Gemini API
+          </a>{" "}
+          and{" "}
+          <a
+            href="https://openrouter.ai/privacy"
+            target="_blank"
+            rel="noreferrer"
+          >
+            OpenRouter
+          </a>
+          .
+        </p>
+        <p>
+          Your first question sets one cookie, <code>portfolio-chat</code>. It
+          holds a random key that shows your browser its own conversation again,
+          and nothing else. The conversation is deleted 30 days after your last
+          question, or right away with the bin button in the chat window. Until
+          then I can read it, to see what the site should explain better.
+        </p>
+        <p>
+          To stop abuse, the site counts questions under a scrambled form of
+          your IP address, from which the address can&apos;t be read. The
+          assistant can be wrong; what counts is what I tell you myself. It
+          never sends a message for you: it can only fill in the contact form,
+          which you read and send.
+        </p>
       </LegalSection>
 
       <LegalSection title="Hosting">

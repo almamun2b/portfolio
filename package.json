@@ -29,6 +29,7 @@
     "media:copy": "tsx --conditions=react-server scripts/media-copy.ts",
     "test": "vitest run",
     "test:assistant": "vitest run --config vitest.assistant.config.ts",
+    "assistant:eval": "vitest run --config vitest.eval.config.ts",
     "test:storage": "vitest run --config vitest.storage.config.ts",
     "test:e2e": "playwright test",
     "lighthouse": "pnpm dlx @lhci/cli@0.18.0 autorun"

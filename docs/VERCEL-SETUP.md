@@ -23,6 +23,16 @@
 | `BLOB_STORE_ID` | public ও private সব file কোন store-এ, তা বলে                 | **Private** Blob store connect করলে Vercel নিজে বসায় ([ধাপ ৩](#ধাপ-৩-media-র-জন্য-blob-store)) |
 | `MEDIA_PREFIX`  | store-এর ভিতরে এই project-এর folder; না দিলে file root-এ বসে | নিজে লিখবেন: `portfolio` ([গঠন](#storage-বদলানো-cloudinary-বা-নিজের-server))                  |
 
+**AI assistant চাইলে**
+
+| Env                            | কেন লাগে                                  | মান কোথা থেকে পাবেন                                                         | না দিলে কী হয়                                             |
+| ------------------------------ | ----------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `GOOGLE_GENERATIVE_AI_API_KEY` | উত্তর লেখা, আর অর্থ মিলিয়ে খোঁজা             | [Google AI Studio](https://aistudio.google.com/apikey) → **Create API key** | assistant উত্তর দেয় না, visitor-কে email আর WhatsApp দেখায় |
+| `OPENROUTER_API_KEY`           | Gemini না চললে বা quota শেষ হলে অন্য model | [OpenRouter](https://openrouter.ai/keys) → **Create key**                   | বিকল্প model থাকে না                                       |
+| `CRON_SECRET`                  | দিনে একবার assistant-এর জ্ঞান মিলিয়ে নেওয়া | নিজে বানাবেন: `openssl rand -hex 32`                                        | দৈনিক কাজটা চলে না; admin-এ save করলে তবু আপডেট হয়         |
+
+বাকি ধাপ [নিচে](#ai-assistant-চালু-করা)।
+
 **Vercel-এ দেবেন না**
 
 | Env                        | কারণ                                                                                                                                    |
@@ -192,6 +202,7 @@ Build Command বদলানোর দরকার নেই। Default `pnpm b
 - [ ] **Media**-তে ৫ MB-র বেশি একটা file upload হয়। (File সরাসরি Blob-এ যায়, তাই Vercel-এর 4.5 MB সীমা লাগার কথা না।)
 - [ ] Upload করা test file মুছে ফেলা যায়।
 - [ ] Contact form-এর message **Inbox**-এ আসে।
+- [ ] Assistant চালু করলে একটা প্রশ্নের উত্তর আসে, নিচে source-এর link থাকে।
 
 ## সমস্যা হলে
 
@@ -268,6 +279,16 @@ pnpm media:copy --from vercel-blob --to cloudinary
 
 3. Folder-টার backup রাখুন, database-এর backup-এ file থাকে না।
 4. একাধিক server বা container চালালে disk চলবে না, কারণ একটার file অন্যটা দেখে না। তখন `vercel-blob` বা `cloudinary` নিন।
+
+## AI assistant চালু করা
+
+1. উপরের env-গুলো **Production**-এ (চাইলে **Preview**-তেও) বসিয়ে নতুন deploy দিন। Key কখনো chat, commit বা screenshot-এ দেবেন না।
+2. Database-এ `vector` (pgvector) extension লাগে। Neon আর Prisma Postgres-এ এটা আছে, আর build নিজেই চালু করার চেষ্টা করে। না পারলেও build ভাঙে না, assistant তখন শুধু শব্দ মিলিয়ে খোঁজে।
+3. `/admin/settings` → **Assistant** খুলুন। **Knowledge** card-এ **Answers**-এ model-এর নাম দেখালে key ঠিক আছে। **Search**-এ "no pgvector extension" দেখালে database provider-এর SQL editor-এ `CREATE EXTENSION vector;` চালান।
+4. **Update knowledge** চাপুন। Free quota-তে সব লেখা একবারে নাও হতে পারে। কত document বাকি সেটা **Search**-এর লাইনে দেখায়, আর প্রতিদিনের কাজটা বাকিগুলো শেষ করে।
+5. **Show Ask my assistant**-এ টিক দিয়ে save করুন, তারপর সাইটে গিয়ে একটা প্রশ্ন করুন।
+
+Visitor-রা কী জিজ্ঞেস করছে সেটা দেখা যায় `/admin/assistant`-এ। খরচের সীমা `ASSISTANT_DAILY_LIMIT` (না দিলে দিনে ৩০০ প্রশ্ন)। Google-এর free tier-এ প্রশ্ন আর লেখা Google তাদের product ভালো করতে ব্যবহার করতে পারে; paid tier-এ করে না।
 
 ## যা নিজে থেকে live-এ যাবে না
 

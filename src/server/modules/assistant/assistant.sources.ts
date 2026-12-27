@@ -153,7 +153,7 @@ async function careerFacts(): Promise<SourceDocument[]> {
         ],
       })),
     ]),
-    fact("education", "Education", "/about", [
+    fact("education", "Education: what was studied, and where", "/about", [
       {
         blocks: schools.map(
           (s) =>
