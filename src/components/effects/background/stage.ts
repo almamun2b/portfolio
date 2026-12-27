@@ -195,7 +195,13 @@ export function runStage(
 
   const size = new ResizeObserver(resize);
   size.observe(canvas);
+  // The smooth scroll puts classes on <html> too: those change nothing here.
+  let state = "";
   const theme = new MutationObserver(() => {
+    const { classList, dataset } = document.documentElement;
+    const next = `${String(classList.contains("light"))} ${dataset.motion ?? ""}`;
+    if (next === state) return;
+    state = next;
     scene.recolor(readPalette());
     play();
   });

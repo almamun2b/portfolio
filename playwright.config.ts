@@ -7,9 +7,13 @@ const external = env.E2E_BASE_URL;
 
 const desktop = devices["Desktop Chrome"];
 const mobile = devices["Pixel 7"];
-// The whole list of categories, and the one resume of the site: other tests
-// touch these too, so they run after them. Alone: add `--no-deps`.
-const LAST = ["**/category-order.spec.ts", "**/resume.spec.ts"];
+// The whole list of categories, and the one resume and background of the site:
+// other tests touch these too, so they run after them. Alone: add `--no-deps`.
+const LAST = [
+  "**/category-order.spec.ts",
+  "**/resume.spec.ts",
+  "**/background.spec.ts",
+];
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -27,7 +31,16 @@ export default defineConfig({
     { name: "desktop", testIgnore: LAST, use: desktop },
     { name: "mobile", testIgnore: LAST, use: mobile },
     ...[
-      { name: "order-desktop", use: desktop },
+      {
+        name: "order-desktop",
+        // A machine without a graphics card draws WebGL in software.
+        use: {
+          ...desktop,
+          launchOptions: {
+            args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+          },
+        },
+      },
       { name: "order-mobile", use: mobile },
     ].map((project) => ({
       ...project,
