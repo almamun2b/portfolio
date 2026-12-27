@@ -2,8 +2,7 @@ import { cn } from "cn";
 import type { ReactNode } from "react";
 
 /**
- * Section title in the uniqtrix pattern: the final words carry the brand
- * gradient. `path` is a small file-path label (the developer's own world:
+ * Section title whose final words carry the brand gradient. `path` is a small file-path label (the developer's own world:
  * where this content lives), shown above the title.
  */
 export function SectionHeading({

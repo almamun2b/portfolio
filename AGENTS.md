@@ -12,7 +12,7 @@ Instructions for AI coding agents (Claude Code, Codex, opencode, Cursor, …) wo
 
 ## Project in one paragraph
 
-This is the personal portfolio of Md Abdul Mamun (full-stack software engineer): **Next.js 16 App Router + React 19.3 + Tailwind v4**, **prerendered from Postgres** (Prisma 7) through cached server reads, with an admin CMS (projects, blog, project categories, blog categories, contact messages, settings). Routes: one-page home, `/about`, `/projects`, `/projects/[slug]` case studies, `/blog`, `/blog/[slug]`, `/bn/blog/[slug]`, `/contact`. The visual world is the uniqtrix.com style, pinned by the owner (see DESIGN.md). **ARCHITECTURE.md describes the target, and its "Implementation status" table says what actually exists.** Check that table before you import a planned module, and update it in the same change that implements something.
+This is the personal portfolio of Md Abdul Mamun (full-stack software engineer): **Next.js 16 App Router + React 19.3 + Tailwind v4**, **prerendered from Postgres** (Prisma 7) through cached server reads, with an admin CMS (projects, blog, project categories, blog categories, contact messages, settings). Routes: one-page home, `/about`, `/projects`, `/projects/[slug]` case studies, `/blog`, `/blog/[slug]`, `/bn/blog/[slug]`, `/contact`. The visual world is pinned by the owner (see DESIGN.md). **ARCHITECTURE.md describes the target, and its "Implementation status" table says what actually exists.** Check that table before you import a planned module, and update it in the same change that implements something.
 
 ### Content layer
 

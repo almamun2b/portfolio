@@ -1,7 +1,7 @@
 import { cn } from "cn";
 import Link from "next/link";
 
-/** Monogram tile + name, linking home. The tile echoes uniqtrix's logo block. */
+/** Monogram tile + name, linking home. */
 export function Logo({ className }: { className?: string }) {
   return (
     <Link

@@ -99,7 +99,7 @@
   --whatsapp: #25d366;
   --backdrop: rgb(2 3 10 / 0.72);
 
-  /* Theme switch: the uniqtrix day/night track and thumb. */
+  /* Theme switch: the day/night track and thumb. */
   --toggle-track: #2e1065;
   --toggle-thumb: linear-gradient(135deg, #ddd6fe 0%, #c4b5fd 100%);
   --toggle-thumb-foreground: #2e1065;

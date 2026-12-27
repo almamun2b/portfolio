@@ -24,7 +24,7 @@ const TONES: Record<Pill["tone"], string> = {
   success: "text-success border-success/40",
 };
 
-/** Glass facts floating around the portrait (uniqtrix's tech-float pills). */
+/** Glass facts floating around the portrait. */
 export function FloatingPills({ pills }: { pills: Pill[] }) {
   return (
     <ul
