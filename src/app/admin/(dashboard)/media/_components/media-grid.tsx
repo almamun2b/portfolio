@@ -1,6 +1,6 @@
 import { Images } from "lucide-react";
-import { ButtonLink } from "@/components/ui/button-link";
 import { Card } from "@/components/ui/card";
+import { ClearFilters } from "@/components/ui/clear-filters";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
 import { SelectAllRows, TableSelection } from "@/components/ui/table-selection";
@@ -35,13 +35,7 @@ export function MediaGrid({
               ? "Try a different search or clear the filters."
               : "Files you upload here can be used in posts and projects."
           }
-          action={
-            filtered ? (
-              <ButtonLink href={PATH} variant="outline">
-                Clear filters
-              </ButtonLink>
-            ) : undefined
-          }
+          action={filtered ? <ClearFilters /> : undefined}
         />
       </Card>
     );

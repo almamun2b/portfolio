@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { useMediaPicker } from "@/components/media/media-picker";
 import { Lightbox } from "@/components/ui/lightbox";
 import type { ProjectShotDTO } from "@/lib/dto";
+import { fieldOf } from "./field-target";
 import { useFormState } from "./form-state";
 import { EmptyImage } from "./image-preview";
 import { ShotCard } from "./shot-card";
@@ -23,7 +24,11 @@ export function ShotsField({
   defaultValue?: ProjectShotDTO[];
 }) {
   const id = useId();
-  const error = useFormState().errors[name]?.[0];
+  const { errors } = useFormState();
+  // One of a single picture ("media.0.alt") shows here as well.
+  const error = Object.entries(errors).find(
+    ([key]) => fieldOf(key) === name,
+  )?.[1][0];
   const [rows, setRows] = useState<Row[]>(
     defaultValue.map((shot, key) => ({ ...shot, key })),
   );
@@ -61,6 +66,7 @@ export function ShotsField({
 
   return (
     <fieldset
+      data-field={name}
       className="flex min-w-0 flex-col gap-3"
       aria-describedby={`${id}-hint`}
     >

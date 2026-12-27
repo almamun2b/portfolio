@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { formText } from "./form-text";
 import { watchLeaving } from "./leave-guard";
+import { watchForm } from "./watch-form";
 
 /** Fields a form shows but doesn't own, and whether those have changed. */
 export interface UnsavedOptions {
@@ -38,29 +39,12 @@ export function useUnsaved(
     const read = () => formText(form, ignore.split(","));
     saved.current ??= read();
     const differs = () => read() !== saved.current;
-    let timer = 0;
-    const later = () => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        setChanged(differs());
-      }, PAUSE_MS);
-    };
-    // Hidden inputs (the editor, pickers, lists) change without an event.
-    const observer = new MutationObserver(later);
-    observer.observe(form, {
-      subtree: true,
-      childList: true,
-      attributes: true,
-      attributeFilter: ["value"],
+    const stop = watchForm(form, PAUSE_MS, () => {
+      setChanged(differs());
     });
-    form.addEventListener("input", later);
-    form.addEventListener("change", later);
     const release = watchLeaving(() => alsoRef.current || differs());
     return () => {
-      window.clearTimeout(timer);
-      observer.disconnect();
-      form.removeEventListener("input", later);
-      form.removeEventListener("change", later);
+      stop();
       release();
     };
   }, [active, ignore, ref]);

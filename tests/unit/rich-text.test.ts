@@ -1,4 +1,5 @@
 import { deviceFont, fontOf, SITE_FONTS } from "@/lib/rich-text/fonts";
+import { highlightCode } from "@/lib/rich-text/highlight-html";
 import { sideFor } from "@/lib/rich-text/media-size";
 import { describe, expect, it } from "vitest";
 import { wrapTables } from "@/lib/rich-text/tables";
@@ -406,5 +407,36 @@ describe("styles of the editor's own", () => {
     expect(sanitizePostHtml(html)).not.toMatch(
       /style|data-indent="|dir="|type=/,
     );
+  });
+});
+
+describe("highlightCode", () => {
+  const block = (code: string, language = "javascript") =>
+    sanitizePostHtml(
+      `<pre><code class="language-${language}">${code}</code></pre>`,
+    );
+
+  it("colours a block the way the editor does", () => {
+    const out = highlightCode(block('const a = "x"; // hi'));
+    expect(out).toContain('<span class="hljs-keyword">const</span>');
+    expect(out).toContain('<span class="hljs-comment">// hi</span>');
+  });
+
+  it("keeps every character of the code, and keeps it escaped", () => {
+    const code = "if (a &lt; b &amp;&amp; c) x = '&amp;lt;b&gt;';\n\n  y();";
+    const html = block(code, "typescript");
+    const out = highlightCode(html);
+    expect(out).not.toBe(html);
+    expect(out.replace(/<\/?span[^>]*>/g, "")).toBe(html);
+  });
+
+  it("leaves plain text, unknown languages and the text around alone", () => {
+    for (const html of [
+      block("const a", "plaintext"),
+      block("const a", "cobol"),
+      sanitizePostHtml("<pre><code>const a</code></pre>"),
+      sanitizePostHtml("<p>use <code>const a</code></p>"),
+    ])
+      expect(highlightCode(html)).toBe(html);
   });
 });

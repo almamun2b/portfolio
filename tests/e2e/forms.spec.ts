@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { EMAIL, PASSWORD, signIn } from "./helpers";
+import { EMAIL, PASSWORD, expectAccessible, signIn } from "./helpers";
 
 // The browser checks a form with the schema of its Server Action, before
 // anything is sent. The server's own check is in cms.spec.ts and api.spec.ts.
@@ -65,4 +65,41 @@ test("two passwords are compared, and what only the server knows stays until it 
   await expect(email).toHaveAccessibleDescription(/already in use/);
   await email.fill(`e2e-forms-${info.project.name}@example.com`);
   await expect(email).not.toHaveAttribute("aria-invalid", "true");
+});
+
+test("a long form can't be saved before it is right, and says what is missing", async ({
+  page,
+}) => {
+  test.skip(!EMAIL || !PASSWORD, "needs a seeded admin");
+  await signIn(page);
+  await page.goto("/admin/blogs/new");
+  const form = page.getByRole("form", { name: "Bengali post" });
+  const bar = form.locator("[data-save-bar]");
+  const save = bar.getByRole("button", { name: "Create Bengali post" });
+  const post = form.getByRole("textbox", { name: "Post", exact: true });
+  const title = form.getByLabel(/^Title/);
+  await expect(save).toBeDisabled();
+  await expect(bar).toContainText("To save, fix:");
+  await expect(bar).toContainText("and 1 more");
+  // Nothing is red before anything was done.
+  await expect(form.locator('[aria-invalid="true"]')).toHaveCount(0);
+  await expectAccessible(page);
+
+  await title.fill("A title");
+  await form.getByLabel(/^Slug/).fill("a-title");
+  await form.getByLabel(/^Summary/).fill("A summary that is long enough.");
+  await expect(bar.getByRole("button", { name: "Title" })).toHaveCount(0);
+  // The name leads to the field, also when that is the editor.
+  await bar.getByRole("button", { name: "Post", exact: true }).click();
+  await expect(post).toBeFocused();
+  await expect(post).toHaveAttribute("aria-invalid", "true");
+  await expect(post).toHaveAccessibleDescription(/\S/);
+  await page.keyboard.type("Some words");
+  await expect(save).toBeEnabled();
+  await expect(bar).not.toContainText("To save, fix:");
+
+  await title.fill("");
+  await expect(save).toBeDisabled();
+  await bar.getByRole("button", { name: "Title" }).click();
+  await expect(title).toBeFocused();
 });

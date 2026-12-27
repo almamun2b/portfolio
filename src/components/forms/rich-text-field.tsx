@@ -95,7 +95,7 @@ export function RichTextField({
   );
 
   return (
-    <div className="flex flex-col gap-2">
+    <div data-field={name} className="flex flex-col gap-2">
       <Label id={`${id}-label`} htmlFor={id}>
         {label}
       </Label>
@@ -110,11 +110,12 @@ export function RichTextField({
         label={typeof label === "string" ? label : "Post content"}
         lang={lang}
         invalid={Boolean(error)}
+        describedBy={error ? `${id}-error` : undefined}
       />
       <input type="hidden" name={name} value={html} />
       {picker}
       {error ? (
-        <p role="alert" className="text-sm text-error">
+        <p id={`${id}-error`} role="alert" className="text-sm text-error">
           {error}
         </p>
       ) : null}

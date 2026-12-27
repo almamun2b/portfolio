@@ -1,5 +1,6 @@
 import type { Metadata, Route } from "next";
 import { redirect } from "next/navigation";
+import { ClearFilters } from "@/components/ui/clear-filters";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { ListBody, ListRegion } from "@/components/ui/list-region";
 import { PageHeader } from "@/components/ui/page-header";
@@ -85,6 +86,7 @@ export default async function ProjectsPage({
           allLabel="All project categories"
           options={categories.map((c) => ({ value: c.id, label: c.name }))}
         />
+        <ClearFilters />
       </div>
       <ListBody>
         <ProjectsTable data={data} params={params} searchParams={query} />

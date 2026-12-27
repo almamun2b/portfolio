@@ -328,7 +328,8 @@ test("a table is drawn on a grid, and its cells are merged", async () => {
 
 test("a picture is changed by its link, and keeps its place", async () => {
   await begin(
-    '<figure data-kind="mediaImage" data-align="left"><img src="/projects/library-management-system/desktop-1.jpg" alt="Books" width="240" height="150"><figcaption>Note</figcaption></figure><p>End</p>',
+    '<figure data-kind="mediaImage" data-align="left"><img src="/projects/library-management-system/desktop-1.jpg" alt="Books" width="240" height="150"><figcaption>Note</figcaption></figure><p>End</p>' +
+      "<p>Room for the menu on a phone.</p>".repeat(8),
   );
   const picture = text().locator("figure img");
   await picture.click();
@@ -506,6 +507,191 @@ test("colours of another page are left behind when pasted", async () => {
     );
   });
   await stored("<p>Red <mark>marked</mark></p>");
+});
+
+const PICTURE = "/projects/library-management-system/desktop-1.jpg";
+const LINES = "<p>A line of the article.</p>".repeat(30);
+const scroller = () => page.locator(".rte .rich-text");
+/** Scrolls the text, so that `target` starts this far below its top edge. */
+const bring = (target: Locator, below: number) =>
+  target.evaluate((element, room) => {
+    const box = element.closest(".rich-text");
+    if (!box) return;
+    const { top } = element.getBoundingClientRect();
+    box.scrollTop += top - box.getBoundingClientRect().top - room;
+  }, below);
+
+/** The menu lies inside what is in view of the text: no bar and no edge cuts it. */
+async function inside(menu: Locator, what: string) {
+  await expect(menu, what).toBeVisible();
+  await expect
+    .poll(
+      async () => {
+        const box = await menu.boundingBox();
+        const text = await scroller().boundingBox();
+        const height = page.viewportSize()?.height ?? 0;
+        if (!box || !text) return "no box";
+        const out = {
+          top: Math.max(text.y, 0) - box.y,
+          bottom: box.y + box.height - Math.min(text.y + text.height, height),
+          left: text.x - box.x,
+          right: box.x + box.width - (text.x + text.width),
+        };
+        return Object.entries(out)
+          .filter(([, by]) => by > 1)
+          .map(([side, by]) => `${side} by ${String(Math.round(by))}`)
+          .join();
+      },
+      { message: what },
+    )
+    .toBe("");
+}
+
+test("the menu of a big block stays inside the text, wherever it is scrolled", async () => {
+  const menuOf = (field: Locator) =>
+    field.locator('xpath=ancestor::div[contains(@class, "z-30")][1]');
+  const media = (kind: string, attrs: string, inner: string) =>
+    `<figure data-kind="${kind}" ${attrs}>${inner}</figure>`;
+  for (const [what, block, target, field] of [
+    [
+      "picture",
+      media(
+        "mediaImage",
+        "",
+        `<img src="${PICTURE}" alt="Books" width="600" height="1500">`,
+      ),
+      "figure img",
+      page.getByRole("textbox", { name: "Image link" }),
+    ],
+    [
+      "video",
+      media(
+        "mediaVideo",
+        "",
+        '<video src="/no.mp4" width="600" height="1500"></video>',
+      ),
+      "figure video",
+      page.getByRole("textbox", { name: "Caption" }),
+    ],
+    [
+      "table",
+      `<table><tbody>${"<tr><td><p>One</p></td><td><p>Two</p></td></tr>".repeat(40)}</tbody></table>`,
+      "table",
+      page.getByRole("button", { name: "Merge cells" }),
+    ],
+    [
+      "code",
+      `<pre><code class="language-javascript">${"let a = 1;\n".repeat(60)}</code></pre>`,
+      "pre",
+      page.getByRole("combobox", { name: "Code language" }),
+    ],
+  ] as const) {
+    await begin(`${LINES}${block}${LINES}`);
+    const element = text().locator(target).first();
+    for (const [below, block] of [
+      [200, "center"],
+      [10, "center"],
+      [-500, "center"],
+      // The page is scrolled as well: only the upper part of the text shows.
+      [10, "start"],
+    ] as const) {
+      await scroller().evaluate((node, to) => {
+        if (to === "center") node.scrollIntoView({ block: to });
+        else scrollTo(0, 0);
+      }, block);
+      await bring(element, below);
+      const at = `${what} at ${String(below)}, ${block}`;
+      // A press on the part of the block that is in view.
+      const box = await element.boundingBox();
+      const view = await scroller().boundingBox();
+      if (!box || !view) throw new Error("Nothing to press.");
+      const top = Math.max(box.y, view.y);
+      const height = page.viewportSize()?.height ?? 0;
+      const bottom = Math.min(view.y + view.height, box.y + box.height, height);
+      await page.mouse.click(
+        box.x + Math.min(60, box.width / 3),
+        top + (bottom - top) * 0.7,
+      );
+      await inside(menuOf(field.first()), at);
+    }
+    // It goes away with its block, and comes back with it.
+    await scroller().evaluate((node) => {
+      node.scrollIntoView({ block: "center" });
+    });
+    await bring(element, 2500);
+    await expect(field.first()).toBeHidden();
+    await bring(element, 10);
+    if (what !== "code" && what !== "table")
+      await inside(menuOf(field.first()), `${what} again`);
+  }
+});
+
+test("the menu of a small picture never hides it", async () => {
+  test.skip((page.viewportSize()?.width ?? 0) < 1000, "no room beside it");
+  // Too little text for a menu above or below the picture.
+  await begin(
+    `<figure data-kind="mediaImage" data-align="left"><img src="${PICTURE}" alt="Books" width="240" height="150"></figure><p>End</p>`,
+  );
+  const picture = text().locator("figure img");
+  await picture.click();
+  const menu = page
+    .getByRole("textbox", { name: "Image link" })
+    .locator('xpath=ancestor::div[contains(@class, "z-30")][1]');
+  await inside(menu, "beside a small picture");
+  const [box, over] = [await picture.boundingBox(), await menu.boundingBox()];
+  expect(over?.x).toBeGreaterThan((box?.x ?? 0) + (box?.width ?? 0));
+});
+
+test("a click on a picture leaves the text where it is", async () => {
+  await begin(
+    `<p>Start</p><figure data-kind="mediaImage"><img src="${PICTURE}" alt="Books" width="300" height="200"></figure>${LINES}${LINES}`,
+  );
+  await caret("ControlOrMeta+End");
+  // The cursor is at the end, and the focus somewhere else, as after a save.
+  await text().evaluate((element) => {
+    element.blur();
+    getSelection()?.removeAllRanges();
+  });
+  const picture = text().locator("figure img");
+  await bring(picture, 40);
+  await page.waitForTimeout(300);
+  const before = await scroller().evaluate((element) => element.scrollTop);
+  await picture.click({ delay: 100 });
+  await expect(page.getByRole("textbox", { name: "Image link" })).toBeVisible();
+  await settled();
+  expect(await scroller().evaluate((element) => element.scrollTop)).toBe(
+    before,
+  );
+});
+
+test("a long article is pasted without a jump to its end", async () => {
+  await begin("<p></p>");
+  const paste = (html: string) =>
+    text().evaluate((element, value) => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData("text/html", value);
+      element.dispatchEvent(
+        new ClipboardEvent("paste", {
+          clipboardData,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    }, html);
+  const top = () => scroller().evaluate((element) => element.scrollTop);
+  const pageTop = await page.evaluate(() => scrollY);
+  await paste("<p>A pasted line.</p>".repeat(1500));
+  await settled();
+  expect(await top()).toBe(0);
+  expect(await page.evaluate(() => scrollY)).toBe(pageTop);
+  // The cursor is at its end, and typing goes on there.
+  await page.keyboard.type(" The end");
+  await stored("A pasted line. The end</p>");
+  expect(await top()).toBeGreaterThan(1000);
+  // Something short is followed, as always.
+  await paste("<p>Short</p>");
+  await settled();
+  await expect(text().getByText("Short")).toBeInViewport();
 });
 
 test("the toolbar, the + menu and every window pass axe", async () => {

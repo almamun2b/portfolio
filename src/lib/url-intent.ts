@@ -31,3 +31,31 @@ export function nextIntent(
     query: next.toString(),
   };
 }
+
+/** What a list keeps when its filters are cleared: they say how it is shown, not what is in it. */
+const VIEW = new Set(["page", "limit", "sortBy", "sortOrder"]);
+
+/** A list's query without its search and filters, back on page 1, and whether it had any. */
+export function withoutFilters(current: string): {
+  query: string;
+  filtered: boolean;
+} {
+  const all = [...new URLSearchParams(current)];
+  const kept = all.filter(([key]) => VIEW.has(key));
+  return {
+    query: new URLSearchParams(
+      kept.filter(([key]) => key !== "page"),
+    ).toString(),
+    filtered: kept.length < all.length,
+  };
+}
+
+/** Clears the filters of a list, the ones still on their way included. */
+export function clearedIntent(
+  last: UrlIntent | null,
+  path: string,
+  current: string,
+): UrlIntent {
+  const going = nextIntent(last, path, current, {});
+  return { ...going, query: withoutFilters(going.query).query };
+}

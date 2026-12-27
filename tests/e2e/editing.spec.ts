@@ -86,6 +86,7 @@ test("unsaved changes are shown, and leaving asks first", async ({
     await bar.getByRole("button", { name: /^Save/ }).click();
     await expect(page.getByText("English post saved.")).toBeVisible();
     await expect(bar.getByRole("status")).toHaveText("No unsaved changes");
+    await expect(page).toHaveURL(new RegExp(`/admin/blogs/${id}$`));
     await back.click();
     await expect(page).toHaveURL(/\/admin\/blogs$/);
   } finally {

@@ -1,10 +1,9 @@
 import { SearchX } from "lucide-react";
-import type { Route } from "next";
 import { Badge } from "@/components/ui/badge";
-import { ButtonLink } from "@/components/ui/button-link";
 import { Card } from "@/components/ui/card";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ClearFilters } from "@/components/ui/clear-filters";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { ListBody, ListRegion } from "@/components/ui/list-region";
 import { Pagination } from "@/components/ui/pagination";
@@ -89,6 +88,7 @@ export function DemoTable({
             label: kind,
           }))}
         />
+        <ClearFilters />
       </div>
       <ListBody>
         <Card>
@@ -117,11 +117,7 @@ export function DemoTable({
               icon={SearchX}
               title="No items match"
               description="Try a different search or clear the filters."
-              action={
-                <ButtonLink href={PATH as Route} variant="outline">
-                  Clear filters
-                </ButtonLink>
-              }
+              action={<ClearFilters />}
             />
           )}
         </Card>

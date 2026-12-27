@@ -2,11 +2,56 @@
 
 import { cn } from "cn";
 import { Pencil } from "lucide-react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { Button, IconButton } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import type { MediaDTO } from "@/lib/dto";
 import { MediaThumb } from "./media-thumb";
 import type { useMediaSearch } from "./use-media-search";
+
+/**
+ * The end of the list: asks for the next files as soon as it comes near. It is
+ * a button, so it works by hand too, and it is the only way on after a failure.
+ */
+function NextFiles({
+  loading,
+  failed,
+  more,
+}: {
+  loading: boolean;
+  failed: boolean;
+  more: () => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const next = useEffectEvent(more);
+  useEffect(() => {
+    const end = ref.current;
+    if (!end || loading || failed) return;
+    // Made again after each load: an end that is still in view asks once more.
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) next();
+      },
+      { root: end.parentElement, rootMargin: "0px 0px 160px" },
+    );
+    observer.observe(end);
+    return () => {
+      observer.disconnect();
+    };
+  }, [loading, failed]);
+  return (
+    <div ref={ref} className="flex flex-col items-center gap-2">
+      {failed ? (
+        <p role="alert" className="text-sm text-error">
+          The next files could not load.
+        </p>
+      ) : null}
+      <Button variant="outline" size="sm" loading={loading} onClick={more}>
+        {failed ? "Try again" : "Show more"}
+      </Button>
+    </div>
+  );
+}
 
 /**
  * The library's files, in the one part of the window that scrolls. A press
@@ -28,7 +73,7 @@ export function LibraryResults({
   onUse: (media: MediaDTO) => void;
   onDescribe: ((media: MediaDTO) => void) | undefined;
 }) {
-  if (library.error)
+  if (library.error && !library.items.length)
     return (
       <p role="alert" className="flex-1 py-10 text-center text-sm text-error">
         The library could not load. Close this window and try again.
@@ -105,15 +150,11 @@ export function LibraryResults({
         ))}
       </ul>
       {library.more ? (
-        <Button
-          variant="outline"
-          size="sm"
-          className="self-center"
+        <NextFiles
           loading={library.loading}
-          onClick={library.more}
-        >
-          Show more
-        </Button>
+          failed={library.error}
+          more={library.more}
+        />
       ) : null}
     </div>
   );

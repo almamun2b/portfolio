@@ -2,10 +2,10 @@ import type { Metadata, Route } from "next";
 import { redirect } from "next/navigation";
 import { ScrollText } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { ButtonLink } from "@/components/ui/button-link";
 import { Card } from "@/components/ui/card";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ClearFilters } from "@/components/ui/clear-filters";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { ListBody, ListRegion } from "@/components/ui/list-region";
 import { PageHeader } from "@/components/ui/page-header";
@@ -109,6 +109,7 @@ export default async function AuditLogPage({
           allLabel="All areas"
           options={AUDIT_AREAS.map((a) => ({ value: a.value, label: a.label }))}
         />
+        <ClearFilters />
       </div>
       <ListBody>
         <Card className="flex min-h-0 flex-1 flex-col">
@@ -121,13 +122,7 @@ export default async function AuditLogPage({
                   ? "Try a different search or area."
                   : "Activity appears here as it happens."
               }
-              action={
-                filtered ? (
-                  <ButtonLink href={PATH} variant="outline">
-                    Clear filters
-                  </ButtonLink>
-                ) : undefined
-              }
+              action={filtered ? <ClearFilters /> : undefined}
             />
           ) : (
             <>

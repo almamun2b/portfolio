@@ -6,6 +6,7 @@ import type {
 } from "@/lib/dto";
 import { can } from "@/lib/auth/permissions";
 import { EDITOR_LANGUAGES } from "@/lib/post-language";
+import { highlightCode } from "@/lib/rich-text/highlight-html";
 import { wrapTables } from "@/lib/rich-text/tables";
 import {
   postBodySchema,
@@ -58,7 +59,9 @@ const isClosed = async (slug: string, limit: string | undefined, tx?: Tx) =>
 /** The article as the site would show it, cleaned the way saving does. */
 export async function previewPost(body: string): Promise<string> {
   await assertAccess("posts");
-  return wrapTables(await withCurrentAddresses(sanitizePostHtml(body)));
+  return highlightCode(
+    wrapTables(await withCurrentAddresses(sanitizePostHtml(body))),
+  );
 }
 
 export async function listPosts(

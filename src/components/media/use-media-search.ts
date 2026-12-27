@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import type { MediaDTO, PaginationMeta } from "@/lib/dto";
 import type { MediaKind } from "@/lib/media/rules";
 
-const PER_PAGE = 20;
+/** Three rows of the window; the next ones come as the list is scrolled. */
+const PER_PAGE = 12;
 const TYPING_PAUSE_MS = 250;
 
 interface Found {
@@ -15,10 +16,18 @@ interface Found {
   error: boolean;
 }
 
+/** A file uploaded meanwhile moves the pages on, so one can arrive twice. */
+const withNew = (items: MediaDTO[], next: MediaDTO[]) => [
+  ...items,
+  ...next.filter(({ id }) => !items.some((item) => item.id === id)),
+];
+
 /** Library files of one kind, read from /api/media while a dialog is open. */
 export function useMediaSearch(kind: MediaKind) {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
+  /** Raised to ask for the same page again. */
+  const [attempt, setAttempt] = useState(0);
   const [found, setFound] = useState<Found | null>(null);
   const key = new URLSearchParams({
     kind,
@@ -43,25 +52,31 @@ export function useMediaSearch(kind: MediaKind) {
         };
         setFound((before) => ({
           key,
-          // "Show more" adds to the list; a new search starts over.
+          // The next page adds to the list; a new search starts over.
           items:
             body.meta.page > 1 && before
-              ? [...before.items, ...body.data]
+              ? withNew(before.items, body.data)
               : body.data,
           meta: body.meta,
           error: false,
         }));
       } catch {
-        if (!abort.signal.aborted)
-          setFound({ key, items: [], meta: null, error: true });
+        if (abort.signal.aborted) return;
+        // What is already there stays when only the next page is missing.
+        setFound((before) => ({
+          key,
+          items: page > 1 && before ? before.items : [],
+          meta: page > 1 && before ? before.meta : null,
+          error: true,
+        }));
       }
     };
-    const timer = setTimeout(() => void load(), TYPING_PAUSE_MS);
+    const timer = setTimeout(() => void load(), page > 1 ? 0 : TYPING_PAUSE_MS);
     return () => {
       clearTimeout(timer);
       abort.abort();
     };
-  }, [key]);
+  }, [key, page, attempt]);
 
   return {
     query,
@@ -94,7 +109,12 @@ export function useMediaSearch(kind: MediaKind) {
     more:
       found?.meta && found.meta.page < found.meta.totalPage
         ? () => {
-            setPage(page + 1);
+            const { meta } = found;
+            if (found.key !== key || !meta) return;
+            if (found.error) {
+              setFound({ ...found, key: "", error: false });
+              setAttempt(attempt + 1);
+            } else setPage(meta.page + 1);
           }
         : null,
   };

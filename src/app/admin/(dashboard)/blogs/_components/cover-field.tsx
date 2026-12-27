@@ -32,7 +32,7 @@ export function CoverField({
   };
 
   return (
-    <fieldset className="flex min-w-0 flex-col gap-2">
+    <fieldset data-field="coverUrl" className="flex min-w-0 flex-col gap-2">
       <legend className="mb-2 text-sm font-medium">
         Cover image (optional)
       </legend>

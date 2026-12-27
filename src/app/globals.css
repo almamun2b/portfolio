@@ -463,6 +463,17 @@ html:has([data-save-bar]:not([style*="display: none"] *)) {
   }
 }
 
+/* With the names of the fields to fix it is taller, until all of it fits on one row. */
+@media (width < 64rem) {
+  html:has([data-save-bar="to-fix"]:not([style*="display: none"] *)) {
+    scroll-padding-bottom: 9.5rem;
+
+    [data-toasts="bottom"] {
+      padding-bottom: 9.5rem;
+    }
+  }
+}
+
 /* ── Base ──────────────────────────────────────────────────────────────── */
 @layer base {
   * {

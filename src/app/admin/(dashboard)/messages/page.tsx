@@ -1,5 +1,6 @@
 import type { Metadata, Route } from "next";
 import { redirect } from "next/navigation";
+import { ClearFilters } from "@/components/ui/clear-filters";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { ListBody, ListRegion } from "@/components/ui/list-region";
 import { PageHeader } from "@/components/ui/page-header";
@@ -66,6 +67,7 @@ export default async function MessagesPage({
             { value: "ARCHIVED", label: "Archived" },
           ]}
         />
+        <ClearFilters />
       </div>
       <ListBody>
         <MessagesTable data={data} params={params} searchParams={query} />

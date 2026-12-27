@@ -3,6 +3,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Card } from "@/components/ui/card";
+import { ClearFilters } from "@/components/ui/clear-filters";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
@@ -101,13 +102,7 @@ export function MessagesTable({
               ? "Try a different search or clear the filters."
               : "Messages from the contact form appear here."
           }
-          action={
-            filtered ? (
-              <ButtonLink href={PATH} variant="outline">
-                Clear filters
-              </ButtonLink>
-            ) : undefined
-          }
+          action={filtered ? <ClearFilters /> : undefined}
         />
       ) : (
         <TableSelection ids={data.data.map((m) => m.id)}>

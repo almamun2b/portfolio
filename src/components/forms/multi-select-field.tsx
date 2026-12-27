@@ -34,7 +34,14 @@ export function MultiSelectField({
 }) {
   const { id, error, aria } = useFieldWiring(name, hint);
   return (
-    <Field id={id} label={label} hint={hint} error={error} required={required}>
+    <Field
+      id={id}
+      name={name}
+      label={label}
+      hint={hint}
+      error={error}
+      required={required}
+    >
       <Combobox
         {...aria}
         multiple

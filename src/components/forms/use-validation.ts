@@ -11,10 +11,10 @@ import {
 import type { FieldErrors } from "@/lib/action-result";
 import { toFieldErrors, toObject } from "@/lib/form-data";
 import type { LoadSchema } from "./browser-schema";
+import { fieldOf } from "./field-target";
+import { watchForm } from "./watch-form";
 
 const PAUSE_MS = 150;
-
-const fieldOf = (key: string) => key.split(".")[0] ?? key;
 
 /** What a field holds, to tell whether it changed since it was sent. */
 const valueOf = (data: FormData, field: string) =>
@@ -146,26 +146,7 @@ export function useValidation(
   useEffect(() => {
     const form = ref.current;
     if (!form || !hasErrors) return;
-    let timer = 0;
-    const later = () => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => void refresh(), PAUSE_MS);
-    };
-    // Hidden inputs (the editor, pickers, lists) change without an event.
-    const observer = new MutationObserver(later);
-    observer.observe(form, {
-      subtree: true,
-      attributes: true,
-      attributeFilter: ["value"],
-    });
-    form.addEventListener("input", later);
-    form.addEventListener("change", later);
-    return () => {
-      window.clearTimeout(timer);
-      observer.disconnect();
-      form.removeEventListener("input", later);
-      form.removeEventListener("change", later);
-    };
+    return watchForm(form, PAUSE_MS, () => void refresh());
   }, [hasErrors, load, ref]);
 
   return {
