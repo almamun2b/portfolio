@@ -65,6 +65,8 @@ jobs:
         run: |
           pnpm exec prisma migrate deploy
           pnpm db:seed
+      - name: The assistant's index, in a database of its own
+        run: pnpm test:assistant
       - run: pnpm build
       - name: Install Chromium for the smoke tests
         run: pnpm exec playwright install --with-deps chromium

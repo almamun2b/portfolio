@@ -6,6 +6,7 @@ import { updateTags, type TagResolver } from "@/server/core/cache";
 import { normalizeError } from "@/server/core/errors/normalize";
 import { logger, newRequestId } from "@/server/core/logger";
 import { can, permissionOf, type GuardedName } from "@/lib/auth/permissions";
+import { refreshKnowledge } from "@/server/modules/assistant/assistant.trigger";
 import { getStaff, type StaffUser } from "@/server/modules/auth/auth.guard";
 
 // Every Server Action goes through one of these wrappers, which do the same
@@ -65,7 +66,11 @@ async function run<S extends z.ZodType, T>(
       };
     }
     const data = await handler(parsed.data, staff);
-    if (options.tags) updateTags(options.tags(parsed.data, data));
+    if (options.tags) {
+      const tags = options.tags(parsed.data, data);
+      updateTags(tags);
+      refreshKnowledge(tags);
+    }
     logger.info("action.ok", {
       action: name,
       actorId: staff?.id,

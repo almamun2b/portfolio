@@ -81,6 +81,8 @@ CREATE TABLE IF NOT EXISTS "assistant"."passage" (
     "position" INTEGER NOT NULL,
     -- Where in the document it stands: "Title > Section".
     "heading" TEXT NOT NULL,
+    -- The page, with the section to jump to.
+    "url" TEXT NOT NULL,
     "content" TEXT NOT NULL,
     -- 'english' also keeps the words of other scripts, as they are written.
     "words" TSVECTOR NOT NULL GENERATED ALWAYS AS (

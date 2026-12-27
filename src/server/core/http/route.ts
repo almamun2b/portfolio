@@ -8,6 +8,7 @@ import { expireTags } from "@/server/core/cache";
 import { AppError } from "@/server/core/errors/app-error";
 import { normalizeError } from "@/server/core/errors/normalize";
 import { logger, newRequestId } from "@/server/core/logger";
+import { refreshKnowledge } from "@/server/modules/assistant/assistant.trigger";
 import {
   getSession,
   getStaff,
@@ -123,7 +124,11 @@ export function apiRoute<
         body: parse(config.body, config.body ? await readBody(req) : undefined),
       };
       const result = await handler({ ...input, staff, req });
-      if (config.tags) expireTags(config.tags(input, result));
+      if (config.tags) {
+        const tags = config.tags(input, result);
+        expireTags(tags);
+        refreshKnowledge(tags);
+      }
       logger.info("route.ok", {
         route: config.name,
         actorId: staff?.id,
