@@ -85,6 +85,8 @@ void main() {
   vec3 corner = aCorner.y > 0.5 ? wing : vec3(0.0, 0.0, mix(1.0, -0.5, aCorner.z));
 
   float size = mix(0.27, 0.5, fract(aSeed.w * 13.0) * fract(aSeed.w * 13.0));
+  // On a small picture a bird would be less than a pixel.
+  size *= clamp(480.0 / uScreen.w, 1.0, 2.8);
   vec3 place = here + (right * corner.x + up * corner.y + ahead * corner.z) * size;
   vec3 seen = toCamera(place);
   gl_Position = toScreen(seen);

@@ -9,11 +9,13 @@ import {
   services as rawServices,
   skillGroups as rawSkills,
 } from "@/content/services";
+import type { Background } from "@/lib/backgrounds";
 import { yearsSince } from "@/lib/dates";
 import { RESUME_HREF } from "@/lib/resume";
 import { CACHE_TAGS } from "@/server/core/cache";
 import {
   readAssistantEnabled,
+  readBackground,
   readProfile,
   readSettingsUpdatedAt,
   readSocials,
@@ -95,6 +97,14 @@ export async function getAssistantEnabled(): Promise<boolean> {
   cacheTag(CACHE_TAGS.SETTINGS);
   cacheLife("days");
   return readAssistantEnabled();
+}
+
+/** The background the admin chose. Part of the prerendered page, so it never changes on screen. */
+export async function getBackground(): Promise<Background> {
+  "use cache";
+  cacheTag(CACHE_TAGS.SETTINGS);
+  cacheLife("days");
+  return readBackground();
 }
 
 export function getEducation(): Promise<Education[]> {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BACKGROUNDS, DEFAULT_BACKGROUND } from "@/lib/backgrounds";
 import { isPrivateMediaUrl } from "@/lib/media/pathname";
 import { MEDIA_DRIVERS } from "@/lib/media/storage-config";
 import { emailSchema } from "./common";
@@ -11,6 +12,7 @@ export const SETTING_KEYS = [
   "assistant",
   "storage",
   "editors",
+  "background",
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
@@ -22,6 +24,15 @@ export const updateAssistantSchema = z.object({
 export const updateStorageSchema = z.object({
   mediaDriver: z.enum(MEDIA_DRIVERS, "Choose where new files go."),
 });
+
+export const updateBackgroundSchema = z.object({
+  background: z.enum(BACKGROUNDS, "Choose a background."),
+});
+/** The stored value. One that no longer exists counts as "not chosen". */
+export const backgroundSchema = z
+  .enum(BACKGROUNDS)
+  .default(DEFAULT_BACKGROUND)
+  .catch(DEFAULT_BACKGROUND);
 
 /** Which posts an editor may change. */
 export const EDITOR_POSTS = ["all", "own"] as const;

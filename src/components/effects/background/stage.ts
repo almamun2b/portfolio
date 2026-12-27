@@ -41,6 +41,8 @@ export interface StageOptions {
   onReady: () => void;
   /** One frame and no movement, for a small picture of the scene. */
   still?: boolean;
+  /** Part of a page and not behind all of it: scrolling changes nothing. */
+  framed?: boolean;
 }
 
 /** Far enough in for every scene to have taken its shape. */
@@ -52,8 +54,11 @@ const MAX_RATIO = 1.5;
 const follow = (from: number, to: number, seconds: number, speed: number) =>
   from + (to - from) * (1 - Math.exp(-seconds * speed));
 
+/** The pointer may be outside a canvas that is not the whole page. */
+const toEdge = (at: number) => Math.min(1.3, Math.max(-1.3, at));
+
 /** Follows the pointer and the scroll position. */
-function createSenses(canvas: HTMLCanvasElement) {
+function createSenses(canvas: HTMLCanvasElement, framed: boolean) {
   const frame: Frame = {
     time: START,
     pointer: { x: 0, y: 0 },
@@ -64,8 +69,8 @@ function createSenses(canvas: HTMLCanvasElement) {
   let moved = -Infinity;
   const onPointer = (event: PointerEvent) => {
     const box = canvas.getBoundingClientRect();
-    frame.pointer.x = ((event.clientX - box.left) / box.width) * 2 - 1;
-    frame.pointer.y = 1 - ((event.clientY - box.top) / box.height) * 2;
+    frame.pointer.x = toEdge(((event.clientX - box.left) / box.width) * 2 - 1);
+    frame.pointer.y = toEdge(1 - ((event.clientY - box.top) / box.height) * 2);
     moved = event.timeStamp;
   };
   window.addEventListener("pointermove", onPointer, { passive: true });
@@ -77,7 +82,9 @@ function createSenses(canvas: HTMLCanvasElement) {
       frame.eased.y = follow(frame.eased.y, frame.pointer.y, seconds, 2.4);
       const attention = now - moved < 1200 ? 1 : 0;
       frame.attention = follow(frame.attention, attention, seconds, 2);
-      const scroll = window.scrollY / Math.max(1, window.innerHeight);
+      const scroll = framed
+        ? 0
+        : window.scrollY / Math.max(1, window.innerHeight);
       frame.scroll = follow(frame.scroll, scroll, seconds, 3);
     },
     dispose() {
@@ -123,9 +130,9 @@ function createGovernor(fps: number, ratio: number) {
 export function runStage(
   canvas: HTMLCanvasElement,
   { createScene, fps }: SceneModule,
-  { onReady, still = false }: StageOptions,
+  { onReady, still = false, framed = false }: StageOptions,
 ): (() => void) | undefined {
-  const narrow = window.innerWidth < NARROW;
+  const narrow = canvas.clientWidth < NARROW;
   const created = createScene(canvas, { narrow });
   if (!created) return undefined;
   const scene = created;
@@ -134,7 +141,7 @@ export function runStage(
     narrow ? Math.min(fps, 30) : fps,
     Math.min(window.devicePixelRatio, MAX_RATIO),
   );
-  const senses = createSenses(canvas);
+  const senses = createSenses(canvas, framed);
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   // Nothing is drawn before the shaders are built.
   let ready = false;

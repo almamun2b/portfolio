@@ -1,5 +1,6 @@
 import "server-only";
 import { defaultProfile, defaultSocials } from "../content/profile-defaults";
+import type { Background } from "@/lib/backgrounds";
 import type { Prisma } from "@/generated/prisma/client";
 import { MEDIA_DRIVERS, type MediaDriver } from "@/lib/media/storage-config";
 import {
@@ -9,6 +10,7 @@ import {
 } from "@/lib/schemas/content";
 import {
   assistantEnabledSchema,
+  backgroundSchema,
   EDITOR_POSTS,
   type EditorPosts,
   socialsStoredSchema,
@@ -39,6 +41,10 @@ export async function readSettingsUpdatedAt(): Promise<Date | null> {
 
 export async function readAssistantEnabled(): Promise<boolean> {
   return assistantEnabledSchema.parse(await repo.read("assistant"));
+}
+
+export async function readBackground(): Promise<Background> {
+  return backgroundSchema.parse(await repo.read("background"));
 }
 
 /** The store chosen for new uploads; null while the environment decides. */

@@ -2,10 +2,12 @@
 
 import type { ComponentProps } from "react";
 import { Tabs, TabsList, TabsPanel, TabsTrigger } from "@/components/ui/tabs";
+import type { Background } from "@/lib/backgrounds";
 import type { EditorPosts, ProfileFormInput } from "@/lib/schemas/settings";
 import { EditorsForm } from "./editors-form";
 import { ProfileForm } from "./profile-form";
 import { AssistantForm } from "./assistant-form";
+import { BackgroundForm } from "./background-form";
 import { SocialsForm } from "./socials-form";
 import { StorageForm } from "./storage-form";
 import { SyncFilesCard } from "./sync-files-card";
@@ -15,6 +17,7 @@ export function SettingsTabs({
   resumeId,
   socials,
   assistantEnabled,
+  background,
   storage,
   editorPosts,
   techOptions,
@@ -24,6 +27,7 @@ export function SettingsTabs({
   resumeId: string | null;
   socials: Record<string, string>;
   assistantEnabled: boolean;
+  background: Background;
   /** Null for someone who may not change it, as below. */
   storage: ComponentProps<typeof SyncFilesCard> | null;
   editorPosts: EditorPosts | null;
@@ -34,6 +38,7 @@ export function SettingsTabs({
       <TabsList label="Settings sections">
         <TabsTrigger value="profile">Profile</TabsTrigger>
         <TabsTrigger value="socials">Social links</TabsTrigger>
+        <TabsTrigger value="background">Background</TabsTrigger>
         <TabsTrigger value="assistant">Assistant</TabsTrigger>
         {storage ? (
           <TabsTrigger value="storage">File storage</TabsTrigger>
@@ -51,6 +56,9 @@ export function SettingsTabs({
       </TabsPanel>
       <TabsPanel value="socials">
         <SocialsForm socials={socials} />
+      </TabsPanel>
+      <TabsPanel value="background">
+        <BackgroundForm current={background} />
       </TabsPanel>
       <TabsPanel value="assistant">
         <AssistantForm enabled={assistantEnabled} />

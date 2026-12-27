@@ -2,6 +2,7 @@
 
 import {
   updateAssistantSchema,
+  updateBackgroundSchema,
   updateEditorsSchema,
   updateProfileSchema,
   updateSocialsSchema,
@@ -11,6 +12,7 @@ import { adminAction } from "@/server/core/action";
 import { settingsTags } from "./settings.constants";
 import {
   updateAssistantEnabled,
+  updateBackground,
   updateEditorPosts,
   updateProfile,
   updateSocials,
@@ -24,6 +26,15 @@ export const updateAssistantAction = adminAction(
     await updateAssistantEnabled(assistantEnabled);
   },
   { tags: settingsTags.updateAssistant },
+);
+
+export const updateBackgroundAction = adminAction(
+  "settings.updateBackground",
+  updateBackgroundSchema,
+  async ({ background }) => {
+    await updateBackground(background);
+  },
+  { tags: settingsTags.updateBackground },
 );
 
 export const updateProfileAction = adminAction(

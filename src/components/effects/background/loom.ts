@@ -46,7 +46,7 @@ void main() {
   vec4 b = toScreen(next);
   // Every thread is the same few pixels wide, near or far.
   vec2 way = normalize((b.xy / b.w - a.xy / a.w) * uScreen.zw);
-  float wide = 1.7 * max(1.0, uScreen.w / 1100.0);
+  float wide = 1.7 * (uScreen.w < 400.0 ? 0.55 : max(1.0, uScreen.w / 1100.0));
   a.xy += vec2(-way.y, way.x) * aAlong.y * wide / uScreen.zw * a.w * 1.4;
   gl_Position = a;
 

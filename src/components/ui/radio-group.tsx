@@ -14,6 +14,8 @@ export interface RadioOption {
   label: ReactNode;
   description?: ReactNode;
   icon?: ReactNode;
+  /** A picture across the top of a card. */
+  preview?: ReactNode;
   disabled?: boolean;
 }
 
@@ -83,7 +85,9 @@ export function RadioGroup({
       <div
         className={cn(
           card
-            ? "grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]"
+            ? options.some((option) => option.preview !== undefined)
+              ? "grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+              : "grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]"
             : orientation === "horizontal"
               ? "flex flex-wrap gap-x-6 gap-y-2"
               : "flex flex-col gap-2.5",
@@ -97,6 +101,7 @@ export function RadioGroup({
               option.description ? "items-start" : "min-h-6 items-center",
               card &&
                 "rounded-2xl border border-border-strong bg-card p-4 transition-[border-color,background-color] hover:border-primary/70 has-checked:border-primary has-checked:bg-primary/10",
+              option.preview && "flex-wrap content-start",
             )}
           >
             <input
@@ -110,6 +115,11 @@ export function RadioGroup({
                 setValue(option.value);
               }}
             />
+            {option.preview ? (
+              <span aria-hidden="true" className="order-first w-full">
+                {option.preview}
+              </span>
+            ) : null}
             <Dot size={size} />
             {option.icon ? (
               <span
@@ -119,7 +129,7 @@ export function RadioGroup({
                 {option.icon}
               </span>
             ) : null}
-            <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="leading-5 font-medium">{option.label}</span>
               {option.description ? (
                 <span className="text-muted-foreground">

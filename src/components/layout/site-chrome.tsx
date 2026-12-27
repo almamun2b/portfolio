@@ -2,12 +2,12 @@ import type { ReactNode } from "react";
 import { SiteBackground } from "@/components/effects/background/site-background";
 import { SmoothScroll } from "@/components/effects/smooth-scroll";
 import { FloatingActions } from "@/components/widgets/floating-actions";
-import { DEFAULT_BACKGROUND } from "@/lib/backgrounds";
+import { getBackground } from "@/server/modules/content/profile.service";
 import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
 
 /** Header, main landmark, footer, and the animated background for every public page. */
-export function SiteChrome({ children }: { children: ReactNode }) {
+export async function SiteChrome({ children }: { children: ReactNode }) {
   return (
     <>
       {/* The browser draws nothing until it has read down to #page-end. Drawn
@@ -21,7 +21,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <SmoothScroll />
-      <SiteBackground scene={DEFAULT_BACKGROUND} />
+      <SiteBackground scene={await getBackground()} />
       <SiteHeader />
       <main id="main" tabIndex={-1} className="relative isolate outline-none">
         {children}

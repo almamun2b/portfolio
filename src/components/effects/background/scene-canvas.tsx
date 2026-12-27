@@ -10,6 +10,8 @@ interface SceneCanvasProps {
   scene: Background;
   /** One frame and no movement. */
   still?: boolean;
+  /** Part of a page and not behind all of it. */
+  framed?: boolean;
   className?: string;
 }
 
@@ -21,6 +23,7 @@ interface SceneCanvasProps {
 export function SceneCanvas({
   scene,
   still = false,
+  framed = false,
   className,
 }: SceneCanvasProps) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -34,6 +37,7 @@ export function SceneCanvas({
       if (cancelled || !loaded) return;
       dispose = runStage(canvas, loaded, {
         still,
+        framed,
         onReady: () => {
           canvas.dataset.ready = "";
         },
@@ -44,7 +48,7 @@ export function SceneCanvas({
       dispose?.();
       delete canvas.dataset.ready;
     };
-  }, [scene, still]);
+  }, [scene, still, framed]);
 
   return (
     <canvas

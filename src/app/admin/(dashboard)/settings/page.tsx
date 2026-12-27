@@ -17,12 +17,15 @@ export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
   const { role } = await requireAccess("settings");
-  const [{ profile, socials, assistantEnabled }, storage, editorPosts] =
-    await Promise.all([
-      getSettings(),
-      can(role, "storage") ? listStorageChoices() : null,
-      can(role, "editorAccess") ? getEditorPosts() : null,
-    ]);
+  const [
+    { profile, socials, assistantEnabled, background },
+    storage,
+    editorPosts,
+  ] = await Promise.all([
+    getSettings(),
+    can(role, "storage") ? listStorageChoices() : null,
+    can(role, "editorAccess") ? getEditorPosts() : null,
+  ]);
   const resumeId = await findFileId(profile.resume.href);
   return (
     <div className="flex flex-col gap-6">
@@ -35,6 +38,7 @@ export default async function SettingsPage() {
         resumeId={resumeId}
         socials={Object.fromEntries(socials.map((s) => [s.id, s.href]))}
         assistantEnabled={assistantEnabled}
+        background={background}
         storage={storage}
         editorPosts={editorPosts}
         techOptions={TECH_IDS.map((id) => ({

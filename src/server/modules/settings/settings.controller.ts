@@ -1,6 +1,7 @@
 import "server-only";
 import {
   updateAssistantSchema,
+  updateBackgroundSchema,
   updateEditorsSchema,
   updateProfileSchema,
   updateSocialsSchema,
@@ -11,6 +12,7 @@ import { settingsTags } from "./settings.constants";
 import {
   getSettings,
   updateAssistantEnabled,
+  updateBackground,
   updateEditorPosts,
   updateProfile,
   updateSocials,
@@ -31,6 +33,17 @@ export const updateAssistantRoute = apiRoute(
     tags: () => settingsTags.updateAssistant(),
   },
   ({ body }) => updateAssistantEnabled(body.assistantEnabled),
+);
+
+export const updateBackgroundRoute = apiRoute(
+  {
+    name: "settings.updateBackground",
+    auth: "admin",
+    body: updateBackgroundSchema,
+    message: "Background updated.",
+    tags: () => settingsTags.updateBackground(),
+  },
+  ({ body }) => updateBackground(body.background),
 );
 
 export const updateProfileRoute = apiRoute(
