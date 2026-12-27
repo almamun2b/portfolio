@@ -233,7 +233,7 @@ Some of these lines need explaining.
 
 The facts sit between `<facts>` and `</facts>`, so the model can tell where the rules stop and the information starts.
 
-Resist the urge to keep adding rules. Seven clear ones are followed better than thirty. And remember that they are requests, not locks. The model follows them nearly always, which isn't the same as always. The code has to cover the difference.
+Resist the urge to keep adding rules. Seven clear ones are followed better than thirty. And remember that they are requests, not locks. The model follows them nearly always, which isn't the same as always. The code has to cover the difference. How to write, test and improve such instructions properly is [a post of its own](/blog/prompt-engineering-guide).
 
 ## 7. The server
 

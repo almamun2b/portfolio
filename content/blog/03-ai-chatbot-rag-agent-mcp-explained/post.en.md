@@ -237,7 +237,7 @@ Knowing what you need is half of it. These are the ways people end up with somet
 Most of those mistakes come from doing things in the wrong order. This order works, and the posts of this series follow it:
 
 1. Call an LLM from code, and show the answer as it is being written.
-2. Write clear rules, and get it to say "I don't know".
+2. Write clear rules, and get it to say "I don't know". [The post on prompts](/blog/prompt-engineering-guide) goes deeper, once you have something running.
 3. Put your own facts in the prompt, then learn embeddings and search. That is RAG.
 4. Put limits on it and test it with real questions. Don't go public without both. Steps 1 to 4 are [the beginner's post](/blog/build-ai-assistant-beginner-guide).
 5. Improve the search, add one tool, and deal with security, privacy and cost: [the production post](/blog/production-rag-assistant-guide).

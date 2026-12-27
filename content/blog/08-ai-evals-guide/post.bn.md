@@ -739,6 +739,8 @@ Promptfoo, Langfuse, Braintrust, Ragas, আরও আছে। এরা ফল 
 
 আগের লেখা: [MCP কী, আর নিজের MCP server কীভাবে বানাবেন](/bn/blog/mcp-server-guide)
 
+পরের লেখা: [মডেলকে দিয়ে ঠিকঠাক কাজ করানো: prompt, উদাহরণ, structured output আর মডেল বাছাই](/bn/blog/prompt-engineering-guide)
+
 সিরিজের শুরু: [Chatbot, RAG, AI agent, MCP: কোনটা কী](/bn/blog/ai-chatbot-rag-agent-mcp-explained)
 
 আরও পড়তে:

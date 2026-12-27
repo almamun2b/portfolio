@@ -739,6 +739,8 @@ By now you know which kind of AI does what, how to build an assistant, make it s
 
 Previous: [What MCP is, and how to build your own MCP server](/blog/mcp-server-guide)
 
+Next post: [Getting a model to do the job: prompts, examples, structured output and choosing a model](/blog/prompt-engineering-guide)
+
 Where the series begins: [Chatbot, RAG, AI agent, MCP: what each one is](/blog/ai-chatbot-rag-agent-mcp-explained)
 
 Further reading:

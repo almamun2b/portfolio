@@ -15,16 +15,17 @@ content/blog/<NN>-<slug>/
 
 কোনটার পর কোনটা পড়তে হবে, আর লাইভে কোন ক্রমে দিতে হবে, সেটা বলে ফোল্ডারের নম্বর।
 
-| নম্বর | ফোল্ডার                                                                       | কী নিয়ে                               |
-| ---- | ---------------------------------------------------------------------------- | ------------------------------------- |
-| 01   | [mx-record-guide](01-mx-record-guide/)                                       | মেইল ঠিক সার্ভার খুঁজে পায় কীভাবে        |
-| 02   | [rcpt-to-email-guide](02-rcpt-to-email-guide/)                               | সার্ভারে পৌঁছে মেইল কার কাছে যায়        |
-| 03   | [ai-chatbot-rag-agent-mcp-explained](03-ai-chatbot-rag-agent-mcp-explained/) | chatbot, RAG, agent, MCP: কোনটা কী    |
-| 04   | [build-ai-assistant-beginner-guide](04-build-ai-assistant-beginner-guide/)   | শূন্য থেকে নিজের সাইটের AI অ্যাসিস্ট্যান্ট  |
-| 05   | [production-rag-assistant-guide](05-production-rag-assistant-guide/)         | সেই অ্যাসিস্ট্যান্ট প্রোডাকশনের মানে নেওয়া |
-| 06   | [ai-agents-automation-guide](06-ai-agents-automation-guide/)                 | AI agent, workflow আর automation      |
-| 07   | [mcp-server-guide](07-mcp-server-guide/)                                     | MCP কী, আর নিজের MCP server           |
-| 08   | [ai-evals-guide](08-ai-evals-guide/)                                         | AI-এর উত্তর ঠিক হচ্ছে কি না মাপা        |
+| নম্বর | ফোল্ডার                                                                       | কী নিয়ে                                                  |
+| ---- | ---------------------------------------------------------------------------- | -------------------------------------------------------- |
+| 01   | [mx-record-guide](01-mx-record-guide/)                                       | মেইল ঠিক সার্ভার খুঁজে পায় কীভাবে                           |
+| 02   | [rcpt-to-email-guide](02-rcpt-to-email-guide/)                               | সার্ভারে পৌঁছে মেইল কার কাছে যায়                           |
+| 03   | [ai-chatbot-rag-agent-mcp-explained](03-ai-chatbot-rag-agent-mcp-explained/) | chatbot, RAG, agent, MCP: কোনটা কী                       |
+| 04   | [build-ai-assistant-beginner-guide](04-build-ai-assistant-beginner-guide/)   | শূন্য থেকে নিজের সাইটের AI অ্যাসিস্ট্যান্ট                     |
+| 05   | [production-rag-assistant-guide](05-production-rag-assistant-guide/)         | সেই অ্যাসিস্ট্যান্ট প্রোডাকশনের মানে নেওয়া                    |
+| 06   | [ai-agents-automation-guide](06-ai-agents-automation-guide/)                 | AI agent, workflow আর automation                         |
+| 07   | [mcp-server-guide](07-mcp-server-guide/)                                     | MCP কী, আর নিজের MCP server                              |
+| 08   | [ai-evals-guide](08-ai-evals-guide/)                                         | AI-এর উত্তর ঠিক হচ্ছে কি না মাপা                           |
+| 09   | [prompt-engineering-guide](09-prompt-engineering-guide/)                     | মডেলকে দিয়ে কাজ করানো: prompt, উদাহরণ, structured output |
 
 নিয়ম:
 
