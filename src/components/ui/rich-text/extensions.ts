@@ -21,7 +21,8 @@ import { DragHandle } from "./drag-handle";
 import { FindReplace } from "./find-replace";
 import { FormatPainter } from "./format-painter";
 import { Bullets, Numbers, Tasks } from "./lists";
-import { MediaClick } from "./media-click";
+import { FirstClick } from "./first-click";
+import { LongPaste } from "./long-paste";
 import { MediaResize } from "./media-resize";
 import {
   AudioFile,
@@ -105,5 +106,6 @@ export const editorExtensions = (commands: BlockCommand[]) => [
   DragHandle,
   MediaResize,
   MediaAlign,
-  MediaClick,
+  FirstClick,
+  LongPaste,
 ];

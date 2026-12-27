@@ -196,17 +196,41 @@ test("a post is written in both languages on one page", async ({
     bengali,
   );
 
-  // Saving one language stays here while the other has unsaved text.
-  await page.getByRole("button", { name: "Create Bengali post" }).click();
+  // A save changes nothing on the page: the same editor, in the same place.
+  // Only the address does, so that a reload finds the post.
+  const editor = formOf(page, "Bengali").getByRole("textbox", { name: "Post" });
+  await editor.evaluate((node) => (node.dataset.same = "yes"));
+  await page.evaluate(() => {
+    scrollTo(0, 300);
+  });
+  const create = page.getByRole("button", { name: "Create Bengali post" });
+  await expect(create).toBeEnabled();
+  const place = await create.boundingBox();
+  if (!place) throw new Error("No button.");
+  await page.mouse.click(place.x + 40, place.y + 15);
   await expect(page.getByText("Bengali post created.")).toBeVisible();
-  await expect(page).toHaveURL(/\/admin\/blogs\/new$/);
+  await expect(page).toHaveURL(/\/admin\/blogs\/new\?post=/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: bengali }),
+  ).toBeVisible();
+  await expect(editor).toHaveAttribute("data-same", "yes");
+  expect(await page.evaluate(() => scrollY)).toBe(300);
   await tab("English").click();
   await expect(formOf(page, "English").getByLabel(/^Title/)).toHaveValue(
     english,
   );
   await page.getByRole("button", { name: "Create English post" }).click();
-  await expect(page).toHaveURL(/\/admin\/blogs\/(?!new)/);
+  await expect(page.getByText("English post created.")).toBeVisible();
+  await expect(tab("English")).toHaveAttribute("aria-selected", "true");
   await expectNoSeriousA11yIssues(page);
+  await page.reload();
+  await expect(formOf(page, "Bengali").getByLabel(/^Title/)).toHaveValue(
+    bengali,
+  );
+  await tab("English").click();
+  await expect(formOf(page, "English").getByLabel(/^Title/)).toHaveValue(
+    english,
+  );
 
   // The next new post starts empty.
   await page.goto("/admin/blogs");

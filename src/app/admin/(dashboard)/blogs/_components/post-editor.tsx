@@ -18,7 +18,8 @@ import { usePostEditor } from "./use-post-editor";
  * One post in both languages. The switch in the header picks the form; each
  * language is a form of its own and saves only itself, apart from the slug and
  * the categories, which both share. A form stays mounted
- * once opened, so switching never loses what was typed.
+ * once opened, so switching never loses what was typed. A save stays where it is,
+ * because the other language is usually written next.
  */
 export function PostEditor({
   copies = {},
@@ -84,7 +85,7 @@ export function PostEditor({
           {editor.opened.includes(value) ? (
             <PostForm
               language={value}
-              postId={copies[value]?.id ?? editor.saved[value]?.id}
+              postId={copies[value]?.id ?? editor.created[value]}
               post={copies[value]}
               slug={editor.slug}
               onSlugChange={editor.setSlug}
@@ -95,7 +96,6 @@ export function PostEditor({
                 editor.onSaved(value, result);
               }}
               sharedChanged={editor.sharedChanged}
-              formRef={editor.formRefs[value]}
             />
           ) : null}
         </TabsPanel>

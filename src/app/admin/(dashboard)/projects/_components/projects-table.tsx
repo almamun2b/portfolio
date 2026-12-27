@@ -2,6 +2,7 @@ import { FolderKanban, Star } from "lucide-react";
 import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Card } from "@/components/ui/card";
+import { ClearFilters } from "@/components/ui/clear-filters";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
@@ -112,12 +113,13 @@ export function ProjectsTable({
               : "Add your first project to show it on the site."
           }
           action={
-            <ButtonLink
-              href={filtered ? PATH : "/admin/projects/new"}
-              variant="outline"
-            >
-              {filtered ? "Clear filters" : "Add project"}
-            </ButtonLink>
+            filtered ? (
+              <ClearFilters />
+            ) : (
+              <ButtonLink href="/admin/projects/new" variant="outline">
+                Add project
+              </ButtonLink>
+            )
           }
         />
       ) : (

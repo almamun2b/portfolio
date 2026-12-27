@@ -154,7 +154,7 @@ test("a file is uploaded, used, protected and deleted", async ({
     page.getByRole("button", { name: "View the cover image full size" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Create Bengali post" }).click();
-  await expect(page).toHaveURL(/\/admin\/blogs\/(?!new)/, {
+  await expect(page).toHaveURL(/\/admin\/blogs\/new\?post=/, {
     timeout: 20_000,
   });
 
@@ -384,4 +384,107 @@ test("an admin chooses where new files go, and old ones keep working", async ({
   }
   for (const url of urls)
     expect((await page.request.get(url)).status()).toBe(404);
+});
+
+test("the filters are cleared with one press, and the sorting stays", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto("/admin/media?sortBy=name&sortOrder=asc");
+  const clear = page.getByRole("link", { name: "Clear filters" });
+  const kind = page.getByLabel("Filter by type");
+  const usage = page.getByLabel("Filter by use");
+  await expect(usage).toBeVisible();
+  await expect(clear).toHaveCount(0);
+  await kind.selectOption("IMAGE");
+  await expect(page).toHaveURL(/kind=IMAGE/);
+  await usage.selectOption("UNUSED");
+  await expect(page).toHaveURL(/usage=UNUSED/);
+  await expect(clear.first()).toBeVisible();
+  await expectAccessible(page);
+  await clear.first().click();
+  await expect(page).toHaveURL(/\/admin\/media\?sortBy=name&sortOrder=asc$/);
+  await expect(kind).toHaveValue("");
+  await expect(clear).toHaveCount(0);
+  // The filters that were cleared don't come back with the next one.
+  await kind.selectOption("VIDEO");
+  await expect(page).toHaveURL(/kind=VIDEO/);
+  expect(page.url()).not.toContain("usage");
+});
+
+test("the window to choose a picture loads more as it is scrolled", async ({
+  page,
+}) => {
+  const TOTAL = 60;
+  const asked: number[] = [];
+  let broken = true;
+  await page.route("**/api/media?*", async (route) => {
+    const query = new URL(route.request().url()).searchParams;
+    const [at, limit] = [Number(query.get("page")), Number(query.get("limit"))];
+    asked.push(at);
+    if (at === 3 && broken) {
+      await route.fulfill({ status: 500, json: {} });
+      return;
+    }
+    const left = Math.min(limit, TOTAL - (at - 1) * limit);
+    await route.fulfill({
+      json: {
+        data: Array.from({ length: left }, (_, index) => {
+          const id = `file-${String((at - 1) * limit + index + 1)}`;
+          return {
+            id,
+            name: id,
+            fileName: `${id}.png`,
+            alt: null,
+            kind: "IMAGE",
+            visibility: "PUBLIC",
+            url: "/icon.png",
+            optimizable: false,
+            driver: "LOCAL",
+            mimeType: "image/png",
+            size: 100,
+            width: 20,
+            height: 20,
+            duration: null,
+            createdAt: "2026-01-01T00:00:00.000Z",
+            updatedAt: "2026-01-01T00:00:00.000Z",
+          };
+        }),
+        meta: { page: at, limit, total: TOTAL, totalPage: TOTAL / limit },
+      },
+    });
+  });
+  await signIn(page);
+  await page.goto("/admin/blogs/new");
+  await page.getByRole("button", { name: /^Choose cover image/ }).click();
+  const picker = page.getByRole("dialog", { name: "Choose an image" });
+  const files = picker
+    .getByRole("list", { name: "Library" })
+    .getByRole("listitem");
+  await expect(files.first()).toBeVisible();
+  await page.waitForTimeout(500);
+  const first = await files.count();
+  expect(first).toBeLessThan(TOTAL);
+
+  // What is there stays when the next files can't be had.
+  const down = async () => {
+    await files.last().hover();
+    await page.mouse.wheel(0, 3000);
+  };
+  const failed = picker.getByText("The next files could not load.");
+  await expect(async () => {
+    await down();
+    await expect(failed).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await expect(files).toHaveCount(24);
+  broken = false;
+  await picker.getByRole("button", { name: "Try again" }).click();
+  await expect(async () => {
+    await down();
+    await expect(files).toHaveCount(TOTAL, { timeout: 500 });
+  }).toPass();
+  await expect(picker.getByRole("button", { name: "Show more" })).toHaveCount(
+    0,
+  );
+  expect(asked.filter((at) => at !== 3)).toEqual([1, 2, 4, 5]);
 });

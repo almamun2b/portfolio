@@ -400,6 +400,10 @@ test("a pasted picture stays in the browser until the post is saved", async ({
       .getByRole("img", { name: "A dot" }),
   );
   await page.keyboard.press("Escape");
+  // The closed window gives the focus back to the text a moment later.
+  await expect(
+    form.getByRole("textbox", { name: "Post", exact: true }),
+  ).toBeFocused();
 
   // One that can't be sent stops the save, and nothing is lost.
   await form.getByLabel(/^Title/).fill(name);
@@ -414,7 +418,7 @@ test("a pasted picture stays in the browser until the post is saved", async ({
   await expect(picture).toHaveAttribute("src", /^blob:/);
   await page.unroute("**/api/media/upload/**");
   await save.click();
-  await expect(page).toHaveURL(/\/admin\/blogs\/(?!new)/);
+  await expect(page.getByText("English post created.")).toBeVisible();
 
   const files = await find(request, name);
   expect(names(files)).toEqual([`${name}.png`]);
@@ -485,7 +489,7 @@ test("each pasted picture is a new file, and languages share categories", async 
       .getByRole("button", { name: `Remove Shared ${stamp}` }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Create Bengali post" }).click();
-  await expect(page).toHaveURL(/\/admin\/blogs\/(?!new)/);
+  await expect(page.getByText("Bengali post created.")).toBeVisible();
 
   const files = await find(request, slug);
   expect(names(files)).toEqual(
@@ -547,7 +551,7 @@ test("a cover's alt text is the post's own", async ({ page }, info) => {
   await expect(alt).toHaveValue("From the library");
   await alt.fill("Only for this post");
   await page.getByRole("button", { name: "Create Bengali post" }).click();
-  await expect(page).toHaveURL(/\/admin\/blogs\/(?!new)/);
+  await expect(page.getByText("Bengali post created.")).toBeVisible();
   const [post] = await dataOf<Post[]>(
     await request.get(`/api/posts?searchTerm=${name}`),
   );
@@ -638,7 +642,7 @@ test("a picture copied to the other language is uploaded once", async ({
   await expect(page.getByText("Bengali post created.")).toBeVisible();
   await page.getByRole("tab", { name: "English" }).click();
   await page.getByRole("button", { name: "Create English post" }).click();
-  await expect(page).toHaveURL(/\/admin\/blogs\/(?!new)/);
+  await expect(page.getByText("English post created.")).toBeVisible();
 
   const files = await find(request, name);
   const posts = await dataOf<Post[]>(
@@ -757,7 +761,7 @@ test("pictures, videos and sounds come from the device, the library or an addres
   await form.getByLabel(/^Slug/).fill(name);
   await form.getByLabel(/^Summary/).fill("Written by a test, then removed.");
   await page.getByRole("button", { name: "Create English post" }).click();
-  await expect(page).toHaveURL(/\/admin\/blogs\/(?!new)/);
+  await expect(page.getByText("English post created.")).toBeVisible();
   const files = await find(request, name);
   expect(files).toHaveLength(3);
   const [post] = await dataOf<Post[]>(

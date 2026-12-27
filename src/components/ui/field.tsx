@@ -87,6 +87,7 @@ export function fieldIds(
  */
 export function Field({
   id,
+  name,
   label,
   hint,
   warning,
@@ -96,6 +97,8 @@ export function Field({
   children,
 }: {
   id: string;
+  /** The name it is posted under; a form finds the field by it. */
+  name?: string;
   label: ReactNode;
   hint?: ReactNode;
   /** Worth a second look, but it doesn't block saving. */
@@ -106,7 +109,7 @@ export function Field({
   children: ReactNode;
 }) {
   return (
-    <div className={cn("flex flex-col gap-2", className)}>
+    <div data-field={name} className={cn("flex flex-col gap-2", className)}>
       <Label htmlFor={id}>
         {label}
         {required ? (

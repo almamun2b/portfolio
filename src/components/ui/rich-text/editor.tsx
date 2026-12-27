@@ -41,6 +41,8 @@ export interface RichTextEditorProps {
   /** The language it is written in, when that isn't the page's. */
   lang?: string | undefined;
   invalid?: boolean;
+  /** The id of the message that says what is wrong. */
+  describedBy?: string | undefined;
   /** Opens the media library; without it that choice is off. */
   pickMedia?: PickMedia;
   /** Stores one file in the library; without it files of the device can't be added. */
@@ -104,7 +106,8 @@ function Surface({
       onKeyDown={tools.onKeyDown}
       onKeyDownCapture={tools.onEscape}
       className={cn(
-        "rte relative rounded-2xl border border-input bg-card text-foreground transition-[border-color,box-shadow] focus-within:border-primary focus-within:shadow-focus",
+        // The text scrolls by itself: what changes in it never moves the page.
+        "rte relative rounded-2xl border border-input bg-card text-foreground transition-[border-color,box-shadow] [overflow-anchor:none] focus-within:border-primary focus-within:shadow-focus",
         invalid && "border-error",
         full &&
           "fixed inset-0 m-0 flex h-dvh max-h-none w-full max-w-none flex-col overflow-hidden rounded-none border-0 bg-background p-0 focus-within:shadow-none",
@@ -171,6 +174,7 @@ export function RichTextEditor({
   label,
   lang,
   invalid,
+  describedBy,
   pickMedia,
   uploadMedia,
   uploadRef,
@@ -199,6 +203,8 @@ export function RichTextEditor({
         "aria-multiline": "true",
         "aria-label": label,
         ...(lang ? { lang } : {}),
+        ...(invalid ? { "aria-invalid": "true" } : {}),
+        ...(describedBy ? { "aria-describedby": describedBy } : {}),
       },
       ...(uploadMedia
         ? {

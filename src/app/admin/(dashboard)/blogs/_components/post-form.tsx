@@ -1,7 +1,6 @@
 "use client";
 
 import { Save } from "lucide-react";
-import type { Ref } from "react";
 import { ActionForm } from "@/components/forms/action-form";
 import {
   SelectField,
@@ -21,12 +20,14 @@ import {
   updatePostAction,
 } from "@/server/modules/posts/posts.actions";
 import { CoverField } from "./cover-field";
-import { NOT_TYPED } from "./form-text";
 
 const loadCreateSchema = () =>
   import("@/lib/schemas/posts").then((m) => m.createPostSchema);
 const loadUpdateSchema = () =>
   import("@/lib/schemas/posts").then((m) => m.updatePostSchema);
+
+/** Set by the editor, not typed into this form, or shared by both and saved with either. */
+const NOT_TYPED = ["id", "language", "slug", "categoryIds"];
 
 /**
  * One language of a post: its whole form, with its own save button. Without a
@@ -44,7 +45,6 @@ export function PostForm({
   categories,
   onSaved,
   sharedChanged,
-  formRef,
 }: {
   language: PostLanguage;
   postId: string | undefined;
@@ -58,13 +58,11 @@ export function PostForm({
   onSaved: (post: { id: string; slug: string }) => void;
   /** The slug or the categories differ from what is saved. */
   sharedChanged: boolean;
-  formRef: Ref<HTMLFormElement>;
 }) {
   // What is typed is in the post's language, the labels around it in English.
   const { name, tag } = POST_LANGUAGE[language];
   return (
     <ActionForm
-      ref={formRef}
       action={postId ? updatePostAction : createPostAction}
       schema={postId ? loadUpdateSchema : loadCreateSchema}
       successMessage={`${name} post ${postId ? "saved" : "created"}.`}

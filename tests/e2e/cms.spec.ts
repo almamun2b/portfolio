@@ -231,6 +231,7 @@ test("separate project and blog categories, a project, and a post go from draft 
   const styled = [
     '<ol style="list-style-type: lower-roman;"><li><p>Roman</p></li></ol>',
     '<p data-indent="2" style="line-height: 1.75; text-align: justify;">In</p>',
+    '<pre><code class="language-javascript">const site = "mine";</code></pre>',
     '<p><span style="color: var(--ink-blue);">Blue</span> <mark style="background-color: var(--mark-green);">green</mark></p>',
   ];
   await page.getByRole("button", { name: "Insert and more tools" }).click();
@@ -243,7 +244,8 @@ test("separate project and blog categories, a project, and a post go from draft 
   await choose(page, "Blog categories", blogCategory.name);
   await field(page, "Status").selectOption("PUBLISHED");
   await page.getByRole("button", { name: "Create English post" }).click();
-  await expect(page).toHaveURL(/\/admin\/blogs\/[a-z0-9]+$/);
+  // Still here, and a reload opens the saved post.
+  await expect(page).toHaveURL(/\/admin\/blogs\/new\?post=[a-z0-9]+$/);
   await expect(
     page.getByRole("heading", { level: 1, name: post.title }),
   ).toBeVisible();
@@ -255,6 +257,8 @@ test("separate project and blog categories, a project, and a post go from draft 
   expect(article).toMatch(/line-height: ?1\.75/);
   expect(article).toMatch(/color: ?var\(--ink-blue\)/);
   expect(article).toMatch(/background-color: ?var\(--mark-green\)/);
+  // Code has its colours before any script runs, as in the editor.
+  expect(article).toContain('<span class="hljs-keyword">const</span>');
   // In the page itself, not in a hidden part that a script shows later.
   expect(article).not.toContain('<div hidden id="S:');
   const nav = await (await page.request.get("/")).text();

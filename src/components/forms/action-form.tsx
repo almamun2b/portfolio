@@ -12,9 +12,11 @@ import {
 import { toast } from "@/components/ui/toast";
 import type { ActionResult, FieldErrors } from "@/lib/action-result";
 import type { LoadSchema } from "./browser-schema";
+import { fieldOf, fieldsWith, focusField } from "./field-target";
 import { FormStateProvider } from "./form-state";
 import { FormAlert } from "./submit-button";
 import { useBeforeSend } from "./use-before-send";
+import { useReady } from "./use-ready";
 import { useUnsaved, type UnsavedOptions } from "./use-unsaved";
 import { useValidation } from "./use-validation";
 
@@ -40,7 +42,8 @@ type FormAction<T> = (
  *    first invalid field;
  *  - other failures show as an alert (with the reference id for support), and so
  *    does a field error that no field on the page shows (a hidden input);
- *  - `guard` asks before unsaved changes are left behind;
+ *  - `guard` asks before unsaved changes are left behind, and keeps the save
+ *    button off until the form can be saved;
  *  - success toasts, optionally resets the form, and calls `onSuccess`.
  *
  * The server's check is the one that counts; the browser's only answers sooner.
@@ -56,7 +59,6 @@ export function ActionForm<T = undefined>({
   resetOnSuccess = false,
   guard,
   children,
-  ref: outerRef,
   ...form
 }: {
   action: FormAction<T>;
@@ -67,7 +69,7 @@ export function ActionForm<T = undefined>({
   resetOnSuccess?: boolean;
   /** Ask before leaving with unsaved changes, and tell the <SaveBar>. */
   guard?: UnsavedOptions;
-} & Omit<ComponentProps<"form">, "action" | "onSubmit">) {
+} & Omit<ComponentProps<"form">, "action" | "onSubmit" | "ref">) {
   // `sent` is the answer to a submit by script. `state` belongs to
   // `formAction`, which sends the form while the page has no script yet.
   const [state, formAction, posting] = useActionState(action, null);
@@ -86,6 +88,7 @@ export function ActionForm<T = undefined>({
     result,
     failure?.fieldErrors ?? {},
   );
+  const problems = useReady(ref, check, guard !== undefined);
   /** The last check in the browser that stopped a submit. */
   const [stopped, setStopped] = useState<{ errors: FieldErrors } | null>(null);
   // Messages for fields that can't show them. Without this the form would
@@ -141,13 +144,22 @@ export function ActionForm<T = undefined>({
         .flatMap((messages) => messages.slice(0, 1))
         .filter((message) => !shown.includes(message)),
     );
-    const invalid = ref.current?.querySelector<HTMLElement>(
-      '[aria-invalid="true"]',
-    );
+    const form = ref.current;
+    const [first] = form ? fieldsWith(form, fieldErrors) : [];
     // The button is often far below the alert, so bring the alert into view.
-    if (invalid) invalid.focus();
-    else alertRef.current?.scrollIntoView({ block: "center" });
+    if (!form || first === undefined || !focusField(form, first))
+      alertRef.current?.scrollIntoView({ block: "center" });
   });
+  const goTo = async (name: string) => {
+    const form = ref.current;
+    if (!form) return;
+    const found = Object.entries((await check(new FormData(form))) ?? {});
+    show({
+      ...errors,
+      ...Object.fromEntries(found.filter(([key]) => fieldOf(key) === name)),
+    });
+    focusField(form, name);
+  };
   const succeedLate = useEffectEvent(succeed);
 
   // Next keeps a page you leave in memory and runs its effects again when you
@@ -163,7 +175,7 @@ export function ActionForm<T = undefined>({
     if (stopped) showFailure(stopped.errors);
   }, [stopped]);
 
-  const problems = stopped
+  const alerts = stopped
     ? unseen
     : failure
       ? failure.fieldErrors
@@ -173,16 +185,19 @@ export function ActionForm<T = undefined>({
 
   return (
     <FormStateProvider
-      value={{ errors, pending, unsaved, beforeSend: steps.add }}
+      value={{
+        errors,
+        pending,
+        unsaved,
+        problems,
+        goTo: (name) => void goTo(name),
+        beforeSend: steps.add,
+      }}
     >
       <form
         noValidate
         {...form}
-        ref={(node) => {
-          ref.current = node;
-          if (typeof outerRef === "function") outerRef(node);
-          else if (outerRef) outerRef.current = node;
-        }}
+        ref={ref}
         action={formAction}
         onSubmit={(event) => {
           event.preventDefault();
@@ -190,7 +205,7 @@ export function ActionForm<T = undefined>({
         }}
       >
         <div ref={alertRef} className="empty:hidden">
-          <FormAlert messages={problems} />
+          <FormAlert messages={alerts} />
         </div>
         {children}
       </form>

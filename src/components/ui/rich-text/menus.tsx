@@ -12,6 +12,7 @@ import { ALT_LABEL } from "@/lib/alt-text";
 
 import { cn } from "cn";
 import { Link2, RemoveFormatting } from "lucide-react";
+import { useEffect, useRef } from "react";
 
 import { selectedMedia } from "./align";
 import { clearFormat } from "./clear-format";
@@ -20,6 +21,7 @@ import { MarkButtons } from "./mark-buttons";
 import { isAudio } from "./media-element";
 import { MediaSizeFields } from "./media-size-fields";
 import { MediaSource } from "./media-source";
+import { atSelection, menuPlace, withGap } from "./menu-place";
 import { isBusy, type PickMedia } from "./nodes";
 import { TableButtons } from "./table-buttons";
 import { ToolbarButton } from "./toolbar-button";
@@ -34,7 +36,12 @@ const SHORT_MARKS = [
   "highlight",
 ];
 const BOX =
-  "z-30 flex items-center gap-1 rounded-xl border border-border-strong bg-popover p-1 shadow-card backdrop-blur-xl";
+  "z-30 flex items-center gap-1 overflow-y-auto overscroll-contain rounded-xl border border-border-strong bg-popover p-1 shadow-card backdrop-blur-xl";
+
+const MENUS = ["text-menu", "table-menu", "code-menu", "media-menu"];
+
+const around = (element: Element | null, gap: number, beside?: number) =>
+  element && withGap(() => element.getBoundingClientRect(), gap, beside);
 
 const inCells = (editor: Editor) =>
   editor.state.selection instanceof CellSelection;
@@ -209,19 +216,44 @@ export function SelectionMenus({
   onLink: () => void;
 }) {
   // Beside the scrolling part, not in it, so its edge can't cut a menu off. The
-  // menus still keep to that part where they fit, and leave with their target.
+  // menus keep to that part all the same (menuPlace), and leave with their target.
   const outside = {
     editor,
     appendTo: () => scroller.parentElement ?? document.body,
   };
-  const position = {
-    placement: "top",
-    offset: 8,
-    flip: { boundary: scroller },
-    shift: { padding: 8, boundary: scroller },
-    hide: { boundary: scroller },
-    scrollTarget: scroller,
-  } as const;
+  const place = menuPlace(scroller);
+  // The library follows the text's own window; the page can scroll as well.
+  useEffect(() => {
+    let frame = 0;
+    const follow = ({ target }: Event) => {
+      if (target === scroller || !(target instanceof Node)) return;
+      if (!target.contains(scroller)) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (editor.isDestroyed) return;
+        const { tr } = editor.state;
+        for (const key of MENUS) tr.setMeta(key, "updatePosition");
+        editor.view.dispatch(tr);
+      });
+    };
+    const how = { capture: true, passive: true };
+    window.addEventListener("scroll", follow, how);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", follow, how);
+    };
+  }, [editor, scroller]);
+  const entered = useRef(false);
+  useEffect(() => {
+    const enter = () => {
+      entered.current = true;
+    };
+    if (editor.isFocused) enter();
+    editor.on("focus", enter);
+    return () => {
+      editor.off("focus", enter);
+    };
+  }, [editor]);
   const media: SelectedMedia | null = useEditorState({
     editor,
     selector: ({ editor: e }) => {
@@ -257,7 +289,8 @@ export function SelectionMenus({
         {...outside}
         pluginKey="text-menu"
         className={BOX}
-        options={position}
+        getReferencedVirtualElement={() => atSelection(editor, 8)}
+        options={place}
         shouldShow={({ editor: e, from, to }) =>
           from !== to &&
           !selectedMedia(e) &&
@@ -285,8 +318,8 @@ export function SelectionMenus({
         pluginKey="table-menu"
         className={`${BOX} max-w-[min(28rem,calc(100vw-6rem))] flex-wrap`}
         // On the table's top edge, so it never hides what is in the cells.
-        getReferencedVirtualElement={() => tableAt(editor)}
-        options={{ ...position, placement: "top-end", offset: 6 }}
+        getReferencedVirtualElement={() => around(tableAt(editor), 6)}
+        options={menuPlace(scroller, "top-end")}
         shouldShow={({ editor: e, from, to }) =>
           (from === to || inCells(e)) && e.isActive("table")
         }
@@ -297,7 +330,8 @@ export function SelectionMenus({
         {...outside}
         pluginKey="code-menu"
         className={BOX}
-        options={position}
+        getReferencedVirtualElement={() => atSelection(editor, 8)}
+        options={place}
         shouldShow={({ editor: e, from, to }) =>
           from === to && e.isActive("codeBlock")
         }
@@ -309,11 +343,15 @@ export function SelectionMenus({
       <BubbleMenu
         {...outside}
         pluginKey="media-menu"
-        // Above the picture or video; it drops below only when there is no room above.
-        getReferencedVirtualElement={() => mediaBox(editor)}
-        options={{ ...position, offset: 14 }}
+        // Clear of the handles that size it.
+        getReferencedVirtualElement={() => around(mediaBox(editor), 14, 14)}
+        options={menuPlace(scroller, "top", true)}
         className={`${BOX} max-w-[min(21rem,calc(100vw-6rem))] flex-col items-stretch gap-2 p-2`}
-        shouldShow={({ editor: e }) => Boolean(selectedMedia(e))}
+        // A post that starts with a picture opens with it selected; its menu
+        // waits until the author has been in the text.
+        shouldShow={({ editor: e }) =>
+          entered.current && Boolean(selectedMedia(e))
+        }
       >
         <MediaFields
           editor={editor}

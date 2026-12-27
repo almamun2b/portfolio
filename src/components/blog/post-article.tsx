@@ -14,6 +14,7 @@ import {
   type PostLanguage,
 } from "@/lib/post-language";
 import { withHeadingIds } from "@/lib/rich-text/headings";
+import { highlightCode } from "@/lib/rich-text/highlight-html";
 import { withResponsiveImages, type ImageSizes } from "@/lib/rich-text/images";
 import { wrapTables } from "@/lib/rich-text/tables";
 import { TranslationLink } from "./language-switch";
@@ -40,7 +41,9 @@ export function PostArticle({
 }) {
   const text = POST_LANGUAGE[post.language];
   const { html, headings } = withHeadingIds(
-    wrapTables(withResponsiveImages(post.body, imageSizes), text.table),
+    highlightCode(
+      wrapTables(withResponsiveImages(post.body, imageSizes), text.table),
+    ),
   );
   return (
     <article lang={text.tag} aria-labelledby="page-title" className="pb-12">

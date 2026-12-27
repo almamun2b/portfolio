@@ -1,11 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { PostCopiesDTO } from "@/lib/dto";
-import { otherLanguage, type PostLanguage } from "@/lib/post-language";
-import { formText } from "@/components/forms/form-text";
-import { NOT_TYPED, hasPostText } from "./form-text";
+import type { PostLanguage } from "@/lib/post-language";
 
 const sharedIds = (copies: PostCopiesDTO) => [
   ...new Set(
@@ -31,49 +29,29 @@ export function usePostEditor(copies: PostCopiesDTO) {
   const [shared, setShared] = useState(() =>
     JSON.stringify([savedSlug, sharedIds(copies)]),
   );
-  // Copies created while the page is still /admin/blogs/new, with their text then.
-  const [saved, setSaved] = useState<
-    Partial<Record<PostLanguage, { id: string; text: string }>>
-  >({});
-  const bengali = useRef<HTMLFormElement>(null);
-  const english = useRef<HTMLFormElement>(null);
-  const formRefs = { BN: bengali, EN: english };
+  // Copies created here, until the page brings them itself.
+  const [created, setCreated] = useState<Partial<Record<PostLanguage, string>>>(
+    {},
+  );
 
   const open = (next: PostLanguage) => {
     if (!opened.includes(next)) setOpened([...opened, next]);
     setLanguage(next);
   };
 
-  /** Text in the other form that leaving this page would lose. */
-  const otherHasUnsavedText = (current: PostLanguage) => {
-    const other = otherLanguage(current);
-    const form = formRefs[other].current;
-    if (!form) return false;
-    const before = saved[other];
-    return before
-      ? before.text !== formText(form, NOT_TYPED)
-      : hasPostText(form);
-  };
-
   const onSaved = (
     current: PostLanguage,
     post: { id: string; slug: string },
   ) => {
-    setSlug(post.slug);
+    // One typed while it was being saved stays.
+    setSlug((now) => (now === slug ? post.slug : now));
     setShared(JSON.stringify([post.slug, categoryIds]));
-    if (!isNew) {
-      router.refresh();
-      return;
-    }
-    if (!otherHasUnsavedText(current)) {
-      router.replace(`/admin/blogs/${post.id}`);
-      return;
-    }
-    const form = formRefs[current].current;
-    setSaved({
-      ...saved,
-      [current]: { id: post.id, text: form ? formText(form, NOT_TYPED) : "" },
-    });
+    setCreated((before) => ({ ...before, [current]: post.id }));
+    if (!isNew) return;
+    // The page stays as it is, with the form, its place and the cursor. Only
+    // its address changes, so that a reload opens this post again. The page of
+    // a saved post (/admin/blogs/<id>) would load the whole editor anew.
+    router.replace(`/admin/blogs/new?post=${post.id}`, { scroll: false });
   };
 
   return {
@@ -85,8 +63,7 @@ export function usePostEditor(copies: PostCopiesDTO) {
     setSlug,
     categoryIds,
     setCategoryIds,
-    saved,
-    formRefs,
+    created,
     onSaved,
   };
 }

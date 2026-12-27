@@ -2,6 +2,7 @@ import type { Metadata, Route } from "next";
 import { redirect } from "next/navigation";
 import { ListBody, ListRegion } from "@/components/ui/list-region";
 import { PageHeader } from "@/components/ui/page-header";
+import { ClearFilters } from "@/components/ui/clear-filters";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { SearchInput } from "@/components/ui/search-input";
 import { userListParamsSchema } from "@/lib/schemas/users";
@@ -65,6 +66,7 @@ export default async function UsersPage({
             { value: "DISABLED", label: "Disabled" },
           ]}
         />
+        <ClearFilters />
       </div>
       <ListBody>
         <UsersTable

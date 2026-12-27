@@ -1,5 +1,6 @@
 import type { Metadata, Route } from "next";
 import { redirect } from "next/navigation";
+import { ClearFilters } from "@/components/ui/clear-filters";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { ListBody, ListRegion } from "@/components/ui/list-region";
 import { PageHeader } from "@/components/ui/page-header";
@@ -62,7 +63,7 @@ export default async function MediaPage({
         actions={problem === null ? <UploadDialog /> : undefined}
       />
       {problem === null ? null : <StorageHelp problem={problem} />}
-      <div className="flex flex-wrap gap-3 sm:items-center xl:flex-nowrap">
+      <div className="flex flex-wrap gap-3 sm:items-center 2xl:flex-nowrap">
         <SearchInput
           action="/admin/media"
           label="Search media"
@@ -113,6 +114,7 @@ export default async function MediaPage({
           />
           <MediaSort sortBy={params.sortBy} sortOrder={params.sortOrder} />
         </div>
+        <ClearFilters />
       </div>
       <ListBody>
         <MediaGrid data={data} params={params} searchParams={query} />

@@ -8,7 +8,8 @@ import { useFormState } from "./form-state";
 /**
  * Submit with a pending state: disabled while running, announced via
  * aria-busy. Inside an <ActionForm> it follows the form's pending state;
- * pass `pending` to override.
+ * pass `pending` to override. In a form with `guard` it is off until the form
+ * can be saved; the <SaveBar> beside it says what is missing.
  */
 export function SubmitButton({
   pending: pendingOverride,
@@ -22,7 +23,12 @@ export function SubmitButton({
   const form = useFormState();
   const pending = pendingOverride ?? form.pending;
   return (
-    <Button type="submit" disabled={pending} aria-busy={pending} {...props}>
+    <Button
+      type="submit"
+      disabled={pending || form.problems.length > 0}
+      aria-busy={pending}
+      {...props}
+    >
       {pending ? <Spinner /> : null}
       {pending && pendingLabel ? pendingLabel : children}
     </Button>

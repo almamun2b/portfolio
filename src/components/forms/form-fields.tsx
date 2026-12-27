@@ -30,7 +30,14 @@ export function TextField({
 }: Common & Omit<ComponentProps<typeof Input>, "name" | "id">) {
   const { id, error, aria } = useFieldWiring(name, hint);
   return (
-    <Field id={id} label={label} hint={hint} error={error} required={required}>
+    <Field
+      id={id}
+      name={name}
+      label={label}
+      hint={hint}
+      error={error}
+      required={required}
+    >
       <Input {...input} {...aria} name={name} required={required} />
     </Field>
   );
@@ -46,7 +53,14 @@ export function PasswordField({
 }: Common & Omit<ComponentProps<typeof PasswordInput>, "name" | "id">) {
   const { id, error, aria } = useFieldWiring(name, hint);
   return (
-    <Field id={id} label={label} hint={hint} error={error} required={required}>
+    <Field
+      id={id}
+      name={name}
+      label={label}
+      hint={hint}
+      error={error}
+      required={required}
+    >
       <PasswordInput {...input} {...aria} name={name} required={required} />
     </Field>
   );
@@ -62,7 +76,14 @@ export function TextareaField({
 }: Common & Omit<ComponentProps<typeof Textarea>, "name" | "id">) {
   const { id, error, aria } = useFieldWiring(name, hint);
   return (
-    <Field id={id} label={label} hint={hint} error={error} required={required}>
+    <Field
+      id={id}
+      name={name}
+      label={label}
+      hint={hint}
+      error={error}
+      required={required}
+    >
       <Textarea {...input} {...aria} name={name} required={required} />
     </Field>
   );
@@ -82,7 +103,14 @@ export function SelectField({
   }) {
   const { id, error, aria } = useFieldWiring(name, hint);
   return (
-    <Field id={id} label={label} hint={hint} error={error} required={required}>
+    <Field
+      id={id}
+      name={name}
+      label={label}
+      hint={hint}
+      error={error}
+      required={required}
+    >
       <Select {...input} {...aria} name={name} required={required}>
         {options.map((option) => (
           <option key={option.value} value={option.value}>
@@ -108,7 +136,7 @@ export function CheckboxField({
 }) {
   const { id, error, aria } = useFieldWiring(name, hint);
   return (
-    <div className="flex flex-col gap-1.5">
+    <div data-field={name} className="flex flex-col gap-1.5">
       <label
         htmlFor={id}
         className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium"

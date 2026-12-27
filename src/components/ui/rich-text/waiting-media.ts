@@ -12,6 +12,24 @@ const LOST = "The file is no longer there. Paste it again.";
 type Attrs = Record<string, string>;
 const text = (node: Node, name: string) => String(node.attrs[name] ?? "");
 
+/** Longest wait for a picture before it is shown all the same, in ms. */
+const PATIENCE = 5000;
+
+/**
+ * Loads a picture before the text shows it under this address. Until a new
+ * address has loaded a picture is 0 high, and everything under it jumps.
+ */
+const loaded = (src: string) =>
+  new Promise<void>((done) => {
+    const image = new Image();
+    const stop = setTimeout(done, PATIENCE);
+    image.onload = image.onerror = () => {
+      clearTimeout(stop);
+      done();
+    };
+    image.src = src;
+  });
+
 const inLibrary = ({ id, src }: PickedMedia): Attrs => ({
   ...{ pending: "", source: "", name: "", progress: "", failed: "" },
   mediaId: id,
@@ -47,7 +65,11 @@ export function waitingMedia(
   const load = (id: string, source: string, name: string) => {
     const job = fromAddress(source, name)
       .then(
-        (file) => ({ src: files.add(id, file), source: "" }),
+        async (file) => {
+          const src = files.add(id, file);
+          await loaded(src);
+          return { src, source: "" };
+        },
         () => ({ failed: "It cannot be fetched from here." }),
       )
       .then((attrs) => {
@@ -86,6 +108,7 @@ export function waitingMedia(
       patchOne(id, { failed: result.error, progress: "" });
       return;
     }
+    if (kindOf(waiting.file) === "IMAGE") await loaded(result.media.src);
     files.keep(id, result.media);
     patchOne(id, inLibrary(result.media));
   };

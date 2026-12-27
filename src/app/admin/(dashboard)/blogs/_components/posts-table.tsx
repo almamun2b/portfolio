@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Card } from "@/components/ui/card";
+import { ClearFilters } from "@/components/ui/clear-filters";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
@@ -122,12 +123,13 @@ export function PostsTable({
               : "Write your first post. It stays a draft until you publish it."
           }
           action={
-            <ButtonLink
-              href={filtered ? PATH : "/admin/blogs/new"}
-              variant="outline"
-            >
-              {filtered ? "Clear filters" : "New post"}
-            </ButtonLink>
+            filtered ? (
+              <ClearFilters />
+            ) : (
+              <ButtonLink href="/admin/blogs/new" variant="outline">
+                New post
+              </ButtonLink>
+            )
           }
         />
       ) : (
