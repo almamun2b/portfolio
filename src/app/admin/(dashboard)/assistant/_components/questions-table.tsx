@@ -3,6 +3,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Card } from "@/components/ui/card";
+import { ClearFilters } from "@/components/ui/clear-filters";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
@@ -106,12 +107,13 @@ export function QuestionsTable({
               : "What visitors ask the assistant appears here. Turn it on in Settings."
           }
           action={
-            <ButtonLink
-              href={filtered ? PATH : "/admin/settings"}
-              variant="outline"
-            >
-              {filtered ? "Clear filters" : "Open settings"}
-            </ButtonLink>
+            filtered ? (
+              <ClearFilters />
+            ) : (
+              <ButtonLink href="/admin/settings" variant="outline">
+                Open settings
+              </ButtonLink>
+            )
           }
         />
       ) : (
