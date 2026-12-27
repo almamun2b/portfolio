@@ -209,7 +209,7 @@ export function split(markdown: string): Passage[] {
 
 First by heading, then by paragraph if a section is too long, and never in the middle of a sentence. Fifteen hundred characters is a good start: enough to hold a complete thought, not so much that everything blurs together in one embedding.
 
-Code blocks, tables and PDFs are what will make this function grow. With PDFs, expect to spend more time on getting clean text out than on anything to do with RAG.
+Code blocks, tables and PDFs are what will make this function grow. With PDFs, expect to spend more time on getting clean text out than on anything to do with RAG. [The post on documents](/blog/ai-document-extraction-guide) shows how.
 
 ### Indexing
 

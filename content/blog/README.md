@@ -26,6 +26,7 @@ content/blog/<NN>-<slug>/
 | 07   | [mcp-server-guide](07-mcp-server-guide/)                                     | MCP কী, আর নিজের MCP server                              |
 | 08   | [ai-evals-guide](08-ai-evals-guide/)                                         | AI-এর উত্তর ঠিক হচ্ছে কি না মাপা                           |
 | 09   | [prompt-engineering-guide](09-prompt-engineering-guide/)                     | মডেলকে দিয়ে কাজ করানো: prompt, উদাহরণ, structured output |
+| 10   | [ai-document-extraction-guide](10-ai-document-extraction-guide/)             | PDF, ছবি আর invoice থেকে ডাটা বের করা                    |
 
 নিয়ম:
 

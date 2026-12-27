@@ -926,6 +926,8 @@ The next step is material that isn't even text yet: PDFs, scans and photographed
 
 Previous: [LLM evals: how to measure whether an AI's answers are right](/blog/ai-evals-guide)
 
+Next post: [Getting data out of PDFs, scans and invoices with AI](/blog/ai-document-extraction-guide)
+
 Further reading:
 
 - [Prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices), Anthropic

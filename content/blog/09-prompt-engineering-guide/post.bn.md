@@ -926,6 +926,8 @@ test("after two bad answers a person has to look", async () => {
 
 আগের লেখা: [LLM eval: AI-এর উত্তর ঠিক হচ্ছে কি না, মাপবেন কীভাবে](/bn/blog/ai-evals-guide)
 
+পরের লেখা: [PDF, ছবি আর invoice থেকে AI দিয়ে ডাটা বের করা](/bn/blog/ai-document-extraction-guide)
+
 আরও পড়তে:
 
 - [Prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices), Anthropic
