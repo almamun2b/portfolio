@@ -2,10 +2,12 @@
 
 import { band, createLayers, type Layer } from "./gl-scene";
 import type { CreateScene } from "./stage";
+import { chartLayers } from "./star-chart";
 
 // Orrery: an instrument of nested rings, engraved like a clock maker's, each
 // turning on its own axis. Small bodies travel along them and leave a glow on
-// the engraving behind them.
+// the engraving behind them. Beside it, far behind, turns the chart of the sky
+// it was made for (star-chart.ts).
 
 /** Where a point of a ring is. Shared, so that a body stays on its ring. */
 const RING = /* glsl */ `
@@ -183,7 +185,7 @@ const BODIES = [
   ]),
 ];
 
-const layers = (steps: number): Layer[] => [
+const instrument = (steps: number): Layer[] => [
   {
     vertex: RING_VERTEX,
     fragment: RING_FRAGMENT,
@@ -208,9 +210,13 @@ export const fps = 60;
 export const copyright = `Orrery ${__CREDIT__}`;
 
 export const createScene: CreateScene = (canvas, { narrow }) =>
-  createLayers(canvas, layers(narrow ? 128 : 220), {
-    distance: 34,
-    sway: 0.14,
-    travel: 0.7,
-    level: 0.32,
-  });
+  createLayers(
+    canvas,
+    [...chartLayers(narrow), ...instrument(narrow ? 128 : 220)],
+    {
+      distance: 34,
+      sway: 0.14,
+      travel: 0.7,
+      level: 0.32,
+    },
+  );
