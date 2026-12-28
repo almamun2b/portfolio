@@ -106,13 +106,12 @@ export function useSelection(props: SelectionProps) {
   };
 }
 
-/** Options whose label or description contains what was typed. */
+/** Options with every typed word in their label, group or description, in any order. */
 export function filterOptions(options: Option[], query: string): Option[] {
-  const wanted = query.trim().toLowerCase();
-  if (!wanted) return options;
-  return options.filter((option) =>
-    `${option.label} ${option.description ?? ""}`
-      .toLowerCase()
-      .includes(wanted),
-  );
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return options;
+  return options.filter(({ label, group, description }) => {
+    const text = [label, group, description].join(" ").toLowerCase();
+    return words.every((word) => text.includes(word));
+  });
 }

@@ -20,7 +20,7 @@ export const cardVariants = cva(
           "transition-[translate,box-shadow,border-color] duration-500 ease-spring",
           "hover:-translate-y-1.5 hover:border-border-glow hover:shadow-lift",
           "focus-within:border-border-glow",
-          // The uniqtrix bottom bar: a gradient rule that grows on hover.
+          // The bottom bar: a gradient rule that grows on hover.
           "after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:origin-left after:scale-x-0 after:bg-gradient-brand after:transition-transform after:duration-500 after:ease-out-expo",
           "focus-within:after:scale-x-100 hover:after:scale-x-100",
         ],

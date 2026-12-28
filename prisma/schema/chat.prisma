@@ -1,0 +1,56 @@
+// What visitors ask the assistant. The index it searches is not here: it lives
+// in a Postgres schema of its own (`assistant`), made by the add_assistant
+// migration and read with SQL in assistant/knowledge.repository.ts, because
+// Prisma can't express vectors and drops indexes that it doesn't know.
+
+enum ChatOutcome {
+  /// Rests on at least one source.
+  ANSWERED
+  /// The site has nothing about it, or it was not about the site.
+  UNANSWERED
+  /// The visitor pressed Stop, or left.
+  STOPPED
+  FAILED
+}
+
+// Deleted 30 days after the last question, or when the visitor asks.
+model ChatConversation {
+  id            String     @id @default(cuid())
+  /// SHA-256 of the token in the visitor's cookie.
+  tokenHash     String     @unique
+  createdAt     DateTime   @default(now())
+  lastMessageAt DateTime   @default(now())
+  expiresAt     DateTime
+  turns         ChatTurn[]
+
+  @@index([lastMessageAt])
+  @@index([expiresAt])
+}
+
+// One question with its answer.
+model ChatTurn {
+  id             String           @id @default(cuid())
+  conversationId String
+  conversation   ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  question       String
+  answer         String
+  outcome        ChatOutcome
+  /// The sources the answer cites, as they were: [{ n, title, url }].
+  sources        Json             @default("[]")
+  /// The message it offered to send to the owner: { subject, message }.
+  contact        Json?
+  /// 1 helpful, -1 not helpful.
+  rating         Int?
+  model          String?
+  promptVersion  String
+  inputTokens    Int?
+  outputTokens   Int?
+  /// Milliseconds to find the passages, to the first word, and to the end.
+  searchMs       Int?
+  firstWordMs    Int?
+  totalMs        Int?
+  createdAt      DateTime         @default(now())
+
+  @@index([conversationId, createdAt])
+  @@index([createdAt])
+}

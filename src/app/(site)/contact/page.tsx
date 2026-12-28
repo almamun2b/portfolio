@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import { Clock, Mail, MapPin, Phone, Share2 } from "lucide-react";
 import type { ReactNode } from "react";
+import { ContactCard } from "@/components/contact/contact-form";
 import { SocialIcon } from "@/components/icons/social-icon";
 import { Container } from "@/components/layout/container";
 import { PageHero } from "@/components/layout/page-hero";
@@ -12,7 +13,6 @@ import {
   getProfile,
   getSocials,
 } from "@/server/modules/content/profile.service";
-import { ContactCard } from "./_components/contact-form";
 
 export const metadata = pageMetadata({
   title: "Contact",

@@ -1,21 +1,36 @@
 "use client";
 
 import { Bot } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { Sheet } from "@/components/ui/dialog";
 import { WidgetTip } from "../whatsapp-button";
-import { ChatPanel } from "./chat-panel";
-import type { ChatContact } from "./types";
+import type { ChatContact } from "./contact-line";
 
-/** Floating button that opens the (placeholder) portfolio assistant. */
+// Most visitors never open it, so its code arrives with the first click.
+const ChatPanel = dynamic(
+  () => import("./chat-panel").then((module) => module.ChatPanel),
+  {
+    loading: () => (
+      <p role="status" className="text-sm text-muted-foreground">
+        Opening the assistant…
+      </p>
+    ),
+  },
+);
+
+/** Floating button that opens the portfolio assistant. */
 export function ChatbotLauncher({ contact }: { contact: ChatContact }) {
   const [open, setOpen] = useState(false);
+  // It stays after closing: an answer that is still being written goes on.
+  const [opened, setOpened] = useState(false);
   return (
     <>
       <button
         type="button"
         onClick={() => {
           setOpen(true);
+          setOpened(true);
         }}
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -29,10 +44,17 @@ export function ChatbotLauncher({ contact }: { contact: ChatContact }) {
         open={open}
         onOpenChange={setOpen}
         title="Ask about my work"
-        description="Portfolio assistant · preview"
+        description="AI portfolio assistant"
         panelClassName="bg-popover/95 backdrop-blur-xl"
       >
-        {open ? <ChatPanel contact={contact} /> : null}
+        {opened ? (
+          <ChatPanel
+            contact={contact}
+            onNavigate={() => {
+              setOpen(false);
+            }}
+          />
+        ) : null}
       </Sheet>
     </>
   );

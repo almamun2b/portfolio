@@ -226,6 +226,20 @@ export const findPublished = ({
     take: limit,
   });
 
+/** With the bodies, for the assistant's index. */
+export const findPublishedInFull = () =>
+  db.post.findMany({
+    where: { status: "PUBLISHED" },
+    select: {
+      slug: true,
+      language: true,
+      title: true,
+      excerpt: true,
+      body: true,
+    },
+    orderBy: [{ publishedAt: "desc" }, { slug: "asc" }, { language: "asc" }],
+  });
+
 export const findPublishedCopy = (slug: string, language: PostLanguage) =>
   db.post.findFirst({
     where: { slug, language, status: "PUBLISHED" },

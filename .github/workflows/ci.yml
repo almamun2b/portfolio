@@ -21,7 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:17
+        # Postgres with pgvector, for the assistant's search by meaning.
+        image: pgvector/pgvector:pg17
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
@@ -64,6 +65,8 @@ jobs:
         run: |
           pnpm exec prisma migrate deploy
           pnpm db:seed
+      - name: The assistant's index, in a database of its own
+        run: pnpm test:assistant
       - run: pnpm build
       - name: Install Chromium for the smoke tests
         run: pnpm exec playwright install --with-deps chromium
@@ -98,6 +101,8 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
+        # Without pgvector on purpose: the migrations, which every build runs,
+        # must work on a host that doesn't have it.
         image: postgres:17
         env:
           POSTGRES_USER: ci

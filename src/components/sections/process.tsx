@@ -5,8 +5,8 @@ import { SectionHeading } from "@/components/layout/section-heading";
 import type { ProcessStep } from "@/lib/schemas/content";
 
 /**
- * uniqtrix's "How we work" timeline: numbered nodes on a gradient track. The
- * numbers carry the order of the steps, so they stay.
+ * How I work, as a timeline: numbered nodes on a gradient track. The numbers
+ * carry the order of the steps, so they stay.
  */
 export function Process({ steps }: { steps: ProcessStep[] }) {
   return (

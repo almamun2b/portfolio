@@ -62,4 +62,13 @@ export class AppError extends Error {
   static rateLimited(message: string) {
     return new AppError(HTTP_STATUS.TOO_MANY_REQUESTS, message, "RATE_LIMITED");
   }
+
+  /** Something this feature needs is missing or down; the rest of the site works. */
+  static unavailable(message: string) {
+    return new AppError(
+      HTTP_STATUS.SERVICE_UNAVAILABLE,
+      message,
+      "UNAVAILABLE",
+    );
+  }
 }

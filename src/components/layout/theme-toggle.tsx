@@ -11,7 +11,7 @@ const EASE_BOUNCE = "cubic-bezier(0.34, 1.56, 0.64, 1)"; // --ease-bounce
 const noop = () => () => undefined;
 
 /**
- * The uniqtrix day/night switch. Its look comes from the `.light` class on
+ * The day/night switch. Its look comes from the `.light` class on
  * <html> (set before paint), so the server and client render the same markup
  * and there is no hydration mismatch or flash.
  *

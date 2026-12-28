@@ -1,3 +1,4 @@
+import type { Background } from "@/lib/backgrounds";
 import type { Profile, Social } from "@/lib/schemas/content";
 import {
   assistantEnabledSchema,
@@ -20,6 +21,7 @@ import { withCurrentAddresses } from "../media/media.addresses";
 import {
   readProfile,
   readAssistantEnabled,
+  readBackground,
   readEditorPosts,
   readSocials,
   toProfile,
@@ -31,6 +33,7 @@ export interface SettingsDTO {
   profile: Profile;
   socials: Social[];
   assistantEnabled: boolean;
+  background: Background;
 }
 
 /** The stored documents, raw (`{years}` unexpanded), for the settings editor. */
@@ -43,12 +46,13 @@ async function getSettingsCached(): Promise<SettingsDTO> {
   "use cache";
   cacheTag(CACHE_TAGS.SETTINGS);
   cacheLife("admin");
-  const [profile, socials, assistantEnabled] = await Promise.all([
+  const [profile, socials, assistantEnabled, background] = await Promise.all([
     readProfile(),
     readSocials(),
     readAssistantEnabled(),
+    readBackground(),
   ]);
-  return { profile, socials, assistantEnabled };
+  return { profile, socials, assistantEnabled, background };
 }
 
 export async function updateProfile(input: ProfileFormInput): Promise<Profile> {
@@ -110,6 +114,27 @@ export async function updateAssistantEnabled(input: boolean): Promise<boolean> {
     );
   });
   return assistantEnabled;
+}
+
+/** The moving background behind every public page. */
+export async function updateBackground(
+  background: Background,
+): Promise<Background> {
+  const actor = await assertAccess("settings");
+  await transaction(async (tx) => {
+    await repo.write("background", background, tx);
+    await writeAudit(
+      {
+        actorId: actor.id,
+        action: "settings.update",
+        targetType: "settings",
+        targetId: "background",
+        metadata: { background },
+      },
+      tx,
+    );
+  });
+  return background;
 }
 
 /** Where uploads go from now on. Files that are stored already stay where they are. */

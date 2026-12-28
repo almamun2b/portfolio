@@ -26,12 +26,19 @@ const EVERYONE = [
 ] as const;
 
 /**
- * People, and what keeps the site safe and running. `audit`: it names other
+ * People, and what keeps the site safe and running. `assistant`: what visitors
+ * asked in private, and what the models cost. `audit`: it names other
  * accounts and their addresses. `editorAccess`: which posts an editor may
  * change, or they could lift the limit themselves. `storage`: where files are
  * kept; a wrong choice stops every upload.
  */
-const ADMIN_ONLY = ["audit", "editorAccess", "storage", "users"] as const;
+const ADMIN_ONLY = [
+  "assistant",
+  "audit",
+  "editorAccess",
+  "storage",
+  "users",
+] as const;
 
 export type Permission =
   (typeof EVERYONE)[number] | (typeof ADMIN_ONLY)[number];

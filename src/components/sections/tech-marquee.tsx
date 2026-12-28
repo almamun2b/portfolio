@@ -2,7 +2,7 @@ import { TechIcon } from "@/components/icons/tech-icon";
 import { Marquee } from "@/components/ui/marquee";
 import { getTech, type TechId } from "@/lib/tech";
 
-/** The stack I ship with, as uniqtrix's partner-logo ticker. */
+/** The stack I ship with, as a running ticker. */
 export function TechMarquee({ stack }: { stack: TechId[] }) {
   return (
     <div className="relative border-y border-border bg-background/55 py-6 backdrop-blur-sm">

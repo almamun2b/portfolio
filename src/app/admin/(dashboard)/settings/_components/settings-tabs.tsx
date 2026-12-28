@@ -2,10 +2,16 @@
 
 import type { ComponentProps } from "react";
 import { Tabs, TabsList, TabsPanel, TabsTrigger } from "@/components/ui/tabs";
+import type { AssistantStatusDTO } from "@/lib/assistant/admin";
+import type { AiModelsDTO } from "@/lib/assistant/models";
+import type { Background } from "@/lib/backgrounds";
 import type { EditorPosts, ProfileFormInput } from "@/lib/schemas/settings";
+import { AiModelsPanel } from "./ai-models-panel";
 import { EditorsForm } from "./editors-form";
+import { KnowledgeCard } from "./knowledge-card";
 import { ProfileForm } from "./profile-form";
 import { AssistantForm } from "./assistant-form";
+import { BackgroundForm } from "./background-form";
 import { SocialsForm } from "./socials-form";
 import { StorageForm } from "./storage-form";
 import { SyncFilesCard } from "./sync-files-card";
@@ -15,6 +21,9 @@ export function SettingsTabs({
   resumeId,
   socials,
   assistantEnabled,
+  assistant,
+  aiModels,
+  background,
   storage,
   editorPosts,
   techOptions,
@@ -24,7 +33,10 @@ export function SettingsTabs({
   resumeId: string | null;
   socials: Record<string, string>;
   assistantEnabled: boolean;
-  /** Null for someone who may not change it, as below. */
+  background: Background;
+  /** Null for someone who may not see or change it, as below. */
+  assistant: AssistantStatusDTO | null;
+  aiModels: AiModelsDTO | null;
   storage: ComponentProps<typeof SyncFilesCard> | null;
   editorPosts: EditorPosts | null;
   techOptions: { value: string; label: string }[];
@@ -34,7 +46,11 @@ export function SettingsTabs({
       <TabsList label="Settings sections">
         <TabsTrigger value="profile">Profile</TabsTrigger>
         <TabsTrigger value="socials">Social links</TabsTrigger>
+        <TabsTrigger value="background">Background</TabsTrigger>
         <TabsTrigger value="assistant">Assistant</TabsTrigger>
+        {aiModels ? (
+          <TabsTrigger value="ai-models">AI models</TabsTrigger>
+        ) : null}
         {storage ? (
           <TabsTrigger value="storage">File storage</TabsTrigger>
         ) : null}
@@ -52,9 +68,20 @@ export function SettingsTabs({
       <TabsPanel value="socials">
         <SocialsForm socials={socials} />
       </TabsPanel>
-      <TabsPanel value="assistant">
-        <AssistantForm enabled={assistantEnabled} />
+      <TabsPanel value="background">
+        <BackgroundForm current={background} />
       </TabsPanel>
+      <TabsPanel value="assistant">
+        <div className="flex flex-col gap-6">
+          <AssistantForm enabled={assistantEnabled} />
+          {assistant ? <KnowledgeCard status={assistant} /> : null}
+        </div>
+      </TabsPanel>
+      {aiModels ? (
+        <TabsPanel value="ai-models">
+          <AiModelsPanel settings={aiModels} />
+        </TabsPanel>
+      ) : null}
       {storage ? (
         <TabsPanel value="storage">
           <div className="flex flex-col gap-6">

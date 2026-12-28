@@ -23,6 +23,14 @@
 | `BLOB_STORE_ID` | public ও private সব file কোন store-এ, তা বলে                 | **Private** Blob store connect করলে Vercel নিজে বসায় ([ধাপ ৩](#ধাপ-৩-media-র-জন্য-blob-store)) |
 | `MEDIA_PREFIX`  | store-এর ভিতরে এই project-এর folder; না দিলে file root-এ বসে | নিজে লিখবেন: `portfolio` ([গঠন](#storage-বদলানো-cloudinary-বা-নিজের-server))                  |
 
+**AI assistant চাইলে**
+
+| Env           | কেন লাগে                                  | মান কোথা থেকে পাবেন                  | না দিলে কী হয়                                     |
+| ------------- | ----------------------------------------- | ------------------------------------ | ------------------------------------------------- |
+| `CRON_SECRET` | দিনে একবার assistant-এর জ্ঞান মিলিয়ে নেওয়া | নিজে বানাবেন: `openssl rand -hex 32` | দৈনিক কাজটা চলে না; admin-এ save করলে তবু আপডেট হয় |
+
+Model-এর API key env-এ লাগে না, admin-এর **Settings → AI models**-এ দিতে হয়। বাকি ধাপ [নিচে](#ai-assistant-চালু-করা)।
+
 **Vercel-এ দেবেন না**
 
 | Env                        | কারণ                                                                                                                                    |
@@ -192,6 +200,7 @@ Build Command বদলানোর দরকার নেই। Default `pnpm b
 - [ ] **Media**-তে ৫ MB-র বেশি একটা file upload হয়। (File সরাসরি Blob-এ যায়, তাই Vercel-এর 4.5 MB সীমা লাগার কথা না।)
 - [ ] Upload করা test file মুছে ফেলা যায়।
 - [ ] Contact form-এর message **Inbox**-এ আসে।
+- [ ] Assistant চালু করলে একটা প্রশ্নের উত্তর আসে, নিচে source-এর link থাকে।
 
 ## সমস্যা হলে
 
@@ -268,6 +277,21 @@ pnpm media:copy --from vercel-blob --to cloudinary
 
 3. Folder-টার backup রাখুন, database-এর backup-এ file থাকে না।
 4. একাধিক server বা container চালালে disk চলবে না, কারণ একটার file অন্যটা দেখে না। তখন `vercel-blob` বা `cloudinary` নিন।
+
+## AI assistant চালু করা
+
+1. নতুন code deploy হওয়ার পরে `/admin/settings` → **AI models** খুলুন। যে company-র model চান তার **Add key** চেপে key দিন (key পাওয়ার link পাশেই আছে)। Key কখনো chat, commit বা screenshot-এ দেবেন না।
+2. **Main model** আর চাইলে backup বাছুন, প্রতিটার পাশের **Test** চাপুন, "It works" দেখলে **Save models**। Google-এর key সাথে দেওয়া ভালো, অর্থ মিলিয়ে খোঁজা ওটা ছাড়া হয় না।
+3. Database-এ `vector` (pgvector) extension লাগে। Neon আর Prisma Postgres-এ এটা আছে, আর build নিজেই চালু করার চেষ্টা করে। না পারলেও build ভাঙে না, assistant তখন শুধু শব্দ মিলিয়ে খোঁজে।
+4. `/admin/settings` → **Assistant** খুলুন। **Search**-এ "no pgvector extension" দেখালে database provider-এর SQL editor-এ `CREATE EXTENSION vector;` চালান।
+5. **Update knowledge** চাপুন। Google-এর free quota মিনিটে আর দিনে সীমিত, তাই page খোলা রাখলে সে নিজেই থেমে থেমে এগোয়। কতটা তৈরি আর কতটা বাকি সেটা ওখানেই দেখায়। দিনের quota শেষ হলে বাকিটা পরের দিনের কাজটা ধরে।
+6. **Show Ask my assistant**-এ টিক দিয়ে save করুন, তারপর সাইটে গিয়ে একটা প্রশ্ন করুন।
+
+Visitor-রা কী জিজ্ঞেস করছে সেটা দেখা যায় `/admin/assistant`-এ। দিনে মোট কত প্রশ্ন, সেটা **AI models** tab-এর **Questions a day** (শুরুতে ৩০০)। Free plan-এ প্রশ্ন আর লেখা company তাদের product ভালো করতে ব্যবহার করতে পারে।
+
+- **Preview আর Production-এর database আলাদা হলে** key দুই জায়গার admin-এই দিতে হবে।
+- **`AUTH_SECRET` মুছবেন না, বদলাবেনও না।** Key ওটা দিয়ে encrypt করা; বদলালে সব key আবার দিতে হয় (page নিজেই বলে দেবে)।
+- **আগে env-এ দেওয়া থাকলে** `GOOGLE_GENERATIVE_AI_API_KEY`, `OPENROUTER_API_KEY` আর `ASSISTANT_*` এখন আর পড়া হয় না। Settings-এ key দিয়ে **Test** সফল হওয়ার পরে Vercel থেকে মুছে দিন। `CRON_SECRET` রেখে দিন।
 
 ## যা নিজে থেকে live-এ যাবে না
 

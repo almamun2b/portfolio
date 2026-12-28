@@ -11,6 +11,12 @@ const optionalText = z.preprocess(
 // "true"/"false" (also 1/0, yes/no); unset or blank is false.
 const flag = z.preprocess(blankToUndefined, z.stringbool().default(false));
 
+/** Pasted: a stray space or line break is not part of it. */
+const secret = z.preprocess(
+  (value) => blankToUndefined(typeof value === "string" ? value.trim() : value),
+  z.string().optional(),
+);
+
 const schema = z.object({
   DATABASE_URL: z.string().trim().min(1).optional(),
   DATABASE_URL_UNPOOLED: z.string().trim().min(1).optional(),
@@ -84,6 +90,12 @@ const schema = z.object({
     z.enum(["production", "preview", "development"]).optional(),
   ),
 
+  // The assistant's models and their keys are not here: Settings › AI models.
+  // Vercel sends it with the daily job (vercel.json).
+  CRON_SECRET: secret,
+  // Tests only: the stand-in for the companies' models, instead of them all.
+  AI_BASE_URL: z.preprocess(blankToUndefined, z.url().optional()),
+
   SEED_ADMIN_EMAIL: z.preprocess(
     blankToUndefined,
     z.string().trim().toLowerCase().min(1).default("admin@example.com"),
@@ -126,6 +138,8 @@ const parsed = schema.safeParse({
   BLOB_READ_WRITE_TOKEN: process.env.BLOB_READ_WRITE_TOKEN,
   CLOUDINARY_URL: process.env.CLOUDINARY_URL,
   VERCEL_ENV: process.env.VERCEL_ENV,
+  CRON_SECRET: process.env.CRON_SECRET,
+  AI_BASE_URL: process.env.AI_BASE_URL,
   SEED_ADMIN_EMAIL: process.env.SEED_ADMIN_EMAIL,
   SEED_ADMIN_NAME: process.env.SEED_ADMIN_NAME,
   SEED_ADMIN_PASSWORD: process.env.SEED_ADMIN_PASSWORD,

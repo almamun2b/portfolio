@@ -11,8 +11,9 @@ import {
 const modules = path.resolve(import.meta.dirname, "../../src/server/modules");
 
 describe("what a role may do", () => {
-  it("keeps users, the audit log, storage and their own limits from editors", () => {
+  it("keeps users, the audit log, visitors' questions, storage and their own limits from editors", () => {
     for (const permission of [
+      "assistant",
       "audit",
       "editorAccess",
       "storage",

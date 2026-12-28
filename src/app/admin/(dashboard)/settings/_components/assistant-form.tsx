@@ -28,8 +28,8 @@ export function AssistantForm({ enabled }: { enabled: boolean }) {
         <div className="flex flex-col gap-2">
           <h2 className="text-lg font-semibold">Public assistant</h2>
           <p className="text-sm text-muted-foreground">
-            Show the assistant launcher across the public site. It is hidden by
-            default while the assistant is still a preview.
+            Show the assistant on every public page. It answers questions about
+            your work from what this site publishes, with links to the pages.
           </p>
         </div>
         <CheckboxField
