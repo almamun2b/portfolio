@@ -97,7 +97,7 @@ void main() {
   float glow = behind(vBodies.x) + behind(vBodies.y) * step(1.5, vRing.w);
   float sheen = 0.5 + 0.5 * sin(vAngle * 2.0 + vRing.w * 1.7);
   vec3 rgb = mix(mix(uA, uB, sheen), uC, 0.25 + 0.2 * kind);
-  rgb = mix(rgb, vec3(uDark), uDark * min(glow, 1.0) * 0.45);
+  rgb = mix(rgb, vec3(uDark), uDark * min(glow, 1.0) * 0.2);
   float alpha = a * (0.08 + 0.34 * vDepth + 0.5 * glow) + glow * 0.09 * (1.0 - vAcross * vAcross);
   color = ink(rgb, min(alpha, 1.0));
 }
@@ -141,12 +141,14 @@ void main() {
   float rim = pow(1.0 - normal.z, 2.0);
   float halo = pow(1.0 - r, 3.0);
   vec3 rgb = mix(uA, uB, 0.5 + vAt.x * 0.5);
-  vec3 lit = mix(rgb, vec3(uDark), uDark * (day * day * 0.7 + 0.12));
+  vec3 lit = mix(rgb, vec3(uDark), uDark * (day * day * 0.25));
   float body = solid * mix(0.22 + 0.78 * day + 0.3 * rim, 0.55 + 0.45 * day, vKind);
   // The body hides the ring it sits on; its glow only adds light.
   vec4 ball = vec4(lit * min(body, 1.0) * mix(0.55, 1.0, vDepth), 1.0);
   if (uDark < 0.5) ball = vec4(mix(vec3(0.97), lit, mix(0.35, 0.95, min(body, 1.0))), 1.0);
-  color = mix(ink(uC, halo * 0.42), ball * mix(uCalm, 1.0, 0.3), solid);
+  // As quiet as the rest: darker on a dark page, paler on a light one.
+  ball.rgb = mix(vec3(0.97) * (1.0 - uDark), ball.rgb, uCalm * 1.1);
+  color = mix(ink(uC, halo * 0.42), ball, solid);
 }
 `;
 
@@ -206,4 +208,6 @@ export const createScene: CreateScene = (canvas, { narrow }) =>
   createLayers(canvas, layers(narrow ? 128 : 220), {
     distance: 34,
     sway: 0.14,
+    travel: 0.7,
+    level: 0.32,
   });

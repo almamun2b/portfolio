@@ -3,34 +3,45 @@ import {
   createBodies,
   PLANETS,
 } from "@/components/effects/background/solar-system/bodies";
-import { createCamera } from "@/components/effects/background/solar-system/camera";
+import {
+  createCamera,
+  STOPS,
+  STRETCH,
+} from "@/components/effects/background/solar-system/camera";
 import { KINDS } from "@/components/effects/background/solar-system/planet-shader";
 import type { Frame } from "@/components/effects/background/stage";
 
 const ASPECT = 1.6;
 
-/** Lets the planets run for some seconds, with the pointer resting at a place. */
-function run(narrow: boolean, seconds: number, pointer = { x: 0, y: 0 }) {
-  const bodies = createBodies(narrow);
-  const frame = (time: number): Frame => ({
-    time,
-    pointer,
-    eased: { x: 0, y: 0 },
-    attention: 0,
-    scroll: 0,
-  });
-  let view = { aim: { x: 0, y: 0 }, zoom: 1 };
-  for (let time = 0; time <= seconds; time += 0.1) {
-    const { aim, zoom } = bodies.advance(
-      frame(time),
-      createCamera(frame(time), ASPECT, view.aim, view.zoom),
-    );
-    view = { aim: { ...aim }, zoom };
-  }
-  const camera = createCamera(frame(seconds), ASPECT, view.aim, view.zoom);
-  return { balls: bodies.balls(frame(seconds), camera), zoom: view.zoom };
+interface Moment {
+  seconds?: number;
+  pointer?: { x: number; y: number };
+  scroll?: number;
 }
-type Balls = ReturnType<typeof run>["balls"];
+
+/** Lets the planets run for some seconds, with the pointer and the page at a place. */
+function run({ seconds = 3, pointer, scroll = 0 }: Moment = {}) {
+  const bodies = createBodies();
+  const at = pointer ?? { x: 0, y: 0 };
+  const draw = (time: number) => {
+    const frame: Frame = {
+      time,
+      pointer: at,
+      eased: at,
+      attention: pointer ? 1 : 0,
+      scroll,
+    };
+    const passed = bodies.advance(frame);
+    return bodies.balls(
+      frame,
+      createCamera(frame, ASPECT, bodies.places()),
+      passed,
+    );
+  };
+  for (let time = 0; time < seconds; time += 0.1) draw(time);
+  return draw(seconds);
+}
+type Balls = ReturnType<typeof run>;
 const find = (balls: Balls, kind: keyof typeof KINDS) => {
   const ball = balls.find((each) => each.kind === KINDS[kind]);
   if (!ball) throw new Error(`No ${kind}`);
@@ -49,27 +60,58 @@ describe("the solar system", () => {
       "uranus",
       "neptune",
     ]);
-    const depths = run(false, 1).balls.map(({ z }) => z);
+    const depths = run().map(({ z }) => z);
     expect(depths).toEqual([...depths].sort((a, b) => a - b));
   });
 
-  it("brings the planet at the pointer near, and only that one", () => {
-    const far = run(false, 3).balls;
-    const { x, y } = find(far, "earth");
-    const { balls, zoom } = run(false, 3, { x, y });
-    expect(find(balls, "earth").size).toBeGreaterThan(
-      find(far, "earth").size * 3,
-    );
-    expect(find(balls, "saturn").size).toBeLessThan(
-      find(far, "saturn").size * 1.5,
-    );
-    expect(zoom).toBeGreaterThan(1.2);
+  it("moves a planet a little with the pointer, and never makes it larger", () => {
+    const before = find(run(), "jupiter");
+    const pointer = { x: before.x + 0.05, y: before.y };
+    const touched = find(run({ pointer }), "jupiter");
+    expect(touched.x).toBeGreaterThan(before.x);
+    expect(touched.x).toBeLessThan(pointer.x);
+    expect(touched.lean).not.toBeCloseTo(before.lean, 3);
+    // The camera turns with the pointer too, hence not exactly the same.
+    expect(touched.size / before.size).toBeCloseTo(1, 1);
+  });
+
+  it("lets no planet come near by itself", () => {
+    for (const seconds of [6, 9, 20])
+      expect(find(run({ seconds }), "earth").size).toBeLessThan(0.06);
+  });
+
+  it("flies to every planet as the page is scrolled", () => {
+    const visited = STOPS.flatMap(({ planet }) => planet ?? []);
+    expect(visited.sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    STOPS.forEach((stop, i) => {
+      if (stop.planet === undefined) return;
+      const kind = PLANETS[stop.planet]?.kind ?? "earth";
+      const there = find(run({ scroll: i * STRETCH }), kind);
+      expect(there.x).toBeCloseTo(stop.x, 2);
+      expect(there.y).toBeCloseTo(stop.y, 2);
+      expect(there.size).toBeCloseTo(stop.size, 2);
+      expect(there.solid).toBeGreaterThan(0.2);
+    });
+  });
+
+  it("never jumps on the way, also not where the journey starts again", () => {
+    let last = createCamera(frameAt(0), ASPECT, createBodies().places()).sun;
+    for (let scroll = 0.02; scroll < STRETCH * 21; scroll += 0.02) {
+      const { sun } = createCamera(
+        frameAt(scroll),
+        ASPECT,
+        createBodies().places(),
+      );
+      expect(
+        Math.hypot(...sun.map((at, i) => at - (last[i] ?? 0))),
+      ).toBeLessThan(2.5);
+      last = sun;
+    }
   });
 
   it("lets the Moon circle the Earth", () => {
-    const pointer = find(run(false, 3).balls, "earth");
     const angleAt = (seconds: number) => {
-      const { balls } = run(false, seconds, pointer);
+      const balls = run({ seconds, scroll: STRETCH * 2 });
       const [earth, moon] = [find(balls, "earth"), find(balls, "moon")];
       const away = Math.hypot((moon.x - earth.x) * ASPECT, moon.y - earth.y);
       expect(away).toBeGreaterThan(earth.size * 0.7);
@@ -77,10 +119,9 @@ describe("the solar system", () => {
     };
     expect(Math.abs(angleAt(6) - angleAt(3))).toBeGreaterThan(0.3);
   });
-
-  it("lets the planets come by on their own when nobody points", () => {
-    // A visit is seven seconds long, after a pause of four.
-    expect(run(true, 3).zoom).toBeCloseTo(1, 1);
-    expect(run(true, 9).zoom).toBeGreaterThan(1.2);
-  });
 });
+
+function frameAt(scroll: number): Frame {
+  const rest = { x: 0, y: 0 };
+  return { time: 0, pointer: rest, eased: rest, attention: 0, scroll };
+}

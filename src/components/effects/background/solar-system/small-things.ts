@@ -22,7 +22,7 @@ void main() {
   gl_Position = at;
   vSide = aAlong.y;
   // Fainter on the far side of the sun.
-  vLight = mix(0.10, 0.34, 0.5 + 0.5 * sin(a));
+  vLight = mix(0.2, 0.6, 0.5 + 0.5 * sin(a)) * passing(at);
 }
 `,
   fragment: /* glsl */ `
@@ -40,6 +40,7 @@ in vec2 aCorner;
 in vec4 aRock;
 out vec2 vAt;
 out float vOwn;
+out float vLight;
 ${PLACE}
 void main() {
   float far = 7.0 + (aRock.y + aRock.z - 1.0) * 0.75;
@@ -51,15 +52,17 @@ void main() {
   gl_Position = at;
   vAt = aCorner;
   vOwn = fract(aRock.w * 71.0);
+  vLight = passing(at);
 }
 `,
   fragment: /* glsl */ `
 in vec2 vAt;
 in float vOwn;
+in float vLight;
 void main() {
   float rock = smoothstep(1.0, 0.5, length(vAt));
   vec3 stone = mix(vec3(0.46, 0.40, 0.35), vec3(0.80, 0.72, 0.62), vOwn);
-  color = vec4(stone, 1.0) * rock * (0.25 + 0.6 * vOwn) * uCalm;
+  color = vec4(stone, 1.0) * rock * (0.2 + 0.5 * vOwn) * vLight * uCalm;
 }
 `,
 };
@@ -96,7 +99,7 @@ void main() {
   gl_Position = at;
   vAt = aAlong;
   vTail = aTail;
-  vLight = mix(1.0, 0.45, smoothstep(4.0, 18.0, far));
+  vLight = mix(1.0, 0.45, smoothstep(4.0, 18.0, far)) * passing(at);
 }
 `,
   fragment: /* glsl */ `

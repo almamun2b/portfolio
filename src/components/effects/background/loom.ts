@@ -31,7 +31,7 @@ vec3 thread(float s) {
   p.y += uScroll * (0.6 + sheet * 0.5);
 
   // The pointer plucks the threads it touches.
-  vec2 hand = uPointer.xy * vec2(uScreen.x, 1.0) * uView.z / uScreen.y;
+  vec2 hand = handAt(-uView.z);
   vec2 away = p.xy - hand;
   float near = exp(-dot(away, away) / 22.0) * uPointer.z;
   p.y += near * (sign(away.y) * 1.3 + 0.35 * sin(uTime * 9.0 + u * 14.0));
@@ -78,7 +78,7 @@ void main() {
 
   vec3 rgb = mix(uA, uB, smoothstep(0.1, 0.9, vAlong + vThread.x * 0.25));
   rgb = mix(rgb, uC, vThread.y * 0.4);
-  rgb = mix(rgb, vec3(uDark), uDark * min(bead, 1.0) * 0.6);
+  rgb = mix(rgb, vec3(uDark), uDark * min(bead, 1.0) * 0.2);
   float alpha = (0.08 + 0.24 * vDepth) * (0.6 + 0.7 * vFold) * selvage + bead * (0.25 + 0.45 * vDepth);
   color = ink(rgb, min(alpha, 1.0) * soft * ends);
 }
@@ -110,5 +110,5 @@ export const createScene: CreateScene = (canvas, { narrow }) =>
         mode: "strip",
       },
     ],
-    { distance: 30, sway: 0.12 },
+    { distance: 30, sway: 0.12, travel: 0.7, level: 0.2 },
   );
