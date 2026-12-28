@@ -17,8 +17,15 @@ const PREAMBLE = new Set<Part["type"]>([
   "raw",
 ]);
 
-/** Reads up to the first real part, so a failure shows while nobody has seen anything yet. */
-async function begun(result: StreamResult): Promise<StreamResult> {
+/**
+ * Reads up to the first real part, so a failure shows while nobody has seen
+ * anything yet. Not every company says which model it is, and the SDK would then
+ * name the first of the list, so `modelId` is added where it is missing.
+ */
+async function begun(
+  result: StreamResult,
+  modelId: string,
+): Promise<StreamResult> {
   const reader = result.stream.getReader();
   const waiting: Part[] = [];
   for (;;) {
@@ -30,6 +37,16 @@ async function begun(result: StreamResult): Promise<StreamResult> {
     }
     waiting.push(value);
     if (!PREAMBLE.has(value.type)) break;
+  }
+  const named = waiting.some(
+    (part) => part.type === "response-metadata" && part.modelId,
+  );
+  if (!named) {
+    const first = waiting.findIndex(({ type }) => type !== "stream-start");
+    waiting.splice(first < 0 ? waiting.length : first, 0, {
+      type: "response-metadata",
+      modelId,
+    });
   }
   const stream = new ReadableStream<Part>({
     async pull(controller) {
@@ -103,12 +120,17 @@ export function firstThatAnswers(
       specificationVersion: "v4",
       wrapStream: ({ params }) =>
         attempt(params.abortSignal, async (model, abortSignal) =>
-          begun(await model.doStream({ ...params, abortSignal })),
+          begun(
+            await model.doStream({ ...params, abortSignal }),
+            model.modelId,
+          ),
         ),
       wrapGenerate: ({ params }) =>
-        attempt(params.abortSignal, (model, abortSignal) =>
-          model.doGenerate({ ...params, abortSignal }),
-        ),
+        attempt(params.abortSignal, async (model, abortSignal) => {
+          const result = await model.doGenerate({ ...params, abortSignal });
+          const modelId = result.response?.modelId ?? model.modelId;
+          return { ...result, response: { ...result.response, modelId } };
+        }),
     },
   });
 }

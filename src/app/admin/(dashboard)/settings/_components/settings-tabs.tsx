@@ -3,8 +3,10 @@
 import type { ComponentProps } from "react";
 import { Tabs, TabsList, TabsPanel, TabsTrigger } from "@/components/ui/tabs";
 import type { AssistantStatusDTO } from "@/lib/assistant/admin";
+import type { AiModelsDTO } from "@/lib/assistant/models";
 import type { Background } from "@/lib/backgrounds";
 import type { EditorPosts, ProfileFormInput } from "@/lib/schemas/settings";
+import { AiModelsPanel } from "./ai-models-panel";
 import { EditorsForm } from "./editors-form";
 import { KnowledgeCard } from "./knowledge-card";
 import { ProfileForm } from "./profile-form";
@@ -20,6 +22,7 @@ export function SettingsTabs({
   socials,
   assistantEnabled,
   assistant,
+  aiModels,
   background,
   storage,
   editorPosts,
@@ -33,6 +36,7 @@ export function SettingsTabs({
   background: Background;
   /** Null for someone who may not see or change it, as below. */
   assistant: AssistantStatusDTO | null;
+  aiModels: AiModelsDTO | null;
   storage: ComponentProps<typeof SyncFilesCard> | null;
   editorPosts: EditorPosts | null;
   techOptions: { value: string; label: string }[];
@@ -44,6 +48,9 @@ export function SettingsTabs({
         <TabsTrigger value="socials">Social links</TabsTrigger>
         <TabsTrigger value="background">Background</TabsTrigger>
         <TabsTrigger value="assistant">Assistant</TabsTrigger>
+        {aiModels ? (
+          <TabsTrigger value="ai-models">AI models</TabsTrigger>
+        ) : null}
         {storage ? (
           <TabsTrigger value="storage">File storage</TabsTrigger>
         ) : null}
@@ -70,6 +77,11 @@ export function SettingsTabs({
           {assistant ? <KnowledgeCard status={assistant} /> : null}
         </div>
       </TabsPanel>
+      {aiModels ? (
+        <TabsPanel value="ai-models">
+          <AiModelsPanel settings={aiModels} />
+        </TabsPanel>
+      ) : null}
       {storage ? (
         <TabsPanel value="storage">
           <div className="flex flex-col gap-6">

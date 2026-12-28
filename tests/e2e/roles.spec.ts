@@ -98,6 +98,7 @@ test("an editor opens everything but users, the audit log and storage", async ({
   await page.goto("/admin/settings");
   await expect(page.getByRole("tab", { name: "Profile" })).toBeVisible();
   await expect(page.getByRole("tab", { name: "File storage" })).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "AI models" })).toHaveCount(0);
   // They may turn it on, but not see what visitors asked or what it costs.
   await page.getByRole("tab", { name: "Assistant" }).click();
   await expect(

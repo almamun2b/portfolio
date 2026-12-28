@@ -23,9 +23,10 @@ test.skip(Boolean(env.E2E_BASE_URL), "needs the stand-in for the model");
 
 // Six questions a minute per visitor: each run is another visitor.
 const part = () => String(Math.floor(Math.random() * 250) + 1);
-test.use({
-  extraHTTPHeaders: { "x-forwarded-for": `10.${part()}.${part()}.${part()}` },
+const newVisitor = () => ({
+  "x-forwarded-for": `10.${part()}.${part()}.${part()}`,
 });
+test.use({ extraHTTPHeaders: newVisitor() });
 
 let admin: APIRequestContext;
 let before: boolean | null = null;
@@ -56,8 +57,55 @@ const ask = async (chat: Locator, question: string) => {
   await input.press("Enter");
 };
 
-test.beforeAll(async ({ playwright }, info) => {
+const openModels = async (page: Page): Promise<Locator> => {
+  await page.goto("/admin/settings");
+  await page.getByRole("tab", { name: "AI models" }).click();
+  return page.getByRole("tabpanel", { name: "AI models" });
+};
+
+/** Keys have no route in /api, so the tests save theirs as the owner does. */
+const saveKey = async (page: Page, company: string, key: string) => {
+  const row = page.getByRole("listitem").filter({
+    has: page.getByRole("heading", { name: company }),
+  });
+  await row.getByRole("button", { name: /^(Add|Replace) key/ }).click();
+  const dialog = page.getByRole("dialog", { name: `Key for ${company}` });
+  await dialog.getByLabel("API key").fill(key);
+  await dialog.getByRole("button", { name: "Save key" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(row.getByText(`ends in ${key.slice(-4)}`)).toBeVisible();
+};
+
+const deleteKey = async (page: Page, company: string) => {
+  await page
+    .getByRole("button", { name: `Delete the key for ${company}` })
+    .click();
+  await page.getByRole("button", { name: "Delete key", exact: true }).click();
+  await expect(
+    page.getByText(`The key for ${company} is deleted.`),
+  ).toBeVisible();
+};
+
+const chooseModel = async (page: Page, field: string, model: string) => {
+  await page
+    .getByRole("combobox", { name: new RegExp(`^${field}( \\(required\\))?$`) })
+    .click();
+  await page
+    .getByRole("combobox", { name: `Search ${field}`, exact: true })
+    .fill(model);
+  await page.getByRole("option", { name: model }).first().click();
+};
+
+test.beforeAll(async ({ browser, playwright }, info) => {
   test.skip(info.project.name !== "order-desktop", "there is one switch");
+  const context = await browser.newContext({
+    baseURL: info.project.use.baseURL,
+    storageState: await adminSession(),
+  });
+  const page = await context.newPage();
+  await openModels(page);
+  await saveKey(page, "Google Gemini", "e2e-google-key-0001");
+  await context.close();
   admin = await playwright.request.newContext({
     baseURL: info.project.use.baseURL,
     storageState: await adminSession(),
@@ -186,7 +234,7 @@ test("an admin sees what was asked, and brings the knowledge up to date", async 
     page.getByRole("heading", { level: 1, name: "Conversation" }),
   ).toBeVisible();
   await expect(page.getByRole("heading", { name: question })).toBeVisible();
-  await page.getByText("Details").click();
+  await page.getByText("Details").last().click();
   await expect(page.getByText("1200 in, 40 out")).toBeVisible();
   await expectAccessible(page);
 
@@ -202,6 +250,86 @@ test("an admin sees what was asked, and brings the knowledge up to date", async 
   await panel.getByRole("button", { name: "Update knowledge" }).click();
   await expect(page.getByText(/the knowledge is up to date/)).toBeVisible();
   await expectAccessible(page);
+});
+
+test("the owner chooses the model, tests it, and a backup steps in", async ({
+  page,
+}) => {
+  await signIn(page);
+  const panel = await openModels(page);
+  await expectAccessible(page);
+
+  // A run that failed half-way leaves its key.
+  if (await panel.getByText(/Key saved, ends in 000[2-4]/).count())
+    await deleteKey(page, "OpenAI (ChatGPT)");
+
+  // Without a key a model can be chosen, but not tried.
+  await chooseModel(page, "Main model", "GPT-6 Luna");
+  await expect(panel.getByText(/Save a key for OpenAI/)).toBeVisible();
+  const tryIt = panel.getByRole("button", { name: "Test the main model" });
+  await expect(tryIt).toBeDisabled();
+
+  await saveKey(page, "OpenAI (ChatGPT)", "a-wrong-key-0002");
+  await tryIt.click();
+  await expect(panel.getByText(/doesn't accept the key/)).toBeVisible();
+  await saveKey(page, "OpenAI (ChatGPT)", "e2e-openai-key-0003");
+  await tryIt.click();
+  await expect(panel.getByText(/Hello there!/)).toBeVisible();
+  expect(await page.content()).not.toContain("e2e-openai-key");
+
+  // One the site has never heard of, from the company's own list.
+  await panel.getByLabel("Company").selectOption("openai");
+  await panel.getByRole("button", { name: "Get all its models" }).click();
+  await expect(
+    page.getByText(/models from OpenAI are in the lists/),
+  ).toBeVisible();
+  await chooseModel(page, "Main model", "gpt-fake-new");
+  await chooseModel(page, "Backup", "Gemini 3.5 Flash-Lite");
+  await chooseModel(page, "Second backup", "No backup");
+  await panel.getByLabel("Questions a day").fill("250");
+  await panel.getByRole("button", { name: "Save models" }).click();
+  await expect(page.getByText(/Models saved/)).toBeVisible();
+
+  await page.reload();
+  await openModels(page);
+  await expect(
+    page.getByRole("combobox", { name: /^Main model/ }),
+  ).toContainText("gpt-fake-new");
+  await expect(panel.getByLabel("Questions a day")).toHaveValue("250");
+  await page.setViewportSize({ width: 375, height: 700 });
+  await expectAccessible(page);
+
+  // The next question goes to it; with a broken key, to the backup.
+  const answeredBy = async (question: string) => {
+    const reply = await page.request.post("/api/chat", {
+      data: { question },
+      headers: newVisitor(),
+    });
+    expect(reply.status()).toBe(200);
+    await reply.text();
+    await page.goto(
+      `/admin/assistant?searchTerm=${encodeURIComponent(question)}`,
+    );
+    await page.getByRole("link", { name: question, exact: true }).click();
+    await page.getByText("Details").last().click();
+    return page.locator("dl").filter({ hasText: "Model" }).last();
+  };
+  const run = Date.now().toString(36);
+  await expect(await answeredBy(`Who is he ${run}?`)).toContainText(
+    "gpt-fake-new",
+  );
+  await openModels(page);
+  await saveKey(page, "OpenAI (ChatGPT)", "a-wrong-key-0004");
+  await expect(await answeredBy(`What does he do ${run}?`)).toContainText(
+    "gemini",
+  );
+
+  await openModels(page);
+  await deleteKey(page, "OpenAI (ChatGPT)");
+  await chooseModel(page, "Main model", "Gemini 3.5 Flash-Lite");
+  await chooseModel(page, "Backup", "No backup");
+  await page.getByRole("button", { name: "Save models" }).click();
+  await expect(page.getByText(/Models saved/)).toBeVisible();
 });
 
 test("nothing is sent to anyone while it is off", async ({ page }) => {

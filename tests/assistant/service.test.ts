@@ -24,6 +24,7 @@ import {
   rateAnswer,
   runDailyJob,
 } from "@/server/modules/assistant/assistant.service";
+import { addTurn } from "@/server/modules/assistant/chat.repository";
 
 interface State {
   /** A mock model, or null without a key. */
@@ -107,6 +108,24 @@ beforeEach(async () => {
   await db.rateLimit.deleteMany();
 });
 afterAll(() => db.$disconnect());
+
+it("keeps every turn when the first ones of a conversation are saved at once", async () => {
+  await Promise.all(
+    Array.from({ length: 10 }, (_, i) =>
+      addTurn("the same token", new Date(Date.now() + 60_000), {
+        id: `turn-${String(i)}`,
+        question: "Who is Mamun?",
+        answer: "",
+        outcome: "STOPPED",
+        sources: [],
+        contact: null,
+        promptVersion: "1",
+      }),
+    ),
+  );
+  expect(await db.chatConversation.count()).toBe(1);
+  expect(await db.chatTurn.count()).toBe(10);
+});
 
 describe("a visitor's conversation", () => {
   it("is kept behind the token, which the database doesn't have", async () => {

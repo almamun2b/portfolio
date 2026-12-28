@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { can } from "@/lib/auth/permissions";
 import { getTech } from "@/lib/tech";
 import { TECH_IDS } from "@/lib/tech-ids";
+import { getAiModels } from "@/server/modules/ai-models/ai-models.service";
 import { getAssistantStatus } from "@/server/modules/assistant/assistant-admin.service";
 import { requireAccess } from "@/server/modules/auth/auth.guard";
 import { findFileId } from "@/server/modules/media/media.service";
@@ -26,11 +27,13 @@ export default async function SettingsPage() {
     storage,
     editorPosts,
     assistant,
+    aiModels,
   ] = await Promise.all([
     getSettings(),
     can(role, "storage") ? listStorageChoices() : null,
     can(role, "editorAccess") ? getEditorPosts() : null,
     can(role, "assistant") ? getAssistantStatus() : null,
+    can(role, "assistant") ? getAiModels() : null,
   ]);
   const resumeId = await findFileId(profile.resume.href);
   return (
@@ -46,6 +49,7 @@ export default async function SettingsPage() {
         assistantEnabled={assistantEnabled}
         background={background}
         assistant={assistant}
+        aiModels={aiModels}
         storage={storage}
         editorPosts={editorPosts}
         techOptions={TECH_IDS.map((id) => ({

@@ -16,10 +16,12 @@ const modelIdSchema = z
     (id) => splitModelId(id) !== null && !/\s/.test(id),
     "Choose a model from the list.",
   );
+/** What the list sends for "No backup". */
+export const NO_MODEL = "none";
 const backup = z
-  .union([z.literal(""), modelIdSchema])
+  .union([z.literal(["", NO_MODEL]), modelIdSchema])
   .optional()
-  .transform((id) => id ?? "");
+  .transform((id) => (id === undefined || id === NO_MODEL ? "" : id));
 
 export const updateAiModelsSchema = z
   .object({

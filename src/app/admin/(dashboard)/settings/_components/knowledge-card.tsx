@@ -10,13 +10,15 @@ import { Card } from "@/components/ui/card";
 import { DescriptionList } from "@/components/ui/description-list";
 import { toast } from "@/components/ui/toast";
 import type { AssistantStatusDTO } from "@/lib/assistant/admin";
+import { modelName } from "@/lib/assistant/models";
 import { formatDateTime } from "@/lib/format";
 import { updateKnowledgeAction } from "@/server/modules/assistant/assistant.actions";
 
 const number = new Intl.NumberFormat("en");
 
 function searchOf({ vectors, embedding, waiting }: AssistantStatusDTO) {
-  if (!embedding) return "By words only: there is no key for the embeddings.";
+  if (!embedding)
+    return "By words only: finding pages by meaning needs a Google Gemini key.";
   if (!vectors)
     return "By words only: this database has no pgvector extension.";
   return waiting
@@ -71,9 +73,8 @@ export function KnowledgeCard({ status }: { status: AssistantStatusDTO }) {
       </div>
       {status.models.length ? null : (
         <Alert tone="warning" title="The assistant can't answer yet">
-          There is no key for a model. Set GOOGLE_GENERATIVE_AI_API_KEY in the
-          environment of the site and deploy again. Until then visitors see your
-          email and WhatsApp instead.
+          None of the chosen models has a key. Open the AI models tab above and
+          save one. Until then visitors see your email and WhatsApp instead.
         </Alert>
       )}
       {(error ?? status.problem) ? (
@@ -87,7 +88,7 @@ export function KnowledgeCard({ status }: { status: AssistantStatusDTO }) {
           {
             term: "Answers",
             value: status.models.length
-              ? status.models.join(", then ")
+              ? status.models.map(modelName).join(", then ")
               : "No model",
           },
           { term: "Search", value: searchOf(status) },

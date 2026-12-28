@@ -28,22 +28,33 @@ export type NewTurn = Omit<
   "conversationId" | "sources" | "contact"
 > & { sources: Prisma.InputJsonValue; contact: Prisma.InputJsonValue | null };
 
-/** Saves a turn, and starts the conversation with it. Nothing is stored for a visitor who only looks. */
+/**
+ * Saves a turn, and starts the conversation with it. Nothing is stored for a
+ * visitor who only looks. The conversation is written on its own, not with the
+ * turn inside it: only then does Postgres settle it (`ON CONFLICT`) when a
+ * stopped answer and the next one are both the first to be saved.
+ */
 export const addTurn = (
   tokenHash: string,
   expiresAt: Date,
   { contact, ...turn }: NewTurn,
-) => {
-  const turns = {
-    create: { ...turn, contact: contact ?? Prisma.DbNull },
-  };
-  return db.chatConversation.upsert({
-    where: { tokenHash },
-    create: { tokenHash, expiresAt, turns },
-    update: { expiresAt, lastMessageAt: new Date(), turns },
-    select: { id: true },
-  });
-};
+) =>
+  db.$transaction([
+    db.chatConversation.upsert({
+      where: { tokenHash },
+      create: { tokenHash, expiresAt },
+      update: { expiresAt, lastMessageAt: new Date() },
+      select: { id: true },
+    }),
+    db.chatTurn.create({
+      data: {
+        ...turn,
+        contact: contact ?? Prisma.DbNull,
+        conversation: { connect: { tokenHash } },
+      },
+      select: { id: true },
+    }),
+  ]);
 
 /** False when this conversation has no such turn. */
 export async function rateTurn(

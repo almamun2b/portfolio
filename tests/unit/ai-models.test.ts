@@ -104,6 +104,41 @@ describe("firstThatAnswers", () => {
     }
   });
 
+  it("names the model that answered, whether or not its company does", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const backup = (chunks: StreamPart[]) =>
+      new MockLanguageModelV4({
+        modelId: "backup",
+        doStream: () =>
+          Promise.resolve({ stream: simulateReadableStream({ chunks }) }),
+        doGenerate: () =>
+          Promise.resolve({
+            content: [{ type: "text", text: "Hi" }],
+            finishReason: finish.finishReason,
+            usage,
+            warnings: [],
+          }),
+      });
+    const nameOf = async (chunks: StreamPart[]) => {
+      const chat = firstThatAnswers([broken(), backup(chunks)]);
+      return (await answer(chat).finalStep).response.modelId;
+    };
+    expect(await nameOf(says("Hi"))).toBe("backup");
+    const [start, ...rest] = says("Hi");
+    expect(
+      await nameOf([
+        ...(start ? [start] : []),
+        { type: "response-metadata", modelId: "backup-2026" },
+        ...rest,
+      ]),
+    ).toBe("backup-2026");
+    const { finalStep } = await generateText({
+      model: firstThatAnswers([broken(), backup([])]),
+      prompt: "Hi",
+    });
+    expect(finalStep.response.modelId).toBe("backup");
+  });
+
   it("stays with a model that has begun, also when it breaks off", async () => {
     const second = model(says("second"));
     const cut: StreamPart[] = [
@@ -162,7 +197,7 @@ describe("the models of the settings", () => {
     const [mainModel = ""] = ids;
     const parse = (more: object) =>
       updateAiModelsSchema.safeParse({ mainModel, dailyLimit: "50", ...more });
-    expect(parse({ firstBackup: "", secondBackup: "" }).data).toEqual({
+    expect(parse({ firstBackup: "none", secondBackup: "" }).data).toEqual({
       mainModel,
       firstBackup: "",
       secondBackup: "",
