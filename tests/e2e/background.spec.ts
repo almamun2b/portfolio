@@ -112,7 +112,14 @@ test("a page loads the code of its own background only", async ({ page }) => {
   expect(await three("orrery")).toBe(false);
 });
 
-for (const scene of ["murmuration", "loom", "orrery", "glass-web", "code-web"])
+for (const scene of [
+  "murmuration",
+  "loom",
+  "orrery",
+  "glass-web",
+  "code-web",
+  "solar-system",
+])
   test(`${scene} moves, and stops when animations are paused`, async ({
     page,
   }) => {
@@ -161,7 +168,7 @@ test("without WebGL the page is the same, minus the background", async ({
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
   });
-  for (const scene of ["constellation", "murmuration"]) {
+  for (const scene of ["constellation", "murmuration", "solar-system"]) {
     await choose(scene);
     const code = page.waitForResponse((response) =>
       new URL(response.url()).pathname.endsWith(".js"),
