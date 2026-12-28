@@ -1,7 +1,11 @@
 import "server-only";
 import { APICallError } from "ai";
 import { z } from "zod";
-import type { ModelChoice, ProviderName } from "@/lib/assistant/models";
+import {
+  isPaid,
+  type ModelChoice,
+  type ProviderName,
+} from "@/lib/assistant/models";
 import { addressOf } from "./providers";
 
 // The list of models each company offers right now, so that a new one can be
@@ -10,6 +14,7 @@ import { addressOf } from "./providers";
 interface Found {
   name: string;
   label?: string;
+  /** Only where the company says what it costs; else isPaid() does. */
   paid?: boolean;
 }
 
@@ -17,11 +22,15 @@ interface Catalogue {
   path: string;
   headers: (key: string) => Record<string, string>;
   read: (body: unknown) => Found[];
+  /** Offered when the company has no list at that address (any more). */
+  otherwise?: readonly string[];
 }
 
 const bearer = (key: string) => ({ Authorization: `Bearer ${key}` });
 
 const named = z.object({ data: z.array(z.object({ id: z.string() })) });
+const readNamed = (body: unknown): Found[] =>
+  named.parse(body).data.map(({ id }) => ({ name: id }));
 /** A list for everything a company does: pictures, sound, checks, … */
 const NOT_CHAT =
   /audio|realtime|image|tts|transcribe|speech|whisper|live|embed|moderation|guard|search|instruct|codex|computer|robotics|translate|sora|orpheus|banana|omni|decision/i;
@@ -31,10 +40,7 @@ const CATALOGUES: Record<ProviderName, Catalogue> = {
     path: "/models",
     headers: bearer,
     read: (body) =>
-      named
-        .parse(body)
-        .data.filter(({ id }) => /^(?:gpt|chatgpt|o\d)/.test(id))
-        .map(({ id }) => ({ name: id })),
+      readNamed(body).filter(({ name }) => /^(?:gpt|chatgpt|o\d)/.test(name)),
   },
   anthropic: {
     path: "/models?limit=1000",
@@ -78,10 +84,29 @@ const CATALOGUES: Record<ProviderName, Catalogue> = {
           label: displayName,
         })),
   },
+  deepseek: { path: "/models", headers: bearer, read: readNamed },
+  alibaba: {
+    path: "/models",
+    headers: bearer,
+    // It also writes videos, reads scans, and does sums.
+    read: (body) =>
+      readNamed(body).filter(({ name }) => !/wan|ocr|-mt|math|asr/.test(name)),
+    // Its documentation doesn't mention the list.
+    otherwise: [
+      "qwen4-max",
+      "qwen3.8-max",
+      "qwen3.8-flash",
+      "qwen3.7-max",
+      "qwen3.7-plus",
+      "qwen3.7-flash",
+      "qwen-plus",
+      "qwen-flash",
+    ],
+  },
   groq: {
     path: "/models",
     headers: bearer,
-    read: (body) => named.parse(body).data.map(({ id }) => ({ name: id })),
+    read: readNamed,
   },
   openrouter: {
     path: "/models",
@@ -119,18 +144,16 @@ const CATALOGUES: Record<ProviderName, Catalogue> = {
   },
 };
 
-/** Throws what the company answers, for problemOf(). */
-export async function listModels(
-  provider: ProviderName,
-  key?: string,
-): Promise<ModelChoice[]> {
-  const { path, headers, read } = CATALOGUES[provider];
+async function find(provider: ProviderName, key?: string): Promise<Found[]> {
+  const { path, headers, read, otherwise } = CATALOGUES[provider];
   const url = addressOf(provider) + path;
   const response = await fetch(url, {
     headers: key ? headers(key) : {},
     signal: AbortSignal.timeout(15_000),
     cache: "no-store",
   });
+  if (response.status === 404 && otherwise)
+    return otherwise.map((name) => ({ name }));
   if (!response.ok)
     throw new APICallError({
       message: `Status ${String(response.status)}`,
@@ -138,12 +161,19 @@ export async function listModels(
       requestBodyValues: {},
       statusCode: response.status,
     });
-  return read(await response.json())
+  return read(await response.json());
+}
+
+/** Throws what the company answers, for problemOf(). */
+export async function listModels(
+  provider: ProviderName,
+  key?: string,
+): Promise<ModelChoice[]> {
+  return (await find(provider, key))
     .filter(({ name }) => provider === "openrouter" || !NOT_CHAT.test(name))
-    .map(({ name, label, paid }) => ({
-      id: `${provider}:${name}`,
-      label: label ?? name,
-      paid,
-    }))
+    .map(({ name, label, paid }) => {
+      const id = `${provider}:${name}`;
+      return { id, label: label ?? name, paid: paid ?? isPaid(id) };
+    })
     .sort((a, b) => a.label.localeCompare(b.label));
 }

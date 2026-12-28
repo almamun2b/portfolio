@@ -8,6 +8,7 @@ import { Field, fieldIds, Input } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toast";
 import {
+  isPaid,
   isProvider,
   PROVIDER_INFO,
   PROVIDERS,
@@ -54,7 +55,8 @@ export function MoreModelsCard({
       return;
     }
     setError(null);
-    onAdd([{ id: `${provider}:${model}`, label: model }]);
+    const id = `${provider}:${model}`;
+    onAdd([{ id, label: model, paid: isPaid(id) }]);
     setName("");
     toast.success(`${model} is in the lists above now.`);
   };

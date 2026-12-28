@@ -1,5 +1,6 @@
 import type { Option } from "@/components/ui/select-menu";
 import {
+  isPaid,
   modelName,
   MODELS,
   PROVIDER_INFO,
@@ -26,15 +27,14 @@ export function modelOptions(
   const known = [...MODELS, ...added];
   const unknown =
     chosen && chosen !== NO_MODEL && !known.some(({ id }) => id === chosen)
-      ? [{ id: chosen, label: modelName(chosen) }]
+      ? [{ id: chosen, label: modelName(chosen), paid: isPaid(chosen) }]
       : [];
   const row = (
     { id, label, about, paid }: ModelChoice,
     group: string,
   ): Option => {
     const [provider] = splitModelId(id) ?? [];
-    const cost =
-      listed.has(id) || paid === undefined ? "" : paid ? "paid" : "free";
+    const cost = listed.has(id) ? "" : paid ? "paid" : "free";
     const missing =
       provider && !withKey.includes(provider) ? "needs a key" : "";
     return {

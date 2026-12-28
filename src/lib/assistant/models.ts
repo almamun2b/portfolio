@@ -2,10 +2,13 @@
 // models and for the server. A new company is an entry in PROVIDERS and
 // PROVIDER_INFO here, and one in src/server/core/ai/providers.ts.
 
+/** Also the order they are listed in. */
 export const PROVIDERS = [
   "openai",
   "anthropic",
   "google",
+  "deepseek",
+  "alibaba",
   "groq",
   "openrouter",
 ] as const;
@@ -43,6 +46,22 @@ export const PROVIDER_INFO: Record<
     policyUrl: "https://ai.google.dev/gemini-api/terms",
     hint: "Has a free quota. Finding pages by meaning also needs this key, whichever model answers.",
   },
+  deepseek: {
+    label: "DeepSeek",
+    maker: "DeepSeek",
+    keyUrl: "https://platform.deepseek.com/api_keys",
+    policyUrl:
+      "https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html",
+    hint: "Very cheap, paid by use from credit you add first.",
+  },
+  alibaba: {
+    label: "Qwen (Alibaba Cloud)",
+    maker: "Alibaba Cloud",
+    keyUrl: "https://www.alibabacloud.com/help/en/model-studio/get-api-key",
+    policyUrl:
+      "https://www.alibabacloud.com/help/en/legal/latest/alibaba-cloud-international-website-privacy-policy",
+    hint: "Paid by use. Many models start with a trial of 1 million tokens for 90 days. The key has to come from the Singapore region.",
+  },
   groq: {
     label: "Groq",
     maker: "Groq",
@@ -63,12 +82,12 @@ export interface ModelChoice {
   /** "provider:model". The model's own name may have more colons in it. */
   id: string;
   label: string;
-  /** Undefined when the company's list doesn't say. */
-  paid?: boolean;
+  /** False: it answers without costing anything, within the company's limits. */
+  paid: boolean;
   about?: string;
 }
 
-/** The list to start from. Any other model can be added by its name in Settings. */
+/** The list to start from, until the owner adds a model or takes one off it. */
 export const MODELS: readonly ModelChoice[] = [
   {
     id: "openai:gpt-6.2-sol",
@@ -107,24 +126,6 @@ export const MODELS: readonly ModelChoice[] = [
     about: "Google's most expensive of these",
   },
   {
-    id: "openrouter:x-ai/grok-4.7",
-    label: "Grok 4.7",
-    paid: true,
-    about: "xAI's model",
-  },
-  {
-    id: "openrouter:deepseek/deepseek-v4.1-flash",
-    label: "DeepSeek V4.1 Flash",
-    paid: true,
-    about: "Very cheap",
-  },
-  {
-    id: "openrouter:mistralai/mistral-large-4-0",
-    label: "Mistral Large 4",
-    paid: true,
-    about: "Made in Europe",
-  },
-  {
     id: "google:gemini-3.5-flash-lite",
     label: "Gemini 3.5 Flash-Lite",
     paid: false,
@@ -143,6 +144,30 @@ export const MODELS: readonly ModelChoice[] = [
     about: "Newest with a free quota",
   },
   {
+    id: "deepseek:deepseek-flash",
+    label: "DeepSeek Flash",
+    paid: true,
+    about: "Its fast model, very cheap",
+  },
+  {
+    id: "deepseek:deepseek-v4-pro",
+    label: "DeepSeek V4 Pro",
+    paid: true,
+    about: "Its strong model",
+  },
+  {
+    id: "alibaba:qwen4-max",
+    label: "Qwen4 Max",
+    paid: true,
+    about: "Qwen's strongest model",
+  },
+  {
+    id: "alibaba:qwen3.8-flash",
+    label: "Qwen3.8 Flash",
+    paid: true,
+    about: "Qwen's fast, cheap model",
+  },
+  {
     id: "groq:openai/gpt-oss-120b",
     label: "GPT-OSS 120B",
     paid: false,
@@ -153,6 +178,30 @@ export const MODELS: readonly ModelChoice[] = [
     label: "GPT-OSS 20B",
     paid: false,
     about: "Its smaller, faster brother",
+  },
+  {
+    id: "groq:qwen/qwen3.8-27b",
+    label: "Qwen3.8 27B",
+    paid: false,
+    about: "Alibaba's open model, very fast",
+  },
+  {
+    id: "openrouter:x-ai/grok-4.7",
+    label: "Grok 4.7",
+    paid: true,
+    about: "xAI's model",
+  },
+  {
+    id: "openrouter:deepseek/deepseek-v4.1-flash",
+    label: "DeepSeek V4.1 Flash",
+    paid: true,
+    about: "Very cheap",
+  },
+  {
+    id: "openrouter:mistralai/mistral-large-4-0",
+    label: "Mistral Large 4",
+    paid: true,
+    about: "Made in Europe",
   },
   {
     id: "openrouter:z-ai/glm-5.3:free",
@@ -202,6 +251,24 @@ export function splitModelId(id: string): [ProviderName, string] | null {
   const provider = id.slice(0, at);
   const model = id.slice(at + 1);
   return at > 0 && model && isProvider(provider) ? [provider, model] : null;
+}
+
+/** With a free quota: ai.google.dev/gemini-api/docs/pricing. Google's own list doesn't say. */
+const GOOGLE_FREE =
+  /^(?:gemma-|gemini-(?:3\.5-flash-lite|3\.6-flash|3\.8-flash|4-hydrogen)(?:$|-))/;
+
+/**
+ * Whether a model costs money, as far as its name tells. One nobody knows
+ * counts as paid, so that a bill is never a surprise.
+ */
+export function isPaid(id: string): boolean {
+  const known = MODELS.find((choice) => choice.id === id);
+  if (known) return known.paid;
+  const [provider, model = ""] = splitModelId(id) ?? [];
+  if (provider === "groq") return false;
+  if (provider === "google") return !GOOGLE_FREE.test(model);
+  if (provider === "openrouter") return !model.endsWith(":free");
+  return true;
 }
 
 /** "Gemini 3.5 Flash-Lite (Google)": which model it is and who gets the questions. */

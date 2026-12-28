@@ -1,10 +1,16 @@
 import "server-only";
+import { createAlibaba } from "@ai-sdk/alibaba";
 import { createAnthropic } from "@ai-sdk/anthropic";
+import { createDeepSeek } from "@ai-sdk/deepseek";
 import { createGoogle } from "@ai-sdk/google";
 import { createGroq } from "@ai-sdk/groq";
 import { createOpenAI } from "@ai-sdk/openai";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
-import { defaultSettingsMiddleware, wrapLanguageModel } from "ai";
+import {
+  defaultSettingsMiddleware,
+  wrapLanguageModel,
+  type LanguageModelMiddleware,
+} from "ai";
 import { env } from "@/env";
 import type { ProviderName } from "@/lib/assistant/models";
 
@@ -15,6 +21,10 @@ const ADDRESSES: Record<ProviderName, string> = {
   openai: "https://api.openai.com/v1",
   anthropic: "https://api.anthropic.com/v1",
   google: "https://generativelanguage.googleapis.com/v1beta",
+  deepseek: "https://api.deepseek.com",
+  // Singapore. The newer addresses have the name of a workspace in them, which
+  // the key alone doesn't tell; this one takes the keys of all workspaces.
+  alibaba: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
   groq: "https://api.groq.com/openai/v1",
   openrouter: "https://openrouter.ai/api/v1",
 };
@@ -29,6 +39,19 @@ const access = (provider: ProviderName, apiKey: string) => ({
 });
 
 type LanguageModel = Parameters<typeof wrapLanguageModel>[0]["model"];
+
+/**
+ * These two would think at length before every answer, however little is asked
+ * for. DeepSeek would also want its earlier thoughts back with the next
+ * question, and those are not kept.
+ */
+const withoutThinking: LanguageModelMiddleware = {
+  specificationVersion: "v4",
+  transformParams: ({ params }) =>
+    Promise.resolve(
+      params.reasoning ? { ...params, reasoning: "none" } : params,
+    ),
+};
 
 const LANGUAGE_MODELS: Record<
   ProviderName,
@@ -46,6 +69,16 @@ const LANGUAGE_MODELS: Record<
     createAnthropic(access("anthropic", key)).languageModel(model),
   google: (model, key) =>
     createGoogle(access("google", key)).languageModel(model),
+  deepseek: (model, key) =>
+    wrapLanguageModel({
+      model: createDeepSeek(access("deepseek", key)).languageModel(model),
+      middleware: withoutThinking,
+    }),
+  alibaba: (model, key) =>
+    wrapLanguageModel({
+      model: createAlibaba(access("alibaba", key)).languageModel(model),
+      middleware: withoutThinking,
+    }),
   groq: (model, key) => createGroq(access("groq", key)).languageModel(model),
   openrouter: (model, key) =>
     createOpenRouter(access("openrouter", key)).languageModel(model),

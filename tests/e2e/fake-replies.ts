@@ -237,6 +237,8 @@ function anthropicMessages(model: string): Format {
 export const FORMATS: Record<string, (model: string) => Format> = {
   openai: openaiResponses,
   anthropic: anthropicMessages,
+  deepseek: chatCompletions,
+  alibaba: chatCompletions,
   groq: chatCompletions,
   openrouter: chatCompletions,
 };
@@ -266,6 +268,8 @@ export const LISTS: Record<string, object> = {
       },
     ],
   },
+  deepseek: { data: [{ id: "deepseek-fake-new" }] },
+  alibaba: { data: [{ id: "qwen-fake-new" }, { id: "wan9-video" }] },
   groq: { data: [{ id: "fake/new" }, { id: "whisper-large-v3" }] },
   openrouter: {
     data: [

@@ -35,7 +35,9 @@
     "lighthouse": "pnpm dlx @lhci/cli@0.18.0 autorun"
   },
   "dependencies": {
+    "@ai-sdk/alibaba": "2.0.111",
     "@ai-sdk/anthropic": "4.0.129",
+    "@ai-sdk/deepseek": "3.0.105",
     "@ai-sdk/google": "^4.0.149",
     "@ai-sdk/groq": "4.0.102",
     "@ai-sdk/openai": "4.0.145",
