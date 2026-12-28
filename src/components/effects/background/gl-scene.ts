@@ -5,6 +5,7 @@ import {
   getContext,
   release,
   resizeCanvas,
+  type View,
 } from "./gl";
 import type { Scene } from "./stage";
 
@@ -19,18 +20,11 @@ export interface Layer {
   mode: "triangles" | "strip";
 }
 
-interface Camera {
-  /** How far the camera stands from the middle. */
-  distance: number;
-  /** How far it turns with the pointer, in radians. */
-  sway: number;
-}
-
 /** Builds a scene out of layers, drawn in order. Undefined without WebGL 2. */
 export function createLayers(
   canvas: HTMLCanvasElement,
   layers: readonly Layer[],
-  { distance, sway }: Camera,
+  view: View,
 ): Scene | undefined {
   const gl = getContext(canvas);
   if (!gl) return undefined;
@@ -63,7 +57,7 @@ export function createLayers(
       clear(gl);
       for (const { program, vertices, mode, points, count } of built) {
         program.use();
-        program.view(frame, distance, sway);
+        program.view(frame, view);
         gl.bindVertexArray(vertices);
         gl.drawArraysInstanced(mode, 0, points, count);
       }

@@ -8,6 +8,7 @@ export const BACKGROUNDS = [
   "orrery",
   "glass-web",
   "code-web",
+  "dot-cube",
   "solar-system",
 ] as const;
 export type Background = (typeof BACKGROUNDS)[number];
@@ -26,7 +27,7 @@ export const BACKGROUND_INFO: Record<
   murmuration: {
     label: "Murmuration",
     description:
-      "A flock of folded darts that turns as one and parts around the pointer.",
+      "A flock of folded darts that turns as one over far, misty hills, and parts around the pointer.",
   },
   loom: {
     label: "Light loom",
@@ -41,17 +42,22 @@ export const BACKGROUND_INFO: Record<
   "glass-web": {
     label: "Glass web",
     description:
-      "Drifting points in a web, with knots, ribbons and drops of clear glass.",
+      "A web that goes on into the distance, with cubes, hexagons, pyramids and rings of clear glass.",
   },
   "code-web": {
     label: "Code web",
     description:
-      "The same web with a developer's things in it: braces, servers, a database, cubes. Sparks run along the threads like data.",
+      "The same deep web with small signs of code in it: tags, braces, brackets, and a few wireframe shapes.",
+  },
+  "dot-cube": {
+    label: "Dot cube",
+    description:
+      "A hollow cube of dots that turns, and turns inside out. The dots at the pointer grow.",
   },
   "solar-system": {
     label: "Solar system",
     description:
-      "The sun and its planets in front of the Milky Way. A planet you point at comes near, with its moons.",
+      "The sun and its planets in front of the Milky Way. Scrolling flies from one planet to the next.",
   },
 };
 

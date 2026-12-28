@@ -1,9 +1,16 @@
 import type { Frame } from "../stage";
-import { orbit, project, type Camera, type OnScreen } from "./camera";
+import {
+  orbit,
+  project,
+  type Camera,
+  type OnScreen,
+  type Place,
+  type Target,
+} from "./camera";
 import { KINDS, type Kind } from "./planet-shader";
 
-// The planets and what they do: where each is on its orbit, which one the
-// pointer is at, and how near that one has come.
+// The planets and what they do: where each is on its orbit, and how it answers
+// the pointer.
 
 interface Planet {
   kind: Kind;
@@ -12,8 +19,6 @@ interface Planet {
   radius: number;
   /** Where on its orbit it starts, in turns. */
   start: number;
-  /** Its size when it has come near, in halves of the screen's height. */
-  near: number;
   /** How far its axis leans, in radians: the real ones. */
   lean: number;
   /** Turns of its day, in radians a second. */
@@ -27,7 +32,6 @@ export const PLANETS: readonly Planet[] = [
     orbit: 2.4,
     radius: 0.16,
     start: 0.06,
-    near: 0.13,
     lean: 0,
     day: 0.05,
   },
@@ -36,7 +40,6 @@ export const PLANETS: readonly Planet[] = [
     orbit: 3.4,
     radius: 0.27,
     start: 0.43,
-    near: 0.17,
     lean: 0.05,
     day: -0.04,
   },
@@ -45,7 +48,6 @@ export const PLANETS: readonly Planet[] = [
     orbit: 4.7,
     radius: 0.32,
     start: 0.13,
-    near: 0.21,
     lean: 0.41,
     day: 0.12,
     moons: [{ kind: "moon", far: 1.85, radius: 0.27, speed: 0.42 }],
@@ -55,7 +57,6 @@ export const PLANETS: readonly Planet[] = [
     orbit: 6,
     radius: 0.23,
     start: 0.62,
-    near: 0.16,
     lean: 0.44,
     day: 0.12,
   },
@@ -64,7 +65,6 @@ export const PLANETS: readonly Planet[] = [
     orbit: 8.9,
     radius: 0.86,
     start: 0.815,
-    near: 0.27,
     lean: 0.05,
     day: 0.2,
     moons: [
@@ -79,7 +79,6 @@ export const PLANETS: readonly Planet[] = [
     orbit: 11.4,
     radius: 0.68,
     start: 0.9,
-    near: 0.2,
     lean: 0.47,
     day: 0.18,
   },
@@ -88,7 +87,6 @@ export const PLANETS: readonly Planet[] = [
     orbit: 13.8,
     radius: 0.48,
     start: 0.545,
-    near: 0.18,
     lean: 1.71,
     day: 0.13,
   },
@@ -97,7 +95,6 @@ export const PLANETS: readonly Planet[] = [
     orbit: 16.2,
     radius: 0.46,
     start: 0.755,
-    near: 0.18,
     lean: 0.49,
     day: 0.13,
   },
@@ -109,7 +106,7 @@ export interface Ball extends OnScreen {
   /** On screen, in halves of its height. */
   size: number;
   /** The same in space, for the light. */
-  place: [number, number, number];
+  place: Place;
   lean: number;
   turn: number;
   bright: number;
@@ -144,112 +141,64 @@ function welcome(
   );
 }
 
-/** The part of the screen under the site's header, in halves of its height. */
-const HEADER = 0.18;
+/** A planet closer to the camera than this fades: it would cover the text. */
+const PASSING = { from: 6, gone: 3 };
 
-/** Seconds a planet gets when nobody points at one, and the pause after it. */
-const VISIT = { stay: 7, pause: 4 };
-
-export function createBodies(narrow: boolean) {
+export function createBodies() {
   const angles = PLANETS.map(({ start }) => start * Math.PI * 2);
-  const near = PLANETS.map(() => 0);
-  const aim = { x: 0, y: 0 };
+  /** How much each notices the pointer, from 0 to 1. */
+  const touched = PLANETS.map(() => 0);
   let last: number | null = null;
 
-  /** The planet that should come near, if any. */
-  function wanted(frame: Frame, at: readonly OnScreen[], aspect: number) {
-    const { x, y } = frame.pointer;
-    const pointing = narrow ? frame.attention > 0.3 : x !== 0 || y !== 0;
-    if (pointing) {
-      let best = -1;
-      let least = Infinity;
-      at.forEach((planet, i) => {
-        const size = near[i] ?? 0;
-        const away = Math.hypot((planet.x - x) * aspect, planet.y - y);
-        // One that has come near keeps the pointer longer.
-        const reach = 0.13 + (PLANETS[i]?.near ?? 0) * size * 0.9;
-        if (away < reach && away < least) [best, least] = [i, away];
-      });
-      return best;
-    }
-    // Nobody points: they come by one after the other, if they are in view.
-    const { stay, pause } = VISIT;
-    const visit = Math.floor(frame.time / (stay + pause));
-    if (frame.time % (stay + pause) < pause) return -1;
-    const visible = at.flatMap((planet, i) =>
-      Math.abs(planet.x) < 0.8 && Math.abs(planet.y) < 0.8 ? i : [],
-    );
-    return visible[(visit * 3) % Math.max(1, visible.length)] ?? -1;
-  }
+  /** Where the planets are, for the camera to find them. */
+  const places = (): Target[] =>
+    PLANETS.map(({ orbit: far, radius }, i) => ({
+      place: onOrbit(far, angles[i] ?? 0),
+      radius,
+    }));
 
-  /** Moves everything on to this frame. `camera` is where it looked last. */
-  function advance(frame: Frame, camera: Camera) {
+  /** Moves the planets on to this frame. Inner ones are faster, as they really are. */
+  function advance(frame: Frame) {
     const seconds = Math.min(
       0.1,
       Math.max(0, frame.time - (last ?? frame.time)),
     );
     last = frame.time;
-    const at = PLANETS.map((planet, i) =>
-      project(
-        camera,
-        orbit(camera, onOrbit(planet.orbit, angles[i] ?? 0)),
-        false,
-      ),
-    );
-    const zoomed = at.map((planet) => ({
-      ...planet,
-      x: (planet.x - camera.aim.x) * camera.zoom + camera.aim.x,
-      y: (planet.y - camera.aim.y) * camera.zoom + camera.aim.y,
-    }));
-    const chosen = wanted(frame, zoomed, camera.aspect);
     PLANETS.forEach((planet, i) => {
-      near[i] = follow(
-        near[i] ?? 0,
-        i === chosen ? 1 : 0,
-        seconds,
-        i === chosen ? 2.2 : 3,
-      );
-      // Inner planets are faster, as they really are. One that has come near waits.
-      const speed = 0.16 / Math.pow(planet.orbit, 1.1);
       angles[i] =
-        (angles[i] ?? 0) + seconds * speed * (1 - 0.92 * (near[i] ?? 0));
+        (angles[i] ?? 0) + (seconds * 0.16) / Math.pow(planet.orbit, 1.1);
     });
-    const target = at[chosen];
-    if (target) {
-      // The first time there is no way to go: it draws nearer from where it is.
-      const speed = Math.max(...near) < 0.05 ? 60 : 3;
-      aim.x = follow(aim.x, target.x, seconds, speed);
-      aim.y = follow(aim.y, target.y, seconds, speed);
-    }
-    return { aim, zoom: 1 + 0.32 * Math.max(...near) };
+    return seconds;
   }
 
   /** Everything there is to draw, the farthest first. The sun has no kind. */
-  function balls(frame: Frame, camera: Camera): Ball[] {
+  function balls(frame: Frame, camera: Camera, seconds: number): Ball[] {
     const all = PLANETS.flatMap((planet, i) => {
-      const close = near[i] ?? 0;
       const place = orbit(camera, onOrbit(planet.orbit, angles[i] ?? 0));
       const at = project(camera, place);
+      const size = planet.radius * at.scale;
       const light = welcome(at, frame, camera);
-      const full = planet.near * (narrow ? 0.72 : 1) * (0.55 + 0.45 * light);
-      const base = planet.radius * at.scale;
-      const size = base + Math.max(0, full - base) * close;
-      // One that comes near at the edge of the screen comes in from it.
-      const inside = (value: number, edge: number) =>
-        value + (Math.min(edge, Math.max(-edge, value)) - value) * close;
-      at.x = inside(at.x, 1 - (size * 1.5) / camera.aspect);
-      at.y = inside(at.y, 1 - HEADER - size * 1.1);
-      // And it is in front of everything else.
-      at.z += close * 40;
+
+      // A planet never grows under the pointer. It only gives way a little, and
+      // turns with it, the way a ball does that is touched.
+      const { x, y } = frame.eased;
+      const off = { x: (x - at.x) * camera.aspect, y: y - at.y };
+      const touch = Math.hypot(off.x, off.y) < size + 0.1 ? frame.attention : 0;
+      const near = follow(touched[i] ?? 0, touch, seconds, 3);
+      touched[i] = near;
+      at.x += (off.x * near * 0.12) / camera.aspect;
+      at.y += off.y * near * 0.12;
+
+      const solid = between(PASSING.gone, PASSING.from, -at.z);
       const ball: Ball = {
         ...at,
         kind: KINDS[planet.kind],
         size,
         place,
-        lean: planet.lean,
-        turn: frame.time * planet.day,
-        bright: light * (0.86 + 0.14 * close),
-        solid: 1,
+        lean: planet.lean - off.x * near * 0.5,
+        turn: frame.time * planet.day + off.x * near * 1.2,
+        bright: light,
+        solid,
       };
       const moons = (planet.moons ?? []).map((moon, n): Ball => {
         const angle = frame.time * moon.speed + n * 1.9 + 0.7;
@@ -264,7 +213,9 @@ export function createBodies(narrow: boolean) {
           size: Math.max(size * moon.radius, 0.0035),
           lean: 0,
           turn: angle,
-          solid: planet.kind === "earth" ? 1 : between(0.15, 0.6, close),
+          // From far away the small moons would only be specks.
+          solid:
+            solid * (planet.kind === "earth" ? 1 : between(0.1, 0.2, size)),
         };
       });
       return [ball, ...moons];
@@ -272,10 +223,10 @@ export function createBodies(narrow: boolean) {
     return all.sort((a, b) => a.z - b.z);
   }
 
-  return { advance, balls };
+  return { places, advance, balls };
 }
 
 /** Counterclockwise, as seen from the north; that half of an orbit is far away. */
-function onOrbit(far: number, angle: number): [number, number, number] {
+function onOrbit(far: number, angle: number): Place {
   return [Math.cos(angle) * far, 0, -Math.sin(angle) * far];
 }

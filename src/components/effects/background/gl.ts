@@ -24,6 +24,7 @@ uniform vec4 uScreen; // width / height, lens, pixels across, pixels down
 uniform vec3 uView; // yaw, pitch, distance
 uniform vec3 uPointer; // x, y, attention
 uniform float uScroll;
+uniform float uRoll; // how far the picture leans to the side
 
 const float TAU = 6.28318530718;
 
@@ -34,12 +35,22 @@ mat2 turn(float angle) {
 vec3 toCamera(vec3 p) {
   p.xz *= turn(uView.x);
   p.yz *= turn(uView.y);
+  p.xy *= turn(uRoll);
   p.z -= uView.z;
   return p;
 }
 vec4 toScreen(vec3 p) {
   float lens = uScreen.y;
   return vec4(p.x * lens / uScreen.x, p.y * lens, -p.z * 1.002 - 0.2, -p.z);
+}
+/** Where the pointer is, as the camera sees it, at a depth. */
+vec2 handAt(float z) {
+  return uPointer.xy * vec2(uScreen.x, 1.0) * -z / uScreen.y;
+}
+/** How near the pointer is to a place the camera sees, as a share of a reach. */
+float nearHand(vec3 seen, float reach) {
+  vec2 off = (handAt(seen.z) - seen.xy) * uView.z / -seen.z;
+  return exp(-dot(off, off) / (reach * reach)) * uPointer.z;
 }
 `;
 
@@ -49,7 +60,7 @@ uniform vec3 uA;
 uniform vec3 uB;
 uniform vec3 uC;
 uniform float uDark; // 1 on a dark page, 0 on a light one
-uniform float uCalm; // how strong the light may be, so that text stays readable
+uniform float uCalm; // how strong the light may be: this is a background
 out vec4 color;
 /** Light is added to a dark page; on a light one it has to cover. */
 vec4 ink(vec3 rgb, float alpha) {
@@ -58,11 +69,36 @@ vec4 ink(vec3 rgb, float alpha) {
 }
 `;
 
+export interface View {
+  /** How far the camera stands from the middle. */
+  distance: number;
+  /** How far it turns with the pointer, in radians. */
+  sway: number;
+  /** How far scrolling moves it: 0 not at all, 1 as far as is pleasant. */
+  travel: number;
+  /** How bright the scene is, from 0 to 1. tests/e2e/background.spec.ts has the limits. */
+  level: number;
+}
+
+/**
+ * Where the camera is after so many screens of scrolling. It comes nearer and
+ * goes back, looks to one side and the other, and never the same way twice in
+ * a row, so every part of a page has a view of its own.
+ */
+export function travelled(scroll: number, travel: number) {
+  return {
+    nearer: 1 - 0.17 * travel * Math.sin(scroll * 0.95),
+    yaw: 0.15 * travel * Math.sin(scroll * 0.6),
+    pitch: 0.07 * travel * Math.sin(scroll * 0.8),
+    roll: 0.09 * travel * Math.sin(scroll * 0.45),
+  };
+}
+
 export interface Program {
   ready: Promise<void>;
   use: () => void;
   set: (name: string, ...values: number[]) => void;
-  view: (frame: Frame, distance: number, sway: number) => void;
+  view: (frame: Frame, view: View) => void;
   recolor: (palette: Palette) => void;
   dispose: () => void;
 }
@@ -126,18 +162,25 @@ export function createProgram(
     use() {
       gl.useProgram(program);
     },
-    view(frame, distance, sway) {
+    view(frame, { distance, sway, travel, level }) {
       const { drawingBufferWidth: width, drawingBufferHeight: height } = gl;
       const aspect = width / height;
       // A tall, narrow screen gets a wider lens, or it would see only the middle.
       set("uScreen", aspect, aspect < 1 ? 1.35 : 1.75, width, height);
       set("uTime", frame.time);
-      set("uView", frame.eased.x * sway, -frame.eased.y * sway * 0.7, distance);
+      const way = travelled(frame.scroll, travel);
+      set(
+        "uView",
+        frame.eased.x * sway + way.yaw,
+        -frame.eased.y * sway * 0.7 + way.pitch,
+        distance * way.nearer,
+      );
+      set("uRoll", way.roll);
       set("uPointer", frame.eased.x, frame.eased.y, frame.attention);
       set("uScroll", frame.scroll);
       // Brightest at the top of a page, and quieter where people read.
       const read = Math.min(1, Math.max(0, frame.scroll));
-      set("uCalm", (aspect < 1 ? 0.8 : 1) * (1 - 0.4 * read));
+      set("uCalm", level * (aspect < 1 ? 0.8 : 1) * (1 - 0.15 * read));
     },
     recolor({ a, b, c, dark }) {
       gl.useProgram(program);

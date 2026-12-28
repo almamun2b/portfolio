@@ -9,6 +9,7 @@ const LOADERS: Record<Background, () => Promise<SceneModule>> = {
   orrery: () => import("./orrery"),
   "glass-web": () => import("./glass-web"),
   "code-web": () => import("./code-web"),
+  "dot-cube": () => import("./dot-cube"),
   "solar-system": () => import("./solar-system/scene"),
 };
 

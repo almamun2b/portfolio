@@ -1,10 +1,12 @@
+import { duskLayer } from "./dusk";
 import { createLayers, seeds } from "./gl-scene";
 import type { CreateScene } from "./stage";
 
 // Murmuration: thousands of folded darts that fly as one flock. Nothing keeps
 // track of the birds. Each one's place is worked out from the time alone, on
 // the graphics card: they all follow one path, each a little later than the
-// one before, and the flock swells, thins and turns over along the way.
+// one before, and the flock swells, thins and turns over along the way. Three
+// small flocks cross the rest of the sky, over the hills of dusk.ts.
 
 const VERTEX = /* glsl */ `
 in vec3 aCorner; // side (-1 or 1), and which corner of the wing
@@ -24,18 +26,31 @@ vec3 path(float t) {
   );
 }
 
+/** The small flocks: each circles in a part of the sky of its own, far off. */
+vec3 smallPath(float t, float flock) {
+  float own = flock * 2.1;
+  vec3 middle = flock < 1.5 ? vec3(-19.0, -6.0, -12.0)
+    : flock < 2.5 ? vec3(20.0, 8.0, -16.0) : vec3(4.0, -11.0, -20.0);
+  return middle + vec3(
+    11.0 * sin(t * 0.15 + own) + 3.0 * sin(t * 0.37),
+    3.4 * sin(t * 0.24 + own * 1.7),
+    5.0 * cos(t * 0.19 + own)
+  );
+}
+
 /** Where a bird is at a moment. */
 vec3 bird(float time) {
-  // One in four flies in a smaller flock that keeps crossing the first.
-  float second = step(0.75, aSeed.w);
+  // Six in ten fly in the large flock (0), the others in three small ones.
+  float flock = aSeed.w < 0.61 ? 0.0 : 1.0 + floor((aSeed.w - 0.61) / 0.13);
+  float second = min(flock, 1.0);
   float along = aSeed.x;
   float late = along * mix(10.0, 7.0, second);
-  float t = time - late + second * 12.0;
+  float t = time - late * mix(1.0, 0.6, second) + flock * 12.0;
 
   // The flock is a sheet, a few birds thick, that ripples and folds over
   // itself. Where it folds the birds stand close: that is the dark band that
   // runs through a real murmuration.
-  float body = pow(sin(3.14159 * pow(along, 0.8)), 0.55) * mix(1.0, 0.6, second);
+  float body = pow(sin(3.14159 * pow(along, 0.8)), 0.55) * mix(1.0, 0.5, second);
   float across = (aSeed.y * 2.0 - 1.0);
   across *= 0.55 + 0.45 * abs(across);
   float wave = across * 2.6 + late * 1.1 - time * 0.7;
@@ -46,18 +61,19 @@ vec3 bird(float time) {
   );
   around += (vec3(aSeed.z, fract(aSeed.z * 31.0), fract(aSeed.z * 57.0)) - 0.5) * 2.6;
   around *= body;
-  around.yz *= turn(late * 0.42 + time * 0.23 + second * 2.0);
+  around.yz *= turn(late * 0.42 + time * 0.23 + flock * 2.0);
   around.xy *= turn(0.5 * sin(time * 0.19 + late * 0.3));
   // And every bird has a will of its own.
   around += 0.25 * sin(vec3(1.7, 2.1, 1.3) * time + aSeed.xyz * 40.0);
 
   // On a narrow screen the way is shorter and the flock a little smaller.
   float room = min(1.0, uScreen.x * 0.55 + 0.12);
-  vec3 place = path(t) * vec3(room, 1.0, 1.0) + around * (0.45 + 0.55 * room);
+  vec3 way = flock < 0.5 ? path(t) : smallPath(t, flock);
+  vec3 place = way * vec3(room, 1.0, 1.0) + around * (0.45 + 0.55 * room);
   place.y += uScroll * 0.8;
 
   // The flock parts around the pointer.
-  vec2 hand = uPointer.xy * vec2(uScreen.x, 1.0) * uView.z / uScreen.y;
+  vec2 hand = handAt(-uView.z);
   vec2 away = place.xy - hand;
   float near = exp(-dot(away, away) / 34.0) * uPointer.z;
   place.xy += normalize(away + 0.001) * near * 5.5;
@@ -99,7 +115,7 @@ void main() {
   float along = aSeed.x;
   float hue = 0.5 + 0.5 * sin(here.x * 0.09 + here.y * 0.13 + uTime * 0.12);
   vColor = mix(mix(uA, uB, hue), uC, along * 0.7);
-  vColor = mix(vColor, vec3(uDark), uDark * pow(light, 5.0) * 0.4);
+  vColor = mix(vColor, vec3(uDark), uDark * pow(light, 5.0) * 0.1);
   vAlpha = mix(0.2, 0.95, light * light) * mix(0.2, 1.0, depth);
 }
 `;
@@ -108,7 +124,7 @@ const FRAGMENT = /* glsl */ `
 in vec3 vColor;
 in float vAlpha;
 void main() {
-  color = ink(vColor, vAlpha * 0.44);
+  color = ink(vColor, vAlpha * 0.1);
 }
 `;
 
@@ -123,6 +139,7 @@ export const createScene: CreateScene = (canvas, { narrow }) =>
   createLayers(
     canvas,
     [
+      duskLayer,
       {
         vertex: VERTEX,
         fragment: FRAGMENT,
@@ -135,5 +152,5 @@ export const createScene: CreateScene = (canvas, { narrow }) =>
         mode: "triangles",
       },
     ],
-    { distance: 34, sway: 0.1 },
+    { distance: 34, sway: 0.1, travel: 0.7, level: 1 },
   );

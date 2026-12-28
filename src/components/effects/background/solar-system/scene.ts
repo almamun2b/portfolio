@@ -21,10 +21,14 @@ import { createSky } from "./sky";
 import { smallThings } from "./small-things";
 
 // Solar system: the sun and its eight planets, with the Milky Way behind them.
-// A planet the pointer is at comes near, with its moons; without a pointer
-// they come by one after the other.
+// Scrolling flies from one planet to the next. Everything keeps its real colours,
+// but only a little of its light: it is a background.
 
 const SUN = 1.3;
+/** How much of their real light they get: this is a background. */
+const SUNLIGHT = 0.19;
+const PLANETLIGHT = 0.32;
+const SKYLIGHT = 0.25;
 /** How far the square of a planet goes, in its radii: room for air or rings. */
 const ROOM: Partial<Record<number, number>> = {
   [KINDS.saturn]: 2.4,
@@ -98,8 +102,7 @@ export const createScene: CreateScene = (canvas, { narrow }) => {
     sun,
   ];
 
-  const bodies = createBodies(narrow);
-  let view = { aim: { x: 0, y: 0 }, zoom: 1 };
+  const bodies = createBodies();
 
   return {
     ready: Promise.all(programs.map(({ ready }) => ready)).then(
@@ -116,11 +119,8 @@ export const createScene: CreateScene = (canvas, { narrow }) => {
     draw(frame) {
       const { drawingBufferWidth: width, drawingBufferHeight: height } = gl;
       const aspect = width / height;
-      view = bodies.advance(
-        frame,
-        createCamera(frame, aspect, view.aim, view.zoom),
-      );
-      const camera = createCamera(frame, aspect, view.aim, view.zoom);
+      const seconds = bodies.advance(frame);
+      const camera = createCamera(frame, aspect, bodies.places());
       const aim = (program: Program) => {
         aimProgram(program, frame, camera, { width, height });
       };
@@ -131,7 +131,7 @@ export const createScene: CreateScene = (canvas, { narrow }) => {
 
       // Text runs over the sun as soon as the page is scrolled, and on a phone always.
       const reading = Math.min(1, Math.max(0, frame.scroll * 1.6));
-      const calm = 1 - 0.7 * Math.max(reading, 0.6 * (1 - camera.wide));
+      const calm = 1 - 0.4 * Math.max(reading, 0.6 * (1 - camera.wide));
 
       clear(gl);
       sky.draw(
@@ -139,9 +139,9 @@ export const createScene: CreateScene = (canvas, { narrow }) => {
         [
           frame.eased.x * 0.012 + Math.sin(frame.scroll * 0.4) * 0.05,
           frame.eased.y * 0.012 - frame.scroll * 0.07,
-          1 + (camera.zoom - 1) * 0.12,
+          1 + 0.05 * Math.sin(frame.scroll * 0.9),
         ],
-        1 - 0.4 * Math.max(reading, 1 - camera.wide),
+        SKYLIGHT * (1 - 0.3 * Math.max(reading, 1 - camera.wide)),
       );
       for (const { program, draw } of behind) {
         aim(program);
@@ -150,14 +150,24 @@ export const createScene: CreateScene = (canvas, { narrow }) => {
 
       const middle = project(camera, camera.sun);
       const drawSun = () => {
+        // Behind the camera, or about to pass it.
+        const solid = Math.min(1, Math.max(0, (-middle.z - 5) / 6));
+        if (solid === 0) return;
         const size = SUN * middle.scale;
         aim(sun);
         sun.set("uBody", middle.x, middle.y, size, 3.6);
-        sun.set("uShow", calm, 1, 2 / (size * height));
+        // Near by it fills much of the screen, so it gets less light there.
+        const large = Math.min(1, 0.2 / size);
+        sun.set(
+          "uShow",
+          SUNLIGHT * calm * solid * large,
+          1,
+          2 / (size * height),
+        );
         drawSquare();
       };
       let sunDrawn = false;
-      for (const ball of bodies.balls(frame, camera)) {
+      for (const ball of bodies.balls(frame, camera, seconds)) {
         if (!sunDrawn && ball.z > middle.z) {
           drawSun();
           sunDrawn = true;
@@ -165,6 +175,7 @@ export const createScene: CreateScene = (canvas, { narrow }) => {
         const room = ROOM[ball.kind] ?? 1.3;
         const reach = ball.size * room;
         if (
+          ball.solid === 0 ||
           Math.abs(ball.x) > 1 + reach / aspect ||
           Math.abs(ball.y) > 1 + reach
         )
@@ -175,7 +186,12 @@ export const createScene: CreateScene = (canvas, { narrow }) => {
         planet.set("uLight", ...lightAt(camera, ball.place));
         planet.set("uPole", ...poleOf(camera, ball.lean));
         planet.set("uTurn", ball.turn);
-        planet.set("uShow", ball.bright, ball.solid, 2 / (ball.size * height));
+        planet.set(
+          "uShow",
+          PLANETLIGHT * ball.bright,
+          ball.solid,
+          2 / (ball.size * height),
+        );
         drawSquare();
       }
       if (!sunDrawn) drawSun();
