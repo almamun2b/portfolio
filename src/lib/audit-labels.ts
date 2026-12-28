@@ -43,6 +43,8 @@ const LABELS: Record<string, string> = {
   "assistant.sync": "Updated the assistant's knowledge",
   "assistant.key.save": "Saved an API key for the assistant",
   "assistant.key.delete": "Deleted an API key of the assistant",
+  "assistant.model.add": "Added models to choose from for the assistant",
+  "assistant.model.remove": "Removed a model of the assistant from the list",
   "assistant.models.update": "Changed the assistant's models",
   "assistant.conversation.delete": "Deleted a conversation with the assistant",
   "settings.update": "Updated site settings",

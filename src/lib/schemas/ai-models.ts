@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   DEFAULT_DAILY_LIMIT,
   DEFAULT_MODELS,
+  MODELS,
   PROVIDERS,
   splitModelId,
 } from "@/lib/assistant/models";
@@ -62,6 +63,31 @@ export const aiModelsSchema = z
   })
   .catch({ models: DEFAULT_MODELS, dailyLimit: DEFAULT_DAILY_LIMIT });
 export type AiModels = z.output<typeof aiModelsSchema>;
+
+const modelChoiceSchema = z.object({
+  id: modelIdSchema,
+  label: z.string().trim().min(1).max(200),
+  paid: z.boolean(),
+  about: z.string().max(200).optional(),
+});
+/** More than any company offers. */
+export const LONGEST_LIST = 1000;
+
+export const addAiModelsSchema = z.object({
+  models: z
+    .array(modelChoiceSchema)
+    .min(1, "Choose at least one model.")
+    .max(LONGEST_LIST, "Choose fewer models at a time."),
+});
+export const removeAiModelSchema = z.object({ model: modelIdSchema });
+
+/** The owner's list as it is stored. What can't be read any more is left out. */
+export const aiModelListSchema = z
+  .array(z.unknown())
+  .transform((rows) =>
+    rows.flatMap((row) => modelChoiceSchema.safeParse(row).data ?? []),
+  )
+  .catch([...MODELS]);
 
 export const aiProviderSchema = z.object({ provider: z.enum(PROVIDERS) });
 

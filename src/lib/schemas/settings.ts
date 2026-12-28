@@ -15,6 +15,7 @@ export const SETTING_KEYS = [
   "editors",
   "background",
   "aiModels",
+  "aiModelList",
 ] as const;
 /** Each company's API key has a row of its own, so two saves can't undo each other. */
 export type SettingKey =

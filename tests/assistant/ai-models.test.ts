@@ -2,6 +2,7 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { generateText, streamText } from "ai";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { MODELS } from "@/lib/assistant/models";
 import type * as Db from "@/server/core/db";
 import type * as Reader from "@/server/modules/ai-models/ai-models.reader";
 import type * as Service from "@/server/modules/ai-models/ai-models.service";
@@ -120,6 +121,52 @@ describe("the models of the settings", () => {
       "doesn't accept the key",
     );
     expect((await service.listAiModels("openrouter")).length).toBe(2);
+  });
+
+  it("keeps a list to choose from, the one we start with until it is changed", async () => {
+    const ids = async () =>
+      (await service.getAiModels()).list.map(({ id }) => id);
+    const choice = (id: string, paid = false) => ({ id, label: id, paid });
+    const start = await ids();
+    expect(start).toEqual(MODELS.map(({ id }) => id));
+
+    // Two at once, and one of them again: none is lost, none is there twice.
+    await Promise.all(
+      ["groq:a/one", "groq:a/two", "openrouter:a/three", "groq:a/one"].map(
+        (id) => service.addAiModels([choice(id)]),
+      ),
+    );
+    expect((await ids()).toSorted()).toEqual(
+      [...start, "groq:a/one", "groq:a/two", "openrouter:a/three"].toSorted(),
+    );
+
+    await service.removeAiModel("groq:a/one");
+    await service.removeAiModel("deepseek:deepseek-flash");
+    expect(await ids()).not.toContain("groq:a/one");
+    expect(await ids()).not.toContain("deepseek:deepseek-flash");
+    await expect(service.removeAiModel("groq:a/one")).rejects.toThrow(
+      "not on your list",
+    );
+    // Taken off and put back, one we know has its proper name again.
+    await service.addAiModels([choice("deepseek:deepseek-flash")]);
+    const { list } = await service.getAiModels();
+    const flash = list.find(({ id }) => id === "deepseek:deepseek-flash");
+    expect(flash).toMatchObject({ label: "DeepSeek Flash", paid: true });
+    // What it costs is not the browser's to say, but for OpenRouter's.
+    await service.addAiModels([choice("openai:gpt-9"), choice("openrouter:b")]);
+    const paid = (await service.getAiModels()).list
+      .filter(({ id }) => ["openai:gpt-9", "openrouter:b"].includes(id))
+      .map((model) => model.paid);
+    expect(paid.toSorted()).toEqual([false, true]);
+    expect(
+      await db.auditLog.count({ where: { action: "assistant.model.add" } }),
+    ).toBe(6);
+  });
+
+  it("keeps a model that is in use on the list", async () => {
+    await expect(
+      service.removeAiModel("google:gemini-3.8-flash"),
+    ).rejects.toThrow("The assistant uses this model");
   });
 
   it("says so when a key can't be opened any more", async () => {

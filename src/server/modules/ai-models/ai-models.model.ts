@@ -2,15 +2,18 @@ import "server-only";
 import {
   PROVIDERS,
   type AiKeyDTO,
+  type ModelChoice,
   type ProviderName,
 } from "@/lib/assistant/models";
 import {
+  aiModelListSchema,
   aiModelsSchema,
   storedKeySchema,
   type AiModels,
 } from "@/lib/schemas/ai-models";
 import type { Keys } from "@/server/core/ai/models";
 import { unseal } from "@/server/core/secret-box";
+import type { Tx } from "@/server/core/transaction";
 import * as settings from "../settings/settings.repository";
 
 // The models and the keys are rows of SiteSetting. They are read for every
@@ -24,8 +27,13 @@ interface StoredKey extends AiKeyDTO {
   key: string | null;
 }
 
-export async function readModels(): Promise<AiModels> {
-  return aiModelsSchema.parse(await settings.read("aiModels"));
+export async function readModels(tx?: Tx): Promise<AiModels> {
+  return aiModelsSchema.parse(await settings.read("aiModels", tx));
+}
+
+/** The models to choose from: the list we start with until the owner changes it. */
+export async function readModelList(tx?: Tx): Promise<ModelChoice[]> {
+  return aiModelListSchema.parse(await settings.read("aiModelList", tx));
 }
 
 export async function readKeys(): Promise<StoredKey[]> {

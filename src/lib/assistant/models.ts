@@ -271,6 +271,17 @@ export function isPaid(id: string): boolean {
   return true;
 }
 
+/** Company by company, and within one by name, so that one maker's models stand together. */
+export function byCompany(models: readonly ModelChoice[]): ModelChoice[] {
+  const place = ({ id }: ModelChoice) => {
+    const [provider] = splitModelId(id) ?? [];
+    return provider ? PROVIDERS.indexOf(provider) : PROVIDERS.length;
+  };
+  return models.toSorted(
+    (a, b) => place(a) - place(b) || a.id.localeCompare(b.id),
+  );
+}
+
 /** "Gemini 3.5 Flash-Lite (Google)": which model it is and who gets the questions. */
 export function modelName(id: string): string {
   const [provider, model] = splitModelId(id) ?? [];
@@ -290,6 +301,8 @@ export interface AiKeyDTO {
 }
 
 export interface AiModelsDTO {
+  /** What there is to choose from: the owner's own list. */
+  list: ModelChoice[];
   /** The main model first, then those that step in for it. */
   models: string[];
   /** Questions a day, from all visitors together. */
