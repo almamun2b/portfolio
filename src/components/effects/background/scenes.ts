@@ -7,6 +7,7 @@ const LOADERS: Record<Background, () => Promise<SceneModule>> = {
   murmuration: () => import("./murmuration"),
   loom: () => import("./loom"),
   orrery: () => import("./orrery"),
+  "glass-web": () => import("./glass-web"),
 };
 
 const loading = new Map<Background, Promise<SceneModule | null>>();

@@ -6,6 +6,7 @@ export const BACKGROUNDS = [
   "murmuration",
   "loom",
   "orrery",
+  "glass-web",
 ] as const;
 export type Background = (typeof BACKGROUNDS)[number];
 
@@ -34,6 +35,11 @@ export const BACKGROUND_INFO: Record<
     label: "Orrery",
     description:
       "A slow instrument of engraved rings, with small bodies on their orbits.",
+  },
+  "glass-web": {
+    label: "Glass web",
+    description:
+      "Drifting points in a web, with knots, ribbons and drops of clear glass.",
   },
 };
 
