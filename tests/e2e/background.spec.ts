@@ -112,7 +112,7 @@ test("a page loads the code of its own background only", async ({ page }) => {
   expect(await three("orrery")).toBe(false);
 });
 
-for (const scene of ["murmuration", "loom", "orrery", "glass-web"])
+for (const scene of ["murmuration", "loom", "orrery", "glass-web", "code-web"])
   test(`${scene} moves, and stops when animations are paused`, async ({
     page,
   }) => {

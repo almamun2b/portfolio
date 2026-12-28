@@ -8,6 +8,7 @@ const LOADERS: Record<Background, () => Promise<SceneModule>> = {
   loom: () => import("./loom"),
   orrery: () => import("./orrery"),
   "glass-web": () => import("./glass-web"),
+  "code-web": () => import("./code-web"),
 };
 
 const loading = new Map<Background, Promise<SceneModule | null>>();

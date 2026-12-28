@@ -102,7 +102,7 @@ void main() {
 };
 
 /** The width of a thread in pixels, and how it runs between two places. */
-const THREAD = /* glsl */ `
+export const THREAD = /* glsl */ `
 /** A line of the same width at any depth, between two places the camera sees. */
 vec4 thread(vec3 a, vec3 b, float along, float side, float pixels) {
   vec4 from = toScreen(a), to = toScreen(b);

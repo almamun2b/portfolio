@@ -7,6 +7,7 @@ export const BACKGROUNDS = [
   "loom",
   "orrery",
   "glass-web",
+  "code-web",
 ] as const;
 export type Background = (typeof BACKGROUNDS)[number];
 
@@ -40,6 +41,11 @@ export const BACKGROUND_INFO: Record<
     label: "Glass web",
     description:
       "Drifting points in a web, with knots, ribbons and drops of clear glass.",
+  },
+  "code-web": {
+    label: "Code web",
+    description:
+      "The same web with a developer's things in it: braces, servers, a database, cubes. Sparks run along the threads like data.",
   },
 };
 
