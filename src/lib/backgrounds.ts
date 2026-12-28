@@ -27,7 +27,7 @@ export const BACKGROUND_INFO: Record<
   murmuration: {
     label: "Murmuration",
     description:
-      "A flock of folded darts that turns as one over far, misty hills, and parts around the pointer.",
+      "A flock of folded darts that turns as one under rising stars, over folded mountains and still water.",
   },
   loom: {
     label: "Light loom",
