@@ -152,7 +152,7 @@ export const createScene: CreateScene = (canvas, { narrow }) => {
       const drawSun = () => {
         const size = SUN * middle.scale;
         aim(sun);
-        sun.set("uBody", middle.x, middle.y, size, 5);
+        sun.set("uBody", middle.x, middle.y, size, 3.6);
         sun.set("uShow", calm, 1, 2 / (size * height));
         drawSquare();
       };

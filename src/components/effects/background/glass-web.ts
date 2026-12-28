@@ -55,10 +55,13 @@ vec3 strand(float u, float turned) {
   return vec3(0.34 * cos(a), (u - 0.5) * 2.0, 0.34 * sin(a));
 }
 /** A tube of glass around a line. */
+/** The middle of the tube at this point: its slope points away from it. */
+vec3 hub;
 vec3 tube(vec3 here, vec3 ahead, float v, float width) {
   vec3 way = normalize(ahead - here);
   vec3 side = normalize(cross(way, vec3(0.13, 0.31, 0.94)));
   vec3 up = cross(way, side);
+  hub = here;
   return here + (side * cos(v * TAU) + up * sin(v * TAU)) * width;
 }
 vec3 surface(int kind, vec2 g, float own) {
@@ -87,21 +90,32 @@ void main() {
   int kind = int(aThing.w / 10.0);
   float size = aThing.w - float(kind) * 10.0;
   float own = fract(aThing.x * 0.37 + aThing.y * 0.71) * TAU;
-  vec3 p = surface(kind, aGrid, own);
-  // Its slope, from two neighbours. They lie inward at the poles and seams.
-  vec2 step_ = vec2(aGrid.x > 0.5 ? -0.004 : 0.004, aGrid.y > 0.5 ? -0.01 : 0.01);
-  vec3 normal = cross(
-    surface(kind, aGrid + vec2(step_.x, 0.0), own) - p,
-    surface(kind, aGrid + vec2(0.0, step_.y), own) - p
-  );
-  normal *= sign(step_.x * step_.y);
-  normal = length(normal) > 3e-6 ? normalize(normal) : normalize(p);
-
   // A narrow screen has the same things, closer together and a little smaller.
   float room = clamp(uScreen.x / 1.7, 0.3, 1.1);
   vec3 place = vec3(aThing.x * room, hang(aThing.y, 3.6, ${HEIGHT.toFixed(1)}), aThing.z);
   size *= mix(0.62, 1.0, smoothstep(0.4, 1.4, uScreen.x));
   place.y += 0.35 * sin(uTime * 0.31 + own);
+  // A thing outside the screen folds into one point, before the costly part.
+  vec4 middle = toScreen(toCamera(place));
+  float reach = size * 1.6 * uScreen.y;
+  if (abs(middle.y) > middle.w + reach || abs(middle.x) > middle.w + reach / uScreen.x) {
+    gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    return;
+  }
+  vec3 p = surface(kind, aGrid, own);
+  vec3 normal;
+  if (kind == ${String(KNOT)} || kind == ${String(STRAND)} || kind == ${String(OTHER_STRAND)})
+    normal = normalize(p - hub);
+  else {
+    // Its slope, from two neighbours. They lie inward at the poles and seams.
+    vec2 step_ = vec2(aGrid.x > 0.5 ? -0.004 : 0.004, aGrid.y > 0.5 ? -0.01 : 0.01);
+    normal = cross(
+      surface(kind, aGrid + vec2(step_.x, 0.0), own) - p,
+      surface(kind, aGrid + vec2(0.0, step_.y), own) - p
+    ) * sign(step_.x * step_.y);
+    normal = length(normal) > 3e-6 ? normalize(normal) : normalize(p);
+  }
+
   // It turns away a little when the pointer comes close.
   vec2 off = place.xy - hand();
   float near = exp(-dot(off, off) / 14.0) * uPointer.z;
@@ -178,7 +192,7 @@ const glass = (narrow: boolean): Layer => ({
   shape: {
     name: "aGrid",
     size: 2,
-    data: narrow ? grid(110, 14) : grid(180, 20),
+    data: narrow ? grid(90, 12) : grid(150, 16),
   },
   copies: {
     name: "aThing",

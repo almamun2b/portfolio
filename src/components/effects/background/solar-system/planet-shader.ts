@@ -166,7 +166,9 @@ void main() {
 
   float water = 0.0, lamps = 0.0;
   vec3 face;
-  if (kind == ${String(KINDS.mercury)}) face = mercury(q);
+  // Outside the ball there is no surface to work out.
+  if (ball <= 0.0) face = vec3(0.0);
+  else if (kind == ${String(KINDS.mercury)}) face = mercury(q);
   else if (kind == ${String(KINDS.venus)}) face = venus(q);
   else if (kind == ${String(KINDS.earth)}) face = earth(q, water, lamps);
   else if (kind == ${String(KINDS.mars)}) face = mars(q);
@@ -235,21 +237,24 @@ void main() {
   float pixel = uShow.z;
   float ball = smoothstep(1.0 + pixel, 1.0 - pixel, far);
   vec3 n = vec3(vAt, sqrt(max(0.0, 1.0 - far * far)));
-  // Hot gas rises, cools and sinks: the grain of the sun.
-  vec3 q = n * 3.2 + vec3(uTime * 0.03, 0.0, uTime * 0.02);
-  float grain = layers(q + layers(q * 1.7 - uTime * 0.04, 3) * 1.3, 5);
-  float spot = smoothstep(0.30, 0.22, layers(n * 2.3 + vec3(uTime * 0.012, 4.0, 1.0), 3));
-  vec3 fire = mix(vec3(0.95, 0.34, 0.05), vec3(1.0, 0.80, 0.32), smoothstep(0.28, 0.72, grain));
-  fire = mix(fire, vec3(1.0, 0.97, 0.80), smoothstep(0.62, 0.85, grain) * 0.8);
-  fire = mix(fire, vec3(0.36, 0.10, 0.03), spot * 0.7);
-  fire *= mix(0.72, 1.08, n.z);
+  vec3 fire = vec3(0.0);
+  if (ball > 0.0) {
+    // Hot gas rises, cools and sinks: the grain of the sun.
+    vec3 q = n * 3.2 + vec3(uTime * 0.03, 0.0, uTime * 0.02);
+    float grain = layers(q + layers(q * 1.7 - uTime * 0.04, 3) * 1.3, 5);
+    float spot = smoothstep(0.30, 0.22, layers(n * 2.3 + vec3(uTime * 0.012, 4.0, 1.0), 3));
+    fire = mix(vec3(0.95, 0.34, 0.05), vec3(1.0, 0.80, 0.32), smoothstep(0.28, 0.72, grain));
+    fire = mix(fire, vec3(1.0, 0.97, 0.80), smoothstep(0.62, 0.85, grain) * 0.8);
+    fire = mix(fire, vec3(0.36, 0.10, 0.03), spot * 0.7);
+    fire *= mix(0.72, 1.08, n.z);
+  }
 
   // The corona: long, faint rays that slowly change.
   float angle = atan(vAt.y, vAt.x);
-  float rays = layers(vec3(cos(angle) * 2.4, sin(angle) * 2.4, uTime * 0.05), 4);
+  float rays = ball < 1.0 ? layers(vec3(cos(angle) * 2.4, sin(angle) * 2.4, uTime * 0.05), 3) : 0.0;
   float out_ = max(0.0, far - 1.0);
   float glow = exp(-out_ * 7.0) * 0.75 + exp(-out_ * mix(3.4, 1.5, rays)) * 0.30;
-  glow *= smoothstep(5.0, 3.0, far) * (1.0 - ball);
+  glow *= smoothstep(3.6, 1.8, far) * (1.0 - ball);
   vec3 halo = mix(vec3(1.0, 0.46, 0.14), vec3(1.0, 0.80, 0.45), exp(-out_ * 5.0));
   color = vec4(fire, 1.0) * ball * uShow.x
     + vec4(halo * glow, glow * mix(0.9, 0.35, uDark)) * uShow.x;
