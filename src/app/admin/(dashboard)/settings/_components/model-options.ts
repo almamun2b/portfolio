@@ -1,8 +1,8 @@
 import type { Option } from "@/components/ui/select-menu";
 import {
+  byCompany,
   isPaid,
   modelName,
-  MODELS,
   PROVIDER_INFO,
   splitModelId,
   type ModelChoice,
@@ -10,49 +10,65 @@ import {
 } from "@/lib/assistant/models";
 import { NO_MODEL } from "@/lib/schemas/ai-models";
 
-const makerOf = (id: string) => {
+const infoOf = (id: string) => {
   const [provider] = splitModelId(id) ?? [];
-  return provider ? PROVIDER_INFO[provider].maker : "";
+  return provider ? PROVIDER_INFO[provider] : undefined;
 };
 
-/** The rows of the list: paid models, free ones, then those added on the page. */
+/**
+ * "OpenAI · Its small, cheap model · Paid". The search looks in here too, so
+ * every model says Free or Paid, and never the other word.
+ */
+export const describeModel = (
+  { id, about, paid }: ModelChoice,
+  more?: string | false,
+): string =>
+  [infoOf(id)?.maker, about, paid ? "Paid" : "Free", more]
+    .filter(Boolean)
+    .join(" · ");
+
+/** The rows of a list to choose one model from, company by company. */
 export function modelOptions(
-  more: readonly ModelChoice[],
+  list: readonly ModelChoice[],
   chosen: string,
   withKey: readonly ProviderName[],
   optional: boolean,
 ): Option[] {
-  const listed = new Set(MODELS.map(({ id }) => id));
-  const added = more.filter(({ id }) => !listed.has(id));
-  const known = [...MODELS, ...added];
-  const unknown =
-    chosen && chosen !== NO_MODEL && !known.some(({ id }) => id === chosen)
+  // The one in use may have come from elsewhere than the list.
+  const missing =
+    chosen && chosen !== NO_MODEL && !list.some(({ id }) => id === chosen)
       ? [{ id: chosen, label: modelName(chosen), paid: isPaid(chosen) }]
       : [];
-  const row = (
-    { id, label, about, paid }: ModelChoice,
-    group: string,
-  ): Option => {
-    const [provider] = splitModelId(id) ?? [];
-    const cost = listed.has(id) ? "" : paid ? "paid" : "free";
-    const missing =
-      provider && !withKey.includes(provider) ? "needs a key" : "";
-    return {
-      value: id,
-      label,
-      group,
-      description: [makerOf(id), about, cost, missing]
-        .filter(Boolean)
-        .join(" · "),
-    };
-  };
   return [
     ...(optional ? [{ value: NO_MODEL, label: "No backup" }] : []),
-    ...unknown.map((model) => row(model, "Chosen now")),
-    ...MODELS.filter(({ paid }) => paid).map((model) => row(model, "Paid")),
-    ...MODELS.filter(({ paid }) => !paid).map((model) =>
-      row(model, "Free, within the company's limits"),
-    ),
-    ...added.map((model) => row(model, `More from ${makerOf(model.id)}`)),
+    ...byCompany([...list, ...missing]).map((model) => {
+      const [provider] = splitModelId(model.id) ?? [];
+      return {
+        value: model.id,
+        label: model.label,
+        group: infoOf(model.id)?.label,
+        description: describeModel(
+          model,
+          provider && !withKey.includes(provider) && "Needs a key",
+        ),
+      };
+    }),
   ];
+}
+
+/** The rows of a company's own list. What the owner has already can't be added again. */
+export function offeredOptions(
+  offered: readonly ModelChoice[],
+  list: readonly ModelChoice[],
+): Option[] {
+  const mine = new Set(list.map(({ id }) => id));
+  return offered.map((model) => {
+    const added = mine.has(model.id);
+    return {
+      value: model.id,
+      label: model.label,
+      disabled: added,
+      description: describeModel(model, added && "Already on your list"),
+    };
+  });
 }

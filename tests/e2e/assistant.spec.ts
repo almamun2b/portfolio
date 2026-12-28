@@ -86,6 +86,22 @@ const deleteKey = async (page: Page, company: string) => {
   ).toBeVisible();
 };
 
+/** Takes a model off the list, if an earlier run left it there. */
+const removeModel = async (page: Page, company: string, model: string) => {
+  const group = page
+    .locator("details")
+    .filter({ has: page.locator("summary", { hasText: company }) });
+  // Also found while the company is folded up.
+  const row = group.getByText(model, { exact: true });
+  if ((await row.count()) === 0) return;
+  if ((await group.getAttribute("open")) === null)
+    await group.locator("summary").click();
+  await group.getByRole("button", { name: `Remove ${model}` }).click();
+  await page.getByRole("button", { name: "Remove model" }).click();
+  await expect(page.getByText(`${model} is off your list.`)).toBeVisible();
+  await expect(row).toHaveCount(0);
+};
+
 const chooseModel = async (page: Page, field: string, model: string) => {
   await page
     .getByRole("combobox", { name: new RegExp(`^${field}( \\(required\\))?$`) })
@@ -278,11 +294,23 @@ test("the owner chooses the model, tests it, and a backup steps in", async ({
   expect(await page.content()).not.toContain("e2e-openai-key");
 
   // One the site has never heard of, from the company's own list.
+  await removeModel(page, "OpenAI (ChatGPT)", "gpt-fake-new");
   await panel.getByLabel("Company").selectOption("openai");
   await panel.getByRole("button", { name: "Get all its models" }).click();
+  await panel.getByRole("combobox", { name: "Models from OpenAI" }).click();
   await expect(
-    page.getByText(/models from OpenAI are in the lists/),
-  ).toBeVisible();
+    page.getByRole("option", { name: /^gpt-6.2-sol/ }),
+  ).toBeDisabled();
+  await page
+    .getByRole("combobox", { name: "Search Models from OpenAI" })
+    .fill("new paid");
+  await page.getByRole("option", { name: /^gpt-fake-new/ }).click();
+  await expectAccessible(page);
+  await page.keyboard.press("Escape");
+  await panel.getByRole("button", { name: "Add 1 model" }).click();
+  await expect(page.getByText("gpt-fake-new added.")).toBeVisible();
+  // It is on the list for good, not only on this page.
+  await openModels(page);
   await chooseModel(page, "Main model", "gpt-fake-new");
   await chooseModel(page, "Backup", "Gemini 3.5 Flash-Lite");
   await chooseModel(page, "Second backup", "No backup");
@@ -334,6 +362,40 @@ test("the owner chooses the model, tests it, and a backup steps in", async ({
   await chooseModel(page, "Backup", "No backup");
   await page.getByRole("button", { name: "Save models" }).click();
   await expect(page.getByText(/Models saved/)).toBeVisible();
+  await removeModel(page, "OpenAI (ChatGPT)", "gpt-fake-new");
+});
+
+test("a model is added by its name, and what is wrong with it goes as you type", async ({
+  page,
+}) => {
+  await signIn(page);
+  const panel = await openModels(page);
+  await panel.getByLabel("Company").selectOption("deepseek");
+  await expect(
+    panel.getByRole("button", { name: "Get all its models" }),
+  ).toBeDisabled();
+  const name = panel.getByLabel("Or one by its name");
+  const add = panel.getByRole("button", { name: "Add model", exact: true });
+  await expect(name).not.toHaveAttribute("aria-invalid");
+  await add.click();
+  await expect(panel.getByText("Write the name of a model.")).toBeVisible();
+  await expect(name).toHaveAttribute("aria-invalid", "true");
+  await expectAccessible(page);
+  await name.pressSequentially("d");
+  await expect(panel.getByText("Write the name of a model.")).toHaveCount(0);
+  await expect(name).not.toHaveAttribute("aria-invalid");
+  await name.fill("deepseek-flash");
+  await add.click();
+  await expect(panel.getByText(/already on your list/)).toBeVisible();
+
+  const model = `deepseek-e2e-${Date.now().toString(36)}`;
+  await name.fill(model);
+  await name.press("Enter");
+  await expect(page.getByText(`${model} added.`)).toBeVisible();
+  await expect(name).toHaveValue("");
+  await page.setViewportSize({ width: 375, height: 700 });
+  await expectAccessible(page);
+  await removeModel(page, "DeepSeek", model);
 });
 
 test("nothing is sent to anyone while it is off", async ({ page }) => {

@@ -6,7 +6,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { TextField } from "@/components/forms/form-fields";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Card } from "@/components/ui/card";
-import type { AiModelsDTO, ModelChoice } from "@/lib/assistant/models";
+import type { AiModelsDTO } from "@/lib/assistant/models";
 import { NO_MODEL } from "@/lib/schemas/ai-models";
 import { updateAiModelsAction } from "@/server/modules/ai-models/ai-models.actions";
 import { ModelField } from "./model-field";
@@ -21,11 +21,9 @@ const BACKUPS = [
 
 /** Which model answers, and which ones step in for it. */
 export function AiModelsForm({
-  settings: { models, dailyLimit, keys },
-  more,
+  settings: { models, dailyLimit, keys, list },
 }: {
   settings: AiModelsDTO;
-  more: ModelChoice[];
 }) {
   const router = useRouter();
   const withKey = keys
@@ -55,7 +53,7 @@ export function AiModelsForm({
           name="mainModel"
           label="Main model"
           initial={models[0] ?? ""}
-          more={more}
+          list={list}
           withKey={withKey}
         />
         {BACKUPS.map(({ name, label }, i) => (
@@ -64,7 +62,7 @@ export function AiModelsForm({
             name={name}
             label={label}
             initial={models[i + 1] ?? NO_MODEL}
-            more={more}
+            list={list}
             withKey={withKey}
             optional
           />

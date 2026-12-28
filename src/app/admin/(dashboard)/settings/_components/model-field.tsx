@@ -42,14 +42,15 @@ export function ModelField({
   name,
   label,
   initial,
-  more,
+  list,
   withKey,
   optional = false,
 }: {
   name: string;
   label: string;
   initial: string;
-  more: ModelChoice[];
+  /** What there is to choose from. */
+  list: ModelChoice[];
   /** Companies with a key. */
   withKey: ProviderName[];
   optional?: boolean;
@@ -95,8 +96,8 @@ export function ModelField({
             name={name}
             label={label}
             searchable
-            searchPlaceholder="Search by name or company"
-            options={modelOptions(more, model, withKey, optional)}
+            searchPlaceholder="Search by name, company, free or paid"
+            options={modelOptions(list, model, withKey, optional)}
             value={model}
             onValueChange={setModel}
           />
