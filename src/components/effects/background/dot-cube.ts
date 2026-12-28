@@ -1,12 +1,13 @@
 // © Md Abdul Mamun
 
+import { fieldLayers, hollowCube, TURNING } from "./dot-field";
 import { createLayers } from "./gl-scene";
 import type { CreateScene } from "./stage";
 
 // Dot cube: a hollow cube of dots with a smaller one inside it. It turns slowly,
 // and now and then turns inside out: a wave runs through it, in which the inner
 // dots come out and the outer ones go in, until each cube is the other. Scrolling
-// does both too.
+// does both too. Around it is the space of dot-field.ts.
 
 /** Dots along an edge. */
 const SIDE = { wide: 12, narrow: 9 };
@@ -16,16 +17,10 @@ const SIDE = { wide: 12, narrow: 9 };
  * cube they begin in (0 is the inner one).
  */
 export function cubeDots(side: number): Float32Array {
-  const dots: number[] = [];
-  const at = (i: number) => (i / (side - 1)) * 2 - 1;
-  const edge = (i: number) => i === 0 || i === side - 1;
-  for (const cube of [0, 1])
-    for (let i = 0; i < side; i++)
-      for (let j = 0; j < side; j++)
-        for (let k = 0; k < side; k++)
-          if (edge(i) || edge(j) || edge(k))
-            dots.push(at(i), at(j), at(k), cube);
-  return Float32Array.from(dots);
+  const dots = hollowCube(side);
+  return Float32Array.from(
+    [0, 1].flatMap((cube) => dots.flatMap((dot) => [...dot, cube])),
+  );
 }
 
 const VERTEX = /* glsl */ `
@@ -34,10 +29,10 @@ in vec4 aDot;
 out vec2 vAt;
 out float vHue;
 out float vLight;
-
+${TURNING}
 /** How far out a dot is: 0 on the inner cube, 1 on the outer one. */
 float outward(vec4 dot_) {
-  float t = uTime / 16.0 + uScroll * 0.45;
+  float t = turning();
   // The wave comes from one corner, and then the cube rests for a while.
   float late = 0.5 + dot(dot_.xyz, vec3(0.2, 0.17, 0.13));
   float way = smoothstep(0.0, 1.0, (fract(t) - 0.35 - late * 0.35) / 0.3);
@@ -55,11 +50,7 @@ void main() {
   at.xz *= turn(0.6 + uTime * 0.06 + uScroll * 0.8);
 
   vec3 seen = toCamera(at);
-  // Beside the text, first on one side and then on the other. A phone has no
-  // room beside it, so there it is below.
-  float wide = smoothstep(0.8, 1.5, uScreen.x);
-  seen.x += 5.4 * wide * cos(uScroll * 0.75);
-  seen.y -= 3.4 * (1.0 - wide) * cos(uScroll * 0.75);
+  seen.xy += beside();
 
   float near = nearHand(seen, 2.0);
   seen.xy += (handAt(seen.z) - seen.xy) * near * 0.1;
@@ -96,6 +87,7 @@ export const createScene: CreateScene = (canvas, { narrow }) =>
   createLayers(
     canvas,
     [
+      ...fieldLayers(narrow),
       {
         vertex: VERTEX,
         fragment: FRAGMENT,
