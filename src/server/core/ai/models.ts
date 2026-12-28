@@ -1,37 +1,52 @@
 import "server-only";
 import { wrapLanguageModel, type EmbeddingModel } from "ai";
-import { env } from "@/env";
+import { splitModelId, type ProviderName } from "@/lib/assistant/models";
 import { firstThatAnswers, type ChatModel } from "./fallback";
-import { hasKey, PROVIDERS, splitModelId } from "./providers";
+import { withoutExtras } from "./plain-request";
+import { googleEmbedding, languageModel } from "./providers";
 
-// Which models do the work. The rest of the app asks for "the chat model" and
-// "the embedding model" and never names one.
+// Makes models out of names and keys. Which ones do the work is chosen in
+// Settings › AI models (src/server/modules/ai-models).
 
-const chatModel = (id: string): ChatModel => {
-  const [provider, model] = splitModelId(id);
-  // Named after its setting, so logs and the admin say which one it was.
+// Most models have no "minimal" thinking; the packages then take the next level
+// and would say so in the log at every question.
+globalThis.AI_SDK_LOG_WARNINGS = false;
+
+export type Keys = Partial<Record<ProviderName, string>>;
+
+export const hasKey = (id: string, keys: Keys): boolean => {
+  const [provider] = splitModelId(id) ?? [];
+  return provider !== undefined && Boolean(keys[provider]);
+};
+
+function chatModel(id: string, keys: Keys): ChatModel | null {
+  const [provider, model] = splitModelId(id) ?? [];
+  const key = provider && keys[provider];
+  if (!key || !model) return null;
   return wrapLanguageModel({
-    model: PROVIDERS[provider].create().languageModel(model),
-    middleware: [],
+    model: languageModel(provider, model, key),
+    middleware: withoutExtras,
+    // Named after its setting, so logs and the admin say which one it was.
     providerId: provider,
     modelId: model,
   });
-};
+}
 
-/** The chat models that have a key, the main one first. */
-export const chatModelIds = (): string[] =>
-  [...new Set([env.ASSISTANT_CHAT_MODEL, env.ASSISTANT_FALLBACK_MODEL])].filter(
-    hasKey,
-  );
-
-/** Null without any key. */
-export function getChatModel(): ChatModel | null {
-  const [first, ...others] = chatModelIds().map(chatModel);
+/** One model out of these, in this order. Null when none of them has a key. */
+export function createChatModel(
+  ids: readonly string[],
+  keys: Keys,
+): ChatModel | null {
+  const [first, ...others] = [...new Set(ids)]
+    .map((id) => chatModel(id, keys))
+    .filter((model) => model !== null);
   return first ? firstThatAnswers([first, ...others]) : null;
 }
 
 /** The size of the vectors, fixed by the column `assistant.passage.embedding`. */
 export const DIMENSIONS = 768;
+/** Not a setting: another model's vectors would mean embedding the whole site again. */
+const EMBEDDING_MODEL = "gemini-embedding-2";
 
 export interface Embedder {
   model: Exclude<EmbeddingModel, string>;
@@ -39,13 +54,11 @@ export interface Embedder {
   id: string;
 }
 
-/** Null without a key: the assistant then searches by words only. */
-export function getEmbedder(): Embedder | null {
-  const id = env.ASSISTANT_EMBEDDING_MODEL;
-  if (!hasKey(id)) return null;
-  const [provider, model] = splitModelId(id);
-  return {
-    model: PROVIDERS[provider].create().embeddingModel(model),
-    id: `${id}@${String(DIMENSIONS)}`,
-  };
-}
+/** Null without Google's key: the assistant then searches by words only. */
+export const createEmbedder = ({ google }: Keys): Embedder | null =>
+  google
+    ? {
+        model: googleEmbedding(EMBEDDING_MODEL, google),
+        id: `google:${EMBEDDING_MODEL}@${String(DIMENSIONS)}`,
+      }
+    : null;

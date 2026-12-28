@@ -1,10 +1,10 @@
 import "server-only";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type { ChatStateDTO } from "@/lib/assistant/chat";
-import { getChatModel, getEmbedder } from "@/server/core/ai/models";
 import { AppError } from "@/server/core/errors/app-error";
 import { defer } from "@/server/core/defer";
 import { logger } from "@/server/core/logger";
+import { getChatModelIds, getModels } from "../ai-models/ai-models.reader";
 import { getAssistantEnabled, getProfile } from "../content/profile.service";
 import { streamAnswer } from "./assistant.answer";
 import { countQuestion } from "./assistant.limits";
@@ -36,7 +36,8 @@ const newToken = () => randomBytes(32).toString("base64url");
 export async function getChatState(
   token: string | undefined,
 ): Promise<ChatStateDTO> {
-  const available = (await getAssistantEnabled()) && getChatModel() !== null;
+  const available =
+    (await getAssistantEnabled()) && (await getChatModelIds()).length > 0;
   if (!available || !token) return { available, turns: [] };
   const conversation = await chat.findConversation(hashOf(token), SHOWN);
   return {
@@ -71,7 +72,7 @@ export async function ask(
   signal: AbortSignal,
 ) {
   if (!(await getAssistantEnabled())) throw AppError.notFound("Not found.");
-  const model = getChatModel();
+  const { chat: model, embedder } = await getModels();
   if (!model)
     throw AppError.unavailable("The assistant isn't available right now.");
   await countQuestion();
@@ -96,7 +97,7 @@ export async function ask(
       history,
       owner: { name: profile.name, shortName: profile.shortName },
       model,
-      embedder: getEmbedder(),
+      embedder,
       signal,
     },
     async ({ text, ...answer }) => {

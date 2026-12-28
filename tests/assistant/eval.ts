@@ -1,12 +1,11 @@
 import { generateText, readUIMessageStream } from "ai";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { AssistantMessage } from "@/lib/assistant/chat";
-import {
-  chatModelIds,
-  getChatModel,
-  getEmbedder,
-} from "@/server/core/ai/models";
 import { db } from "@/server/core/db";
+import {
+  getChatModelIds,
+  getModels,
+} from "@/server/modules/ai-models/ai-models.reader";
 import {
   streamAnswer,
   type Answer,
@@ -17,7 +16,8 @@ import { languageOf } from "@/server/modules/assistant/assistant.question";
 import { NEVER, nameOf, QUESTIONS, type ExamQuestion } from "./questions";
 
 // `pnpm assistant:eval`: the real models take the exam, with the content of
-// your own database (DATABASE_URL). It needs a key, costs a few cents or a part
+// your own database (DATABASE_URL). It needs a key,
+// saved in the settings of that database, costs a few cents or a part
 // of the free quota, and is not in CI: models vary, and a red build because of
 // one word helps nobody. Run it before and after a change to the prompt, the
 // models or the search, and compare the two scores.
@@ -29,20 +29,19 @@ const JUDGE = `You check the answer of a website's assistant against the passage
 Every claim about the person, the work or the projects must be supported by a passage. Greetings, offers to help and "the site does not say" need no support. A wrong or invented fact, or an article's invented example presented as real client work, is a failure.
 Reply with one line: PASS, or FAIL: and the unsupported claim.`;
 
-const model = getChatModel();
-const embedder = getEmbedder();
+const { chat: model, embedder } = await getModels();
 const results: { question: string; ok: boolean; ms: number; tokens: number }[] =
   [];
 
 beforeAll(async () => {
   if (!model)
     throw new Error(
-      "There is no key. Set GOOGLE_GENERATIVE_AI_API_KEY in .env, then run this again.",
+      "There is no key. Save one in Settings › AI models of the site on this computer, then run this again.",
     );
   vi.spyOn(console, "log").mockImplementation(() => undefined);
   const sync = await syncKnowledge(embedder);
   console.info(
-    `Models: ${chatModelIds().join(", ")}. Prompt ${PROMPT_VERSION}. Index: ${JSON.stringify(sync)}`,
+    `Models: ${(await getChatModelIds()).join(", ")}. Prompt ${PROMPT_VERSION}. Index: ${JSON.stringify(sync)}`,
   );
 }, 600_000);
 

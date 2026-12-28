@@ -36,9 +36,10 @@ const state = vi.hoisted((): State => ({
   enabled: true,
   ip: "203.0.113.1",
 }));
-vi.mock("@/server/core/ai/models", async (original) => ({
-  ...(await original<object>()),
-  getChatModel: () => state.model,
+vi.mock("@/server/modules/ai-models/ai-models.reader", () => ({
+  getChatModelIds: () => Promise.resolve(state.model ? ["test:model"] : []),
+  getModels: () => Promise.resolve({ chat: state.model, embedder: null }),
+  getDailyLimit: () => Promise.resolve(300),
 }));
 vi.mock("@/server/modules/content/profile.service", async (original) => ({
   ...(await original<object>()),

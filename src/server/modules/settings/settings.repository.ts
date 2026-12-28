@@ -12,12 +12,22 @@ export async function read(key: SettingKey): Promise<unknown> {
   return row?.value;
 }
 
+/** Those of these that were saved. */
+export const readMany = (keys: SettingKey[]) =>
+  db.siteSetting.findMany({ where: { key: { in: keys } } });
+
 export const write = (key: SettingKey, value: Prisma.InputJsonValue, tx: Tx) =>
   tx.siteSetting.upsert({
     where: { key },
     create: { key, value },
     update: { value },
   });
+
+/** False when it was not there. */
+export async function remove(key: SettingKey, tx: Tx): Promise<boolean> {
+  const { count } = await tx.siteSetting.deleteMany({ where: { key } });
+  return count > 0;
+}
 
 /** When any of these was last saved. */
 export async function lastChange(keys: SettingKey[]): Promise<Date | null> {

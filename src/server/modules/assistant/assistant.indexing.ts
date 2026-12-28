@@ -1,11 +1,12 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import { getEmbedder, type Embedder } from "@/server/core/ai/models";
+import type { Embedder } from "@/server/core/ai/models";
 import { logger } from "@/server/core/logger";
 import { transaction } from "@/server/core/transaction";
 import { embedPassages } from "./assistant.embedding";
 import { collectDocuments, type SourceDocument } from "./assistant.sources";
 import * as knowledge from "./knowledge.repository";
+import { getModels } from "../ai-models/ai-models.reader";
 import { readAssistantEnabled } from "../settings/settings.model";
 import { splitSections, type Passage } from "./split";
 
@@ -122,8 +123,9 @@ async function run(embedder: Embedder | null): Promise<SyncReport> {
  * again before it stops.
  */
 export async function syncKnowledge(
-  embedder: Embedder | null = getEmbedder(),
+  given?: Embedder | null,
 ): Promise<SyncOutcome> {
+  const embedder = given === undefined ? (await getModels()).embedder : given;
   await knowledge.requestSync();
   if (!(await knowledge.takeLease(LEASE_SECONDS))) return { status: "busy" };
   try {

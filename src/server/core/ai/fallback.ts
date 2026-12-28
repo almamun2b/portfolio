@@ -1,6 +1,7 @@
 import "server-only";
 import { wrapLanguageModel } from "ai";
 import { logger } from "@/server/core/logger";
+import { messageOf } from "./problem";
 
 export type ChatModel = ReturnType<typeof wrapLanguageModel>;
 type StreamResult = Awaited<ReturnType<ChatModel["doStream"]>>;
@@ -89,7 +90,7 @@ export function firstThatAnswers(
         failure = error;
         logger.warn("ai.model_failed", {
           model: `${model.provider}:${model.modelId}`,
-          reason: error instanceof Error ? error.message : String(error),
+          reason: messageOf(error),
         });
       }
     }

@@ -54,6 +54,13 @@ const HANDOVER = {
 const FAILED = "Something went wrong on my side. Please try again.";
 const TEXT_ID = "answer";
 
+/** The same for every model; the test in Settings uses them too. */
+export const ANSWER_SETTINGS = {
+  reasoning: "minimal",
+  // Includes what it thinks before it writes, which some models always do.
+  maxOutputTokens: 3_000,
+} as const;
+
 type Writer = UIMessageStreamWriter<AssistantMessage>;
 
 /** Searches, asks the model, and passes its words on as they come. Fills `answer` on the way, so what was said before a failure is known. */
@@ -84,8 +91,7 @@ async function writeAnswer(
       new Date().toISOString().slice(0, 10),
     ),
     tools: TOOLS,
-    reasoning: "minimal",
-    maxOutputTokens: 1_500,
+    ...ANSWER_SETTINGS,
     maxRetries: 1,
     abortSignal: signal,
     timeout: { totalMs: 45_000, chunkMs: 15_000 },

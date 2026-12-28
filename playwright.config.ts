@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import { env } from "./src/env-node";
-import { ASSISTANT_ENV, FAKE_GEMINI_PORT } from "./tests/e2e/assistant-server";
+import { ASSISTANT_ENV, FAKE_MODELS_PORT } from "./tests/e2e/assistant-server";
 
 // Use E2E_BASE_URL for an existing server; otherwise Playwright starts standalone.
 const port = 3100;
@@ -55,8 +55,8 @@ export default defineConfig({
     : {
         webServer: [
           {
-            command: `tsx tests/e2e/fake-gemini.ts ${String(FAKE_GEMINI_PORT)}`,
-            url: `http://127.0.0.1:${String(FAKE_GEMINI_PORT)}`,
+            command: `tsx tests/e2e/fake-models.ts ${String(FAKE_MODELS_PORT)}`,
+            url: `http://127.0.0.1:${String(FAKE_MODELS_PORT)}`,
             reuseExistingServer: !env.CI,
           },
           {

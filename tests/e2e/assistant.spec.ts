@@ -16,7 +16,7 @@ import {
 } from "./helpers";
 
 // Turns the assistant on for everybody, so it runs after the other tests
-// (playwright.config.ts). The model behind it is tests/e2e/fake-gemini.ts.
+// (playwright.config.ts). The model behind it is tests/e2e/fake-models.ts.
 test.describe.configure({ mode: "serial", timeout: 90_000 });
 test.skip(!EMAIL || !PASSWORD, "needs a seeded admin");
 test.skip(Boolean(env.E2E_BASE_URL), "needs the stand-in for the model");

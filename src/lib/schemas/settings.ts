@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { ProviderName } from "@/lib/assistant/models";
 import { BACKGROUNDS, DEFAULT_BACKGROUND } from "@/lib/backgrounds";
 import { isPrivateMediaUrl } from "@/lib/media/pathname";
 import { MEDIA_DRIVERS } from "@/lib/media/storage-config";
@@ -13,8 +14,11 @@ export const SETTING_KEYS = [
   "storage",
   "editors",
   "background",
+  "aiModels",
 ] as const;
-export type SettingKey = (typeof SETTING_KEYS)[number];
+/** Each company's API key has a row of its own, so two saves can't undo each other. */
+export type SettingKey =
+  (typeof SETTING_KEYS)[number] | `aiKey.${ProviderName}`;
 
 export const assistantEnabledSchema = z.boolean().default(false);
 export const updateAssistantSchema = z.object({

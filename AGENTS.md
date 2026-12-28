@@ -66,7 +66,7 @@ pnpm exec prisma migrate status
 
 E2e tests share one admin session (`signIn()` in `tests/e2e/helpers.ts`): the site allows 30 sign-ins in 15 minutes from one address. Sign in by the form only to test signing in or out.
 
-Tests: `pnpm test` (Vitest, `tests/unit`; a single test is `pnpm test tests/unit/dates.test.ts -t "name"`) and `pnpm test:e2e` (Playwright + axe smoke tests in `tests/e2e`, run against the standalone build, so `pnpm build` first or set `E2E_BASE_URL`; a single test is `pnpm test:e2e tests/e2e/smoke.spec.ts -g "name"`). `pnpm test:assistant` runs the assistant against a real Postgres (it makes and drops databases of its own on the server of `DATABASE_URL`). All of them run in CI; `pnpm assistant:eval` (real models, needs a key) does not. In e2e, `tests/e2e/fake-gemini.ts` stands in for the model.
+Tests: `pnpm test` (Vitest, `tests/unit`; a single test is `pnpm test tests/unit/dates.test.ts -t "name"`) and `pnpm test:e2e` (Playwright + axe smoke tests in `tests/e2e`, run against the standalone build, so `pnpm build` first or set `E2E_BASE_URL`; a single test is `pnpm test:e2e tests/e2e/smoke.spec.ts -g "name"`). `pnpm test:assistant` runs the assistant against a real Postgres (it makes and drops databases of its own on the server of `DATABASE_URL`). All of them run in CI; `pnpm assistant:eval` (real models, needs a key) does not. In e2e, `tests/e2e/fake-models.ts` stands in for the model.
 
 Tooling is pinned on purpose: **ESLint 9** (the plugins inside `eslint-config-next` don't support ESLint 10 yet) and **TypeScript `~6.0`** (typescript-eslint doesn't support TypeScript 7 yet). Don't bump either major until `eslint-config-next` and `typescript-eslint` support it.
 

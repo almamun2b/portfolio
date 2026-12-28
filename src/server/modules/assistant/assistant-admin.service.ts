@@ -6,11 +6,11 @@ import type {
 } from "@/lib/assistant/admin";
 import type { Paginated } from "@/lib/dto";
 import type { QuestionListParams } from "@/lib/schemas/assistant";
-import { chatModelIds, getEmbedder } from "@/server/core/ai/models";
 import { writeAudit } from "@/server/core/audit";
 import { AppError } from "@/server/core/errors/app-error";
 import { transaction } from "@/server/core/transaction";
 import { assertAccess, requireAccess } from "@/server/modules/auth/auth.guard";
+import { getChatModelIds, getModels } from "../ai-models/ai-models.reader";
 import { syncKnowledge, type SyncOutcome } from "./assistant.indexing";
 import { problemSchema, toConversationDTO, toQuestionDTO } from "./chat.model";
 import * as chat from "./chat.repository";
@@ -25,15 +25,18 @@ const DAYS = 30;
 export async function getAssistantStatus(): Promise<AssistantStatusDTO> {
   await requireAccess("assistant");
   const since = new Date(Date.now() - DAYS * 24 * 60 * 60 * 1000);
-  const [vectors, index, sync, usage] = await Promise.all([
-    knowledge.hasVectors(),
-    knowledge.countIndex(),
-    knowledge.readSync(),
-    chat.countUsage(since),
-  ]);
-  const embedder = getEmbedder();
+  const [vectors, index, sync, usage, models, { embedder }] = await Promise.all(
+    [
+      knowledge.hasVectors(),
+      knowledge.countIndex(),
+      knowledge.readSync(),
+      chat.countUsage(since),
+      getChatModelIds(),
+      getModels(),
+    ],
+  );
   return {
-    models: chatModelIds(),
+    models,
     embedding: embedder?.id.replace(/@\d+$/, "") ?? null,
     vectors,
     ...index,

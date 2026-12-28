@@ -1,42 +1,62 @@
 import "server-only";
+import { createAnthropic } from "@ai-sdk/anthropic";
 import { createGoogle } from "@ai-sdk/google";
+import { createGroq } from "@ai-sdk/groq";
+import { createOpenAI } from "@ai-sdk/openai";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
+import { defaultSettingsMiddleware, wrapLanguageModel } from "ai";
 import { env } from "@/env";
+import type { ProviderName } from "@/lib/assistant/models";
 
-// The companies whose models can be used. Another one is an entry here, its
-// name in the model settings of src/env.ts, and its key.
+// How to reach each company. What people see of them is in
+// src/lib/assistant/models.ts.
 
-export const PROVIDERS = {
-  google: {
-    label: "Google Gemini",
-    keyName: "GOOGLE_GENERATIVE_AI_API_KEY",
-    key: () => env.GOOGLE_GENERATIVE_AI_API_KEY,
-    create: () =>
-      createGoogle({
-        apiKey: env.GOOGLE_GENERATIVE_AI_API_KEY,
-        baseURL: env.GOOGLE_GENERATIVE_AI_BASE_URL,
+const ADDRESSES: Record<ProviderName, string> = {
+  openai: "https://api.openai.com/v1",
+  anthropic: "https://api.anthropic.com/v1",
+  google: "https://generativelanguage.googleapis.com/v1beta",
+  groq: "https://api.groq.com/openai/v1",
+  openrouter: "https://openrouter.ai/api/v1",
+};
+
+/** The tests put a stand-in there, one folder for each company. */
+export const addressOf = (provider: ProviderName): string =>
+  env.AI_BASE_URL ? `${env.AI_BASE_URL}/${provider}` : ADDRESSES[provider];
+
+const access = (provider: ProviderName, apiKey: string) => ({
+  apiKey,
+  baseURL: addressOf(provider),
+});
+
+type LanguageModel = Parameters<typeof wrapLanguageModel>[0]["model"];
+
+const LANGUAGE_MODELS: Record<
+  ProviderName,
+  (model: string, apiKey: string) => LanguageModel
+> = {
+  openai: (model, key) =>
+    wrapLanguageModel({
+      model: createOpenAI(access("openai", key)).languageModel(model),
+      // OpenAI would otherwise keep every question and answer for 30 days.
+      middleware: defaultSettingsMiddleware({
+        settings: { providerOptions: { openai: { store: false } } },
       }),
-  },
-  openrouter: {
-    label: "OpenRouter",
-    keyName: "OPENROUTER_API_KEY",
-    key: () => env.OPENROUTER_API_KEY,
-    create: () =>
-      createOpenRouter({
-        apiKey: env.OPENROUTER_API_KEY,
-        baseURL: env.OPENROUTER_BASE_URL,
-      }),
-  },
-} as const;
+    }),
+  anthropic: (model, key) =>
+    createAnthropic(access("anthropic", key)).languageModel(model),
+  google: (model, key) =>
+    createGoogle(access("google", key)).languageModel(model),
+  groq: (model, key) => createGroq(access("groq", key)).languageModel(model),
+  openrouter: (model, key) =>
+    createOpenRouter(access("openrouter", key)).languageModel(model),
+};
 
-export type ProviderName = keyof typeof PROVIDERS;
+export const languageModel = (
+  provider: ProviderName,
+  model: string,
+  apiKey: string,
+): LanguageModel => LANGUAGE_MODELS[provider](model, apiKey);
 
-/** "openrouter:maker/model:free" is OpenRouter's "maker/model:free". */
-export function splitModelId(id: string): [ProviderName, string] {
-  const at = id.indexOf(":");
-  // src/env.ts lets no other provider through.
-  return [id.slice(0, at) as ProviderName, id.slice(at + 1)];
-}
-
-export const hasKey = (id: string): boolean =>
-  Boolean(PROVIDERS[splitModelId(id)[0]].key());
+/** Only Google's: the column in the database is made for its vectors. */
+export const googleEmbedding = (model: string, apiKey: string) =>
+  createGoogle(access("google", apiKey)).embeddingModel(model);

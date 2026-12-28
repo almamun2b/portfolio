@@ -5,6 +5,7 @@ import { AppError } from "@/server/core/errors/app-error";
 import { logger } from "@/server/core/logger";
 import { consume } from "@/server/core/rate-limit";
 import { getClientIp } from "@/server/core/request-context";
+import { getDailyLimit } from "../ai-models/ai-models.reader";
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -46,7 +47,7 @@ export async function countQuestion(): Promise<void> {
     },
     {
       key: "chat:everyone",
-      limit: env.ASSISTANT_DAILY_LIMIT,
+      limit: await getDailyLimit(),
       window: DAY,
       message:
         "I have answered all the questions I can for today. The contact details below reach a person.",

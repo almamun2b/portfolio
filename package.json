@@ -35,7 +35,10 @@
     "lighthouse": "pnpm dlx @lhci/cli@0.18.0 autorun"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "4.0.129",
     "@ai-sdk/google": "^4.0.149",
+    "@ai-sdk/groq": "4.0.102",
+    "@ai-sdk/openai": "4.0.145",
     "@ai-sdk/react": "^4.0.216",
     "@node-rs/argon2": "2.2.2",
     "@openrouter/ai-sdk-provider": "^3.1.0",

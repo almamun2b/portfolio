@@ -41,6 +41,13 @@ export interface ConversationDTO {
   turns: ConversationTurnDTO[];
 }
 
+/** What a model answered when it was tried out in Settings. */
+export interface ModelCheckDTO {
+  text: string;
+  firstWordMs: number;
+  totalMs: number;
+}
+
 export interface AssistantStatusDTO {
   /** Those with a key, the main one first. */
   models: string[];

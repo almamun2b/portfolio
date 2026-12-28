@@ -5,7 +5,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { firstThatAnswers, type ChatModel } from "@/server/core/ai/fallback";
-import { splitModelId } from "@/server/core/ai/providers";
+import { splitModelId } from "@/lib/assistant/models";
+import { createChatModel, createEmbedder } from "@/server/core/ai/models";
+import { updateAiModelsSchema } from "@/lib/schemas/ai-models";
 
 const usage = {
   inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
@@ -75,6 +77,11 @@ describe("splitModelId", () => {
       "maker/model:free",
     ]);
   });
+
+  it("knows no other company", () => {
+    for (const id of ["gemini", "someone:model", "openai:", ":model"])
+      expect(splitModelId(id)).toBeNull();
+  });
 });
 
 describe("firstThatAnswers", () => {
@@ -135,42 +142,40 @@ describe("firstThatAnswers", () => {
 });
 
 describe("the models of the settings", () => {
-  const load = async (vars: Record<string, string>) => {
-    for (const name of ["GOOGLE_GENERATIVE_AI_API_KEY", "OPENROUTER_API_KEY"])
-      vi.stubEnv(name, "");
-    for (const [name, value] of Object.entries(vars)) vi.stubEnv(name, value);
-    vi.resetModules();
-    return import("@/server/core/ai/models");
-  };
-  afterEach(() => {
-    vi.unstubAllEnvs();
+  const ids = ["google:gemini-3.5-flash-lite", "openrouter:openrouter/free"];
+
+  it("has none without a key", () => {
+    expect(createChatModel(ids, {})).toBeNull();
+    expect(createEmbedder({ openai: "key" })).toBeNull();
   });
 
-  it("has none without a key", async () => {
-    const models = await load({});
-    expect(models.getChatModel()).toBeNull();
-    expect(models.getEmbedder()).toBeNull();
+  it("uses what has a key, the main one first", () => {
+    const both = { google: "key", openrouter: "key" };
+    expect(createChatModel(ids, both)?.modelId).toBe("gemini-3.5-flash-lite");
+    expect(createChatModel(ids, { openrouter: "key" })?.modelId).toBe(
+      "openrouter/free",
+    );
+    expect(createEmbedder(both)?.id).toBe("google:gemini-embedding-2@768");
   });
 
-  it("uses what has a key, the main one first", async () => {
-    const both = await load({
-      GOOGLE_GENERATIVE_AI_API_KEY: " key\n",
-      OPENROUTER_API_KEY: "key",
+  it("can be chosen once each, and the backups can be left out", () => {
+    const [mainModel = ""] = ids;
+    const parse = (more: object) =>
+      updateAiModelsSchema.safeParse({ mainModel, dailyLimit: "50", ...more });
+    expect(parse({ firstBackup: "", secondBackup: "" }).data).toEqual({
+      mainModel,
+      firstBackup: "",
+      secondBackup: "",
+      dailyLimit: 50,
     });
-    expect(both.chatModelIds()).toEqual([
-      "google:gemini-3.5-flash-lite",
-      "openrouter:openrouter/free",
+    expect(parse({ firstBackup: mainModel }).error?.issues[0]?.path).toEqual([
+      "firstBackup",
     ]);
-    expect(both.getEmbedder()?.id).toBe("google:gemini-embedding-2@768");
-
-    const one = await load({ OPENROUTER_API_KEY: "key" });
-    expect(one.getChatModel()?.modelId).toBe("openrouter/free");
-    expect(one.getEmbedder()).toBeNull();
-  });
-
-  it("refuses a provider it doesn't know", async () => {
-    await expect(
-      load({ ASSISTANT_CHAT_MODEL: "gemini-3.5-flash-lite" }),
-    ).rejects.toThrow("provider:model");
+    expect(
+      parse({ firstBackup: ids[1], secondBackup: ids[1] }).error?.issues[0]
+        ?.path,
+    ).toEqual(["secondBackup"]);
+    expect(parse({ mainModel: "someone:model" }).success).toBe(false);
+    expect(parse({ dailyLimit: "0" }).success).toBe(false);
   });
 });

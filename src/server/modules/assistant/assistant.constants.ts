@@ -5,6 +5,7 @@ import { CACHE_TAGS, type MutationTags } from "@/server/core/cache";
 export const assistantTags = {
   ask: () => [],
   rate: () => [],
+  testModel: () => [],
   sync: () => [CACHE_TAGS.AUDIT, CACHE_TAGS.DASHBOARD],
   removeConversation: () => [CACHE_TAGS.AUDIT, CACHE_TAGS.DASHBOARD],
 } satisfies MutationTags;
