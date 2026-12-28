@@ -1,5 +1,11 @@
 import { test, type APIRequestContext, type Page } from "@playwright/test";
-import { BACKGROUNDS, type Background } from "../../src/lib/backgrounds";
+import { env } from "../../src/env-node";
+import {
+  BACKGROUNDS,
+  BACKGROUND_INFO,
+  type Background,
+} from "../../src/lib/backgrounds";
+import { OWNER_NAME } from "../../src/lib/owner";
 import {
   EMAIL,
   PASSWORD,
@@ -110,6 +116,18 @@ test("a page loads the code of its own background only", async ({ page }) => {
   };
   expect(await three("constellation")).toBe(true);
   expect(await three("orrery")).toBe(false);
+});
+
+test("every background names its owner and the site", async ({ page }) => {
+  for (const scene of BACKGROUNDS) {
+    await choose(scene);
+    await page.goto("/contact");
+    await ready(page);
+    await expect(page.locator("canvas[data-scene]"), scene).toHaveAttribute(
+      "data-copyright",
+      `${BACKGROUND_INFO[scene].label} © ${OWNER_NAME} · ${env.SITE_URL}`,
+    );
+  }
 });
 
 // Constellation draws with three.js, which countFrames() doesn't see.
