@@ -234,14 +234,15 @@ CI দুটোই প্রমাণ করে: `quality` job চলে pgvecto
 
 কোন model উত্তর দেবে, কার key, দিনে কত প্রশ্ন: সব `/admin/settings` → **AI models**-এ। Env বা deploy লাগে না, save করলে পরের প্রশ্ন থেকেই নতুন model।
 
-| কী                  | কোথায় রাখা                                                                                |
-| ------------------- | ----------------------------------------------------------------------------------------- |
-| Company-র তালিকা    | `src/lib/assistant/models.ts`-এর `PROVIDERS`: OpenAI, Anthropic, Google, Groq, OpenRouter |
-| শুরুর model-এর তালিকা | একই file-এর `MODELS`: paid ওপরে, free নিচে                                                |
-| যা বাছা হয়েছে       | `SiteSetting` table, `aiModels` row                                                       |
-| Key                 | `SiteSetting` table, প্রতি company-র এক row, encrypt করা                                   |
+| কী                  | কোথায় রাখা                                                                                                |
+| ------------------- | --------------------------------------------------------------------------------------------------------- |
+| Company-র তালিকা    | `src/lib/assistant/models.ts`-এর `PROVIDERS`: OpenAI, Anthropic, Google, DeepSeek, Qwen, Groq, OpenRouter |
+| শুরুর model-এর তালিকা | একই file-এর `MODELS`, company ধরে সাজানো                                                                  |
+| যা বাছা হয়েছে       | `SiteSetting` table, `aiModels` row                                                                       |
+| তোমার নিজের তালিকা  | `SiteSetting` table, `aiModelList` row। না বদলালে শুরুর তালিকাটাই চলে                                       |
+| Key                 | `SiteSetting` table, প্রতি company-র এক row, encrypt করা                                                   |
 
-Model-এর নাম `provider:model` আকারে, যেমন `google:gemini-3.5-flash-lite`। তালিকায় নেই এমন model-ও চলে: **More models**-এ company-র চালু তালিকা আনো, বা নাম লিখে দাও। নতুন company মানে `providers.ts`-এ কয়েক লাইন।
+Model-এর নাম `provider:model` আকারে, যেমন `google:gemini-3.5-flash-lite`। তালিকায় নেই এমন model-ও চলে: **Your models**-এ company বেছে **Get all its models** চাপো, search করে টিক দাও, **Add** করো। তখনই save হয়। নাম জানা থাকলে নাম লিখেও যোগ করা যায়। যেটা এখন কাজ করছে সেটা তালিকা থেকে সরানো যায় না। নতুন company মানে `providers.ts`-এ কয়েক লাইন।
 
 **সব model সব কিছু পারে না।** কেউ tool নেয় না, কেউ reasoning-এর setting শুনলে error দেয়। `plain-request.ts` তখন ওগুলো বাদ দিয়ে একই প্রশ্ন আবার করে।
 
@@ -316,10 +317,14 @@ Post database-এ HTML হিসেবে থাকে। Tag-গুলো model
 
 এই পদ্ধতির নাম **reconcile**: "কী বদলেছে" মনে রাখার চেষ্টা না করে প্রতিবার "যা থাকা উচিত" আর "যা আছে" মেলানো। একটা update মাঝপথে মারা গেলেও ক্ষতি নেই, পরেরটা সব ঠিক করে দেবে।
 
-আরও তিনটা খুঁটিনাটি:
+আরও কয়েকটা খুঁটিনাটি:
 
 - **একসঙ্গে একটাই run।** পাঁচবার save চাপলে পাঁচটা run চলবে না। `assistant.sync` table-এ একটা "lease" (সময় বাঁধা তালা) আছে। যে পায় সে কাজ করে, বাকিরা শুধু লিখে যায় "আরও বদলেছে", আর প্রথমজন শেষে আরেকবার ঘুরে দেখে। Server মাঝপথে মরলে তালা ২ মিনিট পরে নিজেই খোলে।
-- **Quota শেষ হলে থেমে যায় না।** বাকি document vector ছাড়াই লেখা হয় (শব্দ দিয়ে পাওয়া যায়), আর পরের run সেখান থেকে ধরে।
+- **Quota শেষ হলেও কাজ হারায় না।** Google-এর free embedding-এর সীমা দুটো: মিনিটে আর দিনে। পুরো blog (১,৪০০-এর বেশি টুকরো) একবারে ধরে না। তাই:
+  - একবারে ২০টা করে টুকরো পাঠাই, আর যেটুকু হলো সেটুকু রেখে দিই। আধা হওয়া document-এর `embedded_with`-এ থাকে `partly:<model>`, পরের run শুধু বাকি টুকরো করে।
+  - `stopOf()` (`assistant.embedding.ts`) Google-এর উত্তর পড়ে বোঝে কোন সীমা শেষ। **মিনিটেরটা** হলে যত সেকেন্ড বলে তত অপেক্ষা করে আবার শুরু। **দিনেরটা** হলে থামে, দৈনিক কাজ পরদিন ধরে।
+  - বাকি document তখনও শব্দ দিয়ে পাওয়া যায়।
+- **কতটা হলো তা দেখা যায়।** Settings → Assistant → Knowledge-এ থাকে কতগুলো document তৈরি, কত বাকি, আর কেন থেমেছে। এটা জমানো কোনো সংখ্যা না, `inspectKnowledge()` প্রতিবার site আর index মিলিয়ে গোনে।
 - **খালি তালিকা মানে গোলমাল।** কোনো content না পেলে error দেয়। নাহলে একটা ভুল query পুরো index মুছে দিত।
 
 ### ৭.৫ কখন চলে

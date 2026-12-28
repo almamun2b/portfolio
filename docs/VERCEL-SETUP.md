@@ -284,7 +284,7 @@ pnpm media:copy --from vercel-blob --to cloudinary
 2. **Main model** আর চাইলে backup বাছুন, প্রতিটার পাশের **Test** চাপুন, "It works" দেখলে **Save models**। Google-এর key সাথে দেওয়া ভালো, অর্থ মিলিয়ে খোঁজা ওটা ছাড়া হয় না।
 3. Database-এ `vector` (pgvector) extension লাগে। Neon আর Prisma Postgres-এ এটা আছে, আর build নিজেই চালু করার চেষ্টা করে। না পারলেও build ভাঙে না, assistant তখন শুধু শব্দ মিলিয়ে খোঁজে।
 4. `/admin/settings` → **Assistant** খুলুন। **Search**-এ "no pgvector extension" দেখালে database provider-এর SQL editor-এ `CREATE EXTENSION vector;` চালান।
-5. **Update knowledge** চাপুন। Free quota-তে সব লেখা একবারে নাও হতে পারে। কত document বাকি সেটা **Search**-এর লাইনে দেখায়, আর প্রতিদিনের কাজটা বাকিগুলো শেষ করে।
+5. **Update knowledge** চাপুন। Google-এর free quota মিনিটে আর দিনে সীমিত, তাই page খোলা রাখলে সে নিজেই থেমে থেমে এগোয়। কতটা তৈরি আর কতটা বাকি সেটা ওখানেই দেখায়। দিনের quota শেষ হলে বাকিটা পরের দিনের কাজটা ধরে।
 6. **Show Ask my assistant**-এ টিক দিয়ে save করুন, তারপর সাইটে গিয়ে একটা প্রশ্ন করুন।
 
 Visitor-রা কী জিজ্ঞেস করছে সেটা দেখা যায় `/admin/assistant`-এ। দিনে মোট কত প্রশ্ন, সেটা **AI models** tab-এর **Questions a day** (শুরুতে ৩০০)। Free plan-এ প্রশ্ন আর লেখা company তাদের product ভালো করতে ব্যবহার করতে পারে।

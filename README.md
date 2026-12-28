@@ -81,7 +81,7 @@ See [`.env.example`](.env.example). `DATABASE_URL` is required to build and run 
 
 ### Assistant
 
-Optional, and set up in the admin, not in the environment: save an API key in **Settings → AI models** (OpenAI, Anthropic, Google, Groq or OpenRouter; the last three have free models), choose the main model and up to two backups, press **Test**, then turn the assistant on in **Settings → Assistant**. A Google key is worth having with any model, because the search by meaning needs it. Keys are encrypted with `AUTH_SECRET`. `CRON_SECRET` lets the daily update in. The database should allow the `vector` extension (pgvector); without it everything works, but the search goes by words only. On a free plan a company may use the questions to improve its products (the privacy page says so, and names the companies in use).
+Optional, and set up in the admin, not in the environment: save an API key in **Settings → AI models** (OpenAI, Anthropic, Google, DeepSeek, Qwen, Groq or OpenRouter; Google, Groq and OpenRouter have free models), choose the main model and up to two backups, press **Test**, then turn the assistant on in **Settings → Assistant**. A Google key is worth having with any model, because the search by meaning needs it. Keys are encrypted with `AUTH_SECRET`. `CRON_SECRET` lets the daily update in. The database should allow the `vector` extension (pgvector); without it everything works, but the search goes by words only. On a free plan a company may use the questions to improve its products (the privacy page says so, and names the companies in use).
 
 ### Media storage
 
