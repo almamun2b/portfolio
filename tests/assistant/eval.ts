@@ -39,7 +39,7 @@ beforeAll(async () => {
       "There is no key. Save one in Settings › AI models of the site on this computer, then run this again.",
     );
   vi.spyOn(console, "log").mockImplementation(() => undefined);
-  const sync = await syncKnowledge(embedder);
+  const sync = await syncKnowledge(embedder, { seconds: 580 });
   console.info(
     `Models: ${(await getChatModelIds()).join(", ")}. Prompt ${PROMPT_VERSION}. Index: ${JSON.stringify(sync)}`,
   );

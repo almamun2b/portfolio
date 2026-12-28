@@ -264,8 +264,63 @@ test("an admin sees what was asked, and brings the knowledge up to date", async 
   const panel = page.getByRole("tabpanel", { name: "Assistant" });
   await expect(panel.getByText("By meaning and by words.")).toBeVisible();
   await panel.getByRole("button", { name: "Update knowledge" }).click();
-  await expect(page.getByText(/the knowledge is up to date/)).toBeVisible();
+  await expect(
+    page.getByText(/The knowledge is up to date: all \d+ documents/),
+  ).toBeVisible();
+  await expect(panel.getByText("Up to date", { exact: true })).toBeVisible();
   await expectAccessible(page);
+});
+
+test("the knowledge says how far it is, and goes on after the quota", async ({
+  page,
+}) => {
+  await signIn(page);
+  await openModels(page);
+  await saveKey(page, "Google Gemini", "e2e-no-quota-0005");
+  const slug = `e2e-knowledge-${Date.now().toString(36)}`;
+  const created = await admin.post("/api/posts", {
+    data: {
+      title: "Lamps",
+      slug,
+      excerpt: "About lamps.",
+      body: "<h2>Oil</h2><p>Oil lamps smell.</p>",
+      status: "PUBLISHED",
+    },
+  });
+  expect(created.status()).toBe(201);
+  const { data } = (await created.json()) as { data: { id: string } };
+  try {
+    await page.goto("/admin/settings");
+    await page.getByRole("tab", { name: "Assistant" }).click();
+    const panel = page.getByRole("tabpanel", { name: "Assistant" });
+    // The post, and the list of all posts.
+    await expect(panel.getByText(/\d documents? to update/)).toBeVisible();
+    const update = panel.getByRole("button", { name: "Update knowledge" });
+    await update.click();
+    await expect(
+      panel.getByText(/Today's free quota at Google is used up/),
+    ).toBeVisible();
+    // Nothing is broken, so nothing is red.
+    await expect(panel.getByRole("alert")).toHaveCount(0);
+    await expect(
+      panel.getByRole("progressbar", { name: "Knowledge that is ready" }),
+    ).not.toHaveAttribute("aria-valuenow", "100");
+    await expectAccessible(page);
+
+    await openModels(page);
+    await saveKey(page, "Google Gemini", "e2e-google-key-0001");
+    await page.getByRole("tab", { name: "Assistant" }).click();
+    // Saving the key may have started one already; this one then waits for it.
+    await update.click();
+    await expect(panel.getByText("Up to date", { exact: true })).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect(panel.getByText(/free quota/)).toHaveCount(0);
+  } finally {
+    await openModels(page);
+    await saveKey(page, "Google Gemini", "e2e-google-key-0001");
+    await admin.delete(`/api/posts/${data.id}`);
+  }
 });
 
 test("the owner chooses the model, tests it, and a backup steps in", async ({

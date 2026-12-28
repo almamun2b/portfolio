@@ -154,6 +154,29 @@ export function startFakeModels(port: number): Server {
       response.end(JSON.stringify(LISTS[company]));
       return;
     }
+    // The free quota of the day is used up, for the index only.
+    if (path.includes("mbedContent") && keyOf(request).includes("no-quota")) {
+      response.writeHead(429, { "Content-Type": "application/json" });
+      response.end(
+        JSON.stringify({
+          error: {
+            code: 429,
+            message: "You exceeded your current quota.",
+            details: [
+              {
+                violations: [
+                  {
+                    quotaId:
+                      "EmbedContentRequestsPerDayPerUserPerProjectPerModel-FreeTier",
+                  },
+                ],
+              },
+            ],
+          },
+        }),
+      );
+      return;
+    }
     let body = "";
     request.on("data", (part: Buffer) => (body += part.toString()));
     request.on("end", () => {

@@ -10,7 +10,7 @@ import { streamAnswer } from "./assistant.answer";
 import { countQuestion } from "./assistant.limits";
 import { PROMPT_VERSION } from "./assistant.prompt";
 import { syncIfEnabled } from "./assistant.indexing";
-import { toTurnDTO } from "./chat.model";
+import { lastRunSchema, toTurnDTO } from "./chat.model";
 import * as chat from "./chat.repository";
 import * as knowledge from "./knowledge.repository";
 
@@ -27,6 +27,9 @@ const SHOWN = 30;
 const STALE_MS = DAY_MS;
 /** Documents that wait for the free quota get their next try after this long. */
 const RETRY_MS = 10 * 60 * 1000;
+
+/** The daily job may take 300 seconds (its route's `maxDuration`). */
+const DAILY_SECONDS = 240;
 
 const hashOf = (token: string) =>
   createHash("sha256").update(token).digest("hex");
@@ -53,10 +56,8 @@ export async function getChatState(
 /** Catches up after the answer, when something was missed. */
 function keepFresh(): void {
   defer("assistant.keep_fresh", async () => {
-    const [{ finishedAt, running }, { waiting }] = await Promise.all([
-      knowledge.readSync(),
-      knowledge.countIndex(),
-    ]);
+    const { finishedAt, running, result } = await knowledge.readSync();
+    const { waiting } = lastRunSchema.parse(result);
     const age = Date.now() - (finishedAt?.getTime() ?? 0);
     const due = age > STALE_MS || (waiting > 0 && age > RETRY_MS);
     if (due && !running) await syncIfEnabled();
@@ -142,6 +143,6 @@ export async function forgetConversation(
 /** The daily job: the index, and conversations whose time is up. */
 export async function runDailyJob() {
   const { count } = await chat.removeExpired();
-  const sync = await syncIfEnabled();
+  const sync = await syncIfEnabled({ seconds: DAILY_SECONDS });
   return { removedConversations: count, sync: sync ?? { status: "off" } };
 }

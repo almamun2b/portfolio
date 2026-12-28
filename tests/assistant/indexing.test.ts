@@ -1,12 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { db } from "@/server/core/db";
 import {
+  inspectKnowledge,
   syncKnowledge,
   syncIfEnabled,
   type SyncReport,
 } from "@/server/modules/assistant/assistant.indexing";
 import * as knowledge from "@/server/modules/assistant/knowledge.repository";
-import { fakeEmbedder } from "./fake-embedder";
+import { fakeEmbedder, quotaError } from "./fake-embedder";
+import { vectorOf } from "./vector-of";
 
 const sync = async (embedder?: ReturnType<typeof fakeEmbedder>["embedder"]) => {
   const outcome = await syncKnowledge(embedder ?? null);
@@ -60,7 +62,7 @@ describe("syncKnowledge", () => {
 
   it("keeps the vectors while the key is away", async () => {
     expect((await sync()).changed).toBe(0);
-    expect((await knowledge.countIndex()).waiting).toBe(0);
+    expect(await inspectKnowledge(null)).toMatchObject({ waiting: 0, gone: 0 });
   });
 
   it("embeds only the project that changed", async () => {
@@ -108,13 +110,93 @@ describe("syncKnowledge", () => {
     expect(all).not.toContain("project:team-hub");
   });
 
-  it("goes on where the quota ran out", async () => {
-    const short = await sync(fakeEmbedder("other@768", 20).embedder);
-    expect(short.problem).toContain("quota");
+  it("goes on where the quota of the day ran out", async () => {
+    const small = fakeEmbedder("other@768", 20);
+    const short = await sync(small.embedder);
+    expect(short.stopped?.reason).toBe("day");
     expect(short.waiting).toBeGreaterThan(0);
+    // One refusal is enough: it isn't asked again for every document.
+    expect(small.state.refused).toBe(1);
+    expect(await inspectKnowledge(small.embedder)).toMatchObject({
+      waiting: short.waiting,
+      ready: short.ready,
+    });
     // The old vectors are of another model: useless, but the words still work.
-    const rest = await sync(fakeEmbedder("other@768").embedder);
-    expect(rest).toMatchObject({ waiting: 0, changed: short.waiting });
+    const rest = fakeEmbedder("other@768");
+    expect(await sync(rest.embedder)).toMatchObject({
+      waiting: 0,
+      changed: short.waiting,
+    });
+    // What was paid for is kept.
+    expect(rest.seen).toHaveLength(short.passages - short.ready);
+  });
+
+  it("keeps the finished part of a long article", async () => {
+    const body = Array.from(
+      { length: 45 },
+      (_, i) =>
+        `<h2>Part ${String(i)}</h2><p>${`Lamp ${String(i)}. `.repeat(100)}</p>`,
+    ).join("");
+    await post("long", "PUBLISHED", body);
+    // The article and the list of all articles: the first two calls go through.
+    const small = fakeEmbedder("other@768", 25);
+    const short = await sync(small.embedder);
+    expect(short.stopped?.reason).toBe("day");
+    expect(small.seen.length).toBeGreaterThanOrEqual(20);
+    // It can be found by the part that is done.
+    const found = await knowledge.searchPassages({
+      kind: "post",
+      words: "",
+      meaning: { vector: vectorOf("Lamp 3."), model: "other@768" },
+      language: "en",
+      limit: 5,
+    });
+    expect(found[0]?.url).toContain("/blog/long");
+    const rest = fakeEmbedder("other@768");
+    expect(await sync(rest.embedder)).toMatchObject({ waiting: 0 });
+    expect(rest.seen.length + small.seen.length).toBeGreaterThan(45);
+    expect(new Set([...rest.seen, ...small.seen]).size).toBe(
+      rest.seen.length + small.seen.length,
+    );
+    // Another part later on costs only that part.
+    const again = fakeEmbedder("other@768");
+    await db.post.updateMany({
+      where: { slug: "long" },
+      data: { body: `${body}<h2>The end</h2><p>${"Dark. ".repeat(150)}</p>` },
+    });
+    await sync(again.embedder);
+    expect(again.seen.length).toBeLessThanOrEqual(2);
+    // The article and, with no other one left, the list of articles.
+    await db.post.deleteMany({ where: { slug: "long" } });
+    expect(await inspectKnowledge(again.embedder)).toMatchObject({ gone: 2 });
+    await sync(again.embedder);
+  });
+
+  it("sits out the quota of a minute, unless someone waits for the answer", async () => {
+    await db.$executeRaw`UPDATE "assistant"."document" SET "embedded_with" = NULL`;
+    await db.$executeRaw`UPDATE "assistant"."passage" SET "embedding" = NULL`;
+    const busy = fakeEmbedder("other@768", 10, quotaError("Minute"));
+    const outcome = await syncKnowledge(busy.embedder, {
+      seconds: 20,
+      waits: false,
+    });
+    expect(outcome).toMatchObject({
+      report: { stopped: { reason: "minute", retryIn: 2 } },
+    });
+    expect(busy.state.refused).toBe(1);
+    setTimeout(() => (busy.state.quota = Infinity), 1000);
+    expect(await sync(busy.embedder)).toMatchObject({ waiting: 0 });
+    expect(busy.state.refused).toBe(2);
+  });
+
+  it("stops when its time is up, and says so", async () => {
+    await db.$executeRaw`UPDATE "assistant"."document" SET "embedded_with" = NULL`;
+    const { embedder, seen } = fakeEmbedder("other@768");
+    expect(await syncKnowledge(embedder, { seconds: 0 })).toMatchObject({
+      report: { stopped: { reason: "time" } },
+    });
+    expect(seen).toHaveLength(0);
+    await sync(embedder);
   });
 
   it("lets one run at a time work, and that one sees every change", async () => {

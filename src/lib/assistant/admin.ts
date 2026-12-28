@@ -48,20 +48,42 @@ export interface ModelCheckDTO {
   totalMs: number;
 }
 
-export interface AssistantStatusDTO {
+/** How much of the published site the assistant can find. */
+export interface KnowledgeProgress {
+  documents: number;
+  /** Of these, the ones that are new, changed, or not found by meaning yet. */
+  waiting: number;
+  /** Documents are cut into passages; a long article has seventy. */
+  passages: number;
+  /** Passages that are done. */
+  ready: number;
+}
+
+/** Why an update ended before everything was done. */
+export interface SyncStop {
+  reason:
+    | "minute" // the quota of this minute
+    | "day" // the quota of today
+    | "busy" // the company has a problem, or is slow
+    | "time" // this run had its share of time
+    | "error"; // it won't work without someone doing something
+  /** Seconds after which it is worth going on. */
+  retryIn?: number | undefined;
+  message?: string | undefined;
+}
+
+export interface AssistantStatusDTO extends KnowledgeProgress {
   /** Those with a key, the main one first. */
   models: string[];
   embedding: string | null;
   /** Whether the database has pgvector. */
   vectors: boolean;
-  documents: number;
-  passages: number;
-  /** Documents that can't be found by meaning yet. */
-  waiting: number;
+  /** Documents that are still known, but no longer published. */
+  gone: number;
   running: boolean;
   updatedAt: string | null;
-  /** What went wrong in the last run. */
-  problem: string | null;
+  /** Why the last run left something undone. */
+  stopped: SyncStop | null;
   usage: {
     days: number;
     questions: number;

@@ -11,9 +11,16 @@ import type { Passage } from "./split";
 export interface IndexedDocument {
   id: string;
   hash: string;
-  /** The model behind its vectors; null when it has none. */
+  /** The model behind its vectors, or `partly()` it; null when it has none. */
   embeddedWith: string | null;
 }
+
+/** Noted for a document of which only some passages have their vector yet. */
+export const partly = (model: string) => `partly:${model}`;
+
+/** Two passages that say the same have the same vector. */
+export const textOf = (passage: Pick<Passage, "heading" | "content">) =>
+  `${passage.heading}\n${passage.content}`;
 
 export interface SyncState {
   running: boolean;
@@ -72,7 +79,7 @@ export async function databaseNow(): Promise<string> {
 /** Ends the turn, unless something changed since `started`: then false, and the work goes on. */
 export async function finishSync(
   started: string,
-  result: Prisma.InputJsonObject,
+  result: object,
 ): Promise<boolean> {
   return (
     (await db.$executeRaw`
@@ -103,6 +110,29 @@ export const findDocuments = () =>
     SELECT "id", "content_hash" AS "hash", "embedded_with" AS "embeddedWith"
     FROM "assistant"."document"`;
 
+/** The vectors a document has, by the text they were made from. */
+export async function findVectors(
+  documentId: string,
+): Promise<Map<string, number[]>> {
+  const rows = await db.$queryRaw<
+    { heading: string; content: string; embedding: string }[]
+  >`
+    SELECT "heading", "content", "embedding"::text AS "embedding"
+    FROM "assistant"."passage"
+    WHERE "document_id" = ${documentId} AND "embedding" IS NOT NULL`;
+  return new Map(
+    rows.map((row) => [textOf(row), JSON.parse(row.embedding) as number[]]),
+  );
+}
+
+/** How many passages of each document have a vector. Only where there is pgvector. */
+export async function countVectors(): Promise<Map<string, number>> {
+  const rows = await db.$queryRaw<{ id: string; found: number }[]>`
+    SELECT "document_id" AS "id", count("embedding")::int AS "found"
+    FROM "assistant"."passage" GROUP BY "document_id"`;
+  return new Map(rows.map(({ id, found }) => [id, found]));
+}
+
 export interface NewDocument {
   id: string;
   kind: string;
@@ -111,7 +141,7 @@ export interface NewDocument {
   url: string;
   hash: string;
   embeddedWith: string | null;
-  passages: (Passage & { embedding?: readonly number[] })[];
+  passages: (Passage & { embedding?: readonly number[] | undefined })[];
 }
 
 /** Replaces a document with all its passages. In one transaction, so a search never sees half of it. */
@@ -151,21 +181,6 @@ export async function writeDocument(doc: NewDocument, tx: Tx): Promise<void> {
 
 export const removeDocuments = (ids: string[]) =>
   db.$executeRaw`DELETE FROM "assistant"."document" WHERE "id" = ANY(${ids})`;
-
-export async function countIndex(): Promise<{
-  documents: number;
-  passages: number;
-  waiting: number;
-}> {
-  const [row] = await db.$queryRaw<
-    { documents: number; passages: number; waiting: number }[]
-  >`
-    SELECT (SELECT count(*)::int FROM "assistant"."document") AS "documents",
-           (SELECT count(*)::int FROM "assistant"."passage") AS "passages",
-           (SELECT count(*)::int FROM "assistant"."document"
-             WHERE "embedded_with" IS NULL) AS "waiting"`;
-  return row ?? { documents: 0, passages: 0, waiting: 0 };
-}
 
 // ---- searching -------------------------------------------------------------
 
@@ -234,7 +249,7 @@ export function searchPassages({
     "by_meaning" AS (
       SELECT n."id", row_number() OVER (ORDER BY n."distance") AS "rank"
       FROM "nearest" n JOIN "readable" d ON d."id" = n."document_id"
-      WHERE d."embedded_with" = ${meaning?.model ?? null}
+      WHERE d."embedded_with" = ANY(${meaning ? [meaning.model, partly(meaning.model)] : []})
     ),
     "terms" AS MATERIALIZED (
       SELECT plainto_tsquery('simple', t."lexeme") AS "query"

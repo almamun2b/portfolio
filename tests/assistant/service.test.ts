@@ -214,7 +214,7 @@ describe("the admin", () => {
     expect(await getAssistantStatus()).toMatchObject({
       vectors: true,
       waiting: 0,
-      problem: null,
+      stopped: null,
       usage: {
         questions: 2,
         notHelpful: 1,

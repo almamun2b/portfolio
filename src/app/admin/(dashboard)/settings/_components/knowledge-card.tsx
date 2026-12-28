@@ -1,29 +1,25 @@
 "use client";
 
-import { RefreshCw } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { RefreshCw, Square } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Card } from "@/components/ui/card";
 import { DescriptionList } from "@/components/ui/description-list";
-import { toast } from "@/components/ui/toast";
 import type { AssistantStatusDTO } from "@/lib/assistant/admin";
 import { modelName } from "@/lib/assistant/models";
 import { formatDateTime } from "@/lib/format";
-import { updateKnowledgeAction } from "@/server/modules/assistant/assistant.actions";
+import { KnowledgeProgressBar } from "./knowledge-progress";
+import { useKnowledgeUpdate } from "./use-knowledge-update";
 
 const number = new Intl.NumberFormat("en");
 
-function searchOf({ vectors, embedding, waiting }: AssistantStatusDTO) {
+function searchOf({ vectors, embedding }: AssistantStatusDTO) {
   if (!embedding)
     return "By words only: finding pages by meaning needs a Google Gemini key.";
   if (!vectors)
     return "By words only: this database has no pgvector extension.";
-  return waiting
-    ? `By meaning and by words. ${number.format(waiting)} documents still wait for the meaning part; the daily job goes on with them.`
-    : "By meaning and by words.";
+  return "By meaning and by words.";
 }
 
 function usageOf({ usage }: AssistantStatusDTO) {
@@ -33,34 +29,13 @@ function usageOf({ usage }: AssistantStatusDTO) {
 
 /** What the assistant works with, and the button that brings its knowledge up to date. */
 export function KnowledgeCard({ status }: { status: AssistantStatusDTO }) {
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-
-  const update = () => {
-    setError(null);
-    startTransition(async () => {
-      try {
-        const result = await updateKnowledgeAction(null, {});
-        if (!result.ok) setError(result.error);
-        else if (result.data.status === "busy")
-          toast.info("An update is already running. Look again in a minute.");
-        else {
-          const { changed, removed } = result.data.report;
-          toast.success(
-            changed + removed
-              ? `Knowledge updated: ${String(changed)} changed, ${String(removed)} removed.`
-              : "Nothing changed: the knowledge is up to date.",
-          );
-        }
-      } catch {
-        setError(
-          "It took too long or the connection was lost. Update again: it goes on where it stopped.",
-        );
-      }
-      router.refresh();
-    });
-  };
+  const { update, start, stop } = useKnowledgeUpdate();
+  const busy = update.phase !== "idle";
+  const problem =
+    update.phase === "idle"
+      ? (update.error ??
+        (status.stopped?.reason === "error" ? status.stopped.message : null))
+      : null;
 
   return (
     <Card className="flex flex-col gap-5 p-5 sm:p-6">
@@ -77,10 +52,15 @@ export function KnowledgeCard({ status }: { status: AssistantStatusDTO }) {
           save one. Until then visitors see your email and WhatsApp instead.
         </Alert>
       )}
-      {(error ?? status.problem) ? (
-        <Alert tone="danger" title="The last update is not complete">
-          {error ??
-            `${status.problem ?? ""} The assistant works with what it has; try again later.`}
+      <KnowledgeProgressBar
+        progress={(busy ? update.progress : null) ?? status}
+        gone={status.gone}
+        stopped={status.stopped}
+        state={!busy && status.running ? { phase: "background" } : update}
+      />
+      {problem ? (
+        <Alert tone="danger" title="The last update could not finish" live>
+          {problem}
         </Alert>
       ) : null}
       <DescriptionList
@@ -92,10 +72,6 @@ export function KnowledgeCard({ status }: { status: AssistantStatusDTO }) {
               : "No model",
           },
           { term: "Search", value: searchOf(status) },
-          {
-            term: "Index",
-            value: `${number.format(status.documents)} documents in ${number.format(status.passages)} passages`,
-          },
           {
             term: "Last update",
             value: status.running
@@ -111,10 +87,15 @@ export function KnowledgeCard({ status }: { status: AssistantStatusDTO }) {
         ]}
       />
       <div className="flex flex-wrap gap-3">
-        <Button variant="outline" loading={pending} onClick={update}>
-          {pending ? null : <RefreshCw aria-hidden="true" />}
-          {pending ? "Updating" : "Update knowledge"}
+        <Button variant="outline" loading={busy} onClick={start}>
+          {busy ? null : <RefreshCw aria-hidden="true" />}
+          {busy ? "Updating" : "Update knowledge"}
         </Button>
+        {busy ? (
+          <Button variant="ghost" onClick={stop}>
+            <Square aria-hidden="true" /> Stop
+          </Button>
+        ) : null}
         <ButtonLink href="/admin/assistant" variant="ghost">
           See the questions
         </ButtonLink>

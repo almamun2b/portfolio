@@ -86,7 +86,17 @@ export const toConversationDTO = ({
   })),
 });
 
-/** The part of a run's report that the admin shows. */
-export const problemSchema = z
-  .object({ problem: z.string().optional() })
-  .catch({});
+/** What the last run left undone, and why. */
+export const lastRunSchema = z
+  .object({
+    waiting: z.number().catch(0),
+    stopped: z
+      .object({
+        reason: z.enum(["minute", "day", "busy", "time", "error"]),
+        retryIn: z.number().optional(),
+        message: z.string().optional(),
+      })
+      .optional()
+      .catch(undefined),
+  })
+  .catch({ waiting: 0, stopped: undefined });
