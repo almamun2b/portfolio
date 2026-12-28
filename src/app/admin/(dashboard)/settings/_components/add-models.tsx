@@ -14,10 +14,9 @@ import {
   type ProviderName,
 } from "@/lib/assistant/models";
 import { listAiModelsAction } from "@/server/modules/ai-models/ai-models.actions";
-import { AddModelByName } from "./add-model-by-name";
 import { OfferedModels } from "./offered-models";
 
-/** Puts models on the list: out of everything a company has today, or one by its name. */
+/** Puts models on the list, out of everything a company has today. */
 export function AddModels({
   list,
   keys,
@@ -51,9 +50,6 @@ export function AddModels({
       if (result.ok) setOffered(result.data);
       else setError(result.error);
     });
-  };
-  const added = () => {
-    onAdded(provider);
   };
 
   return (
@@ -101,10 +97,11 @@ export function AddModels({
           maker={maker}
           offered={offered}
           list={list}
-          onAdded={added}
+          onAdded={() => {
+            onAdded(provider);
+          }}
         />
       ) : null}
-      <AddModelByName provider={provider} list={list} onAdded={added} />
     </section>
   );
 }

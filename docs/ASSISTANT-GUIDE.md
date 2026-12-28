@@ -242,7 +242,7 @@ CI দুটোই প্রমাণ করে: `quality` job চলে pgvecto
 | তোমার নিজের তালিকা  | `SiteSetting` table, `aiModelList` row। না বদলালে শুরুর তালিকাটাই চলে                                       |
 | Key                 | `SiteSetting` table, প্রতি company-র এক row, encrypt করা                                                   |
 
-Model-এর নাম `provider:model` আকারে, যেমন `google:gemini-3.5-flash-lite`। তালিকায় নেই এমন model-ও চলে: **Your models**-এ company বেছে **Get all its models** চাপো, search করে টিক দাও, **Add** করো। তখনই save হয়। নাম জানা থাকলে নাম লিখেও যোগ করা যায়। যেটা এখন কাজ করছে সেটা তালিকা থেকে সরানো যায় না। নতুন company মানে `providers.ts`-এ কয়েক লাইন।
+Model-এর নাম `provider:model` আকারে, যেমন `google:gemini-3.5-flash-lite`। তালিকায় নেই এমন model-ও চলে: **Your models**-এ company বেছে **Get all its models** চাপো, search করে টিক দাও, **Add** করো। তখনই save হয়। যেটা এখন কাজ করছে সেটা তালিকা থেকে সরানো যায় না। নতুন company মানে `providers.ts`-এ কয়েক লাইন।
 
 **সব model সব কিছু পারে না।** কেউ tool নেয় না, কেউ reasoning-এর setting শুনলে error দেয়। `plain-request.ts` তখন ওগুলো বাদ দিয়ে একই প্রশ্ন আবার করে।
 

@@ -420,37 +420,17 @@ test("the owner chooses the model, tests it, and a backup steps in", async ({
   await removeModel(page, "OpenAI (ChatGPT)", "gpt-fake-new");
 });
 
-test("a model is added by its name, and what is wrong with it goes as you type", async ({
-  page,
-}) => {
+test("a company without a key says what its list needs", async ({ page }) => {
   await signIn(page);
   const panel = await openModels(page);
   await panel.getByLabel("Company").selectOption("deepseek");
   await expect(
     panel.getByRole("button", { name: "Get all its models" }),
   ).toBeDisabled();
-  const name = panel.getByLabel("Or one by its name");
-  const add = panel.getByRole("button", { name: "Add model", exact: true });
-  await expect(name).not.toHaveAttribute("aria-invalid");
-  await add.click();
-  await expect(panel.getByText("Write the name of a model.")).toBeVisible();
-  await expect(name).toHaveAttribute("aria-invalid", "true");
+  await expect(
+    panel.getByText("Save a key for DeepSeek above to see its models."),
+  ).toBeVisible();
   await expectAccessible(page);
-  await name.pressSequentially("d");
-  await expect(panel.getByText("Write the name of a model.")).toHaveCount(0);
-  await expect(name).not.toHaveAttribute("aria-invalid");
-  await name.fill("deepseek-flash");
-  await add.click();
-  await expect(panel.getByText(/already on your list/)).toBeVisible();
-
-  const model = `deepseek-e2e-${Date.now().toString(36)}`;
-  await name.fill(model);
-  await name.press("Enter");
-  await expect(page.getByText(`${model} added.`)).toBeVisible();
-  await expect(name).toHaveValue("");
-  await page.setViewportSize({ width: 375, height: 700 });
-  await expectAccessible(page);
-  await removeModel(page, "DeepSeek", model);
 });
 
 test("nothing is sent to anyone while it is off", async ({ page }) => {
