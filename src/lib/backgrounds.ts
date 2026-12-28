@@ -22,7 +22,8 @@ export const BACKGROUND_INFO: Record<
 > = {
   constellation: {
     label: "Constellation",
-    description: "Drifting points joined by faint lines, and slow wireframes.",
+    description:
+      "Points joined by faint lines, and slow outlined shapes, that rise from below as you scroll.",
   },
   murmuration: {
     label: "Murmuration",
