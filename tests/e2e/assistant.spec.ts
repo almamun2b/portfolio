@@ -299,6 +299,10 @@ test("the owner chooses the model, tests it, and a backup steps in", async ({
   await page.setViewportSize({ width: 375, height: 700 });
   await expectAccessible(page);
 
+  // Visitors read who gets their questions.
+  await page.goto("/privacy-policy");
+  await expect(page.getByText("are sent to OpenAI and Google.")).toBeVisible();
+
   // The next question goes to it; with a broken key, to the backup.
   const answeredBy = async (question: string) => {
     const reply = await page.request.post("/api/chat", {

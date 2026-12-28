@@ -126,37 +126,34 @@ Extension না থাকলেও সব চলবে, শুধু অর্�
 pnpm db:migrate
 ```
 
-### Key
-
-`.env`-এ:
-
-```
-GOOGLE_GENERATIVE_AI_API_KEY="..."   # https://aistudio.google.com/apikey
-OPENROUTER_API_KEY="..."             # ঐচ্ছিক, https://openrouter.ai/keys
-```
-
 ### চালু করা
 
 1. `pnpm dev`
-2. `/admin/settings` → **Assistant** → **Update knowledge**
-3. **Show Ask my assistant**-এ টিক দিয়ে save
-4. Home page-এ নিচে ডান পাশের robot button
+2. `/admin/settings` → **AI models** → কোনো একটা company-র **Add key**। Free দিয়ে শুরু করতে চাইলে [Google](https://aistudio.google.com/apikey)।
+3. নিচে **Main model** বাছো, **Test** চাপো, "It works" দেখলে **Save models**
+4. **Assistant** tab → **Update knowledge**
+5. **Show Ask my assistant**-এ টিক দিয়ে save
+6. Home page-এ নিচে ডান পাশের robot button
+
+Key `.env`-এ লাগে না। শুধু `AUTH_SECRET` থাকতে হবে, কারণ key ওটা দিয়ে encrypt হয়।
 
 ### Key ছাড়া চেষ্টা করা
 
-e2e test-এ একটা **নকল Gemini** আছে (`tests/e2e/fake-gemini.ts`)। আসল API-র মতো উত্তর দেয়, কিন্তু বুদ্ধি নেই: কথাগুলো আগে থেকে ঠিক করা। Chat window-এর কাজ দেখতে এটাই যথেষ্ট।
+e2e test-এ একটা **নকল model** আছে (`tests/e2e/fake-models.ts`)। পাঁচটা company-র আসল API-র মতো উত্তর দেয়, কিন্তু বুদ্ধি নেই: কথাগুলো আগে থেকে ঠিক করা। Chat window-এর কাজ দেখতে এটাই যথেষ্ট।
 
 এক terminal-এ:
 
 ```bash
-pnpm exec tsx tests/e2e/fake-gemini.ts 4401
+pnpm exec tsx tests/e2e/fake-models.ts 4401
 ```
 
 আরেক terminal-এ:
 
 ```bash
-GOOGLE_GENERATIVE_AI_API_KEY=fake GOOGLE_GENERATIVE_AI_BASE_URL=http://127.0.0.1:4401 pnpm dev
+AI_BASE_URL=http://127.0.0.1:4401 pnpm dev
 ```
+
+তারপর **AI models** tab-এ key-র জায়গায় যা খুশি লেখো, যেমন `my-pretend-key`। কোনো আসল company-র কাছে কিছু যাবে না।
 
 ---
 
@@ -233,27 +230,38 @@ CI দুটোই প্রমাণ করে: `quality` job চলে pgvecto
 
 [Vercel AI SDK](https://ai-sdk.dev) ব্যবহার করেছি। ভিন্ন কোম্পানির model-এর API ভিন্ন, SDK সবগুলোকে একই চেহারা দেয়। বাকি code জানে না পেছনে Gemini না অন্য কেউ।
 
-| কাজ             | এখন যা আছে                     | Env দিয়ে বদলানো             |
-| --------------- | ------------------------------ | --------------------------- |
-| উত্তর লেখা       | `google:gemini-3.5-flash-lite` | `ASSISTANT_CHAT_MODEL`      |
-| Gemini না পারলে | `openrouter:openrouter/free`   | `ASSISTANT_FALLBACK_MODEL`  |
-| লেখা → সংখ্যা    | `google:gemini-embedding-2`    | `ASSISTANT_EMBEDDING_MODEL` |
+### সব Settings থেকে
 
-Model-এর নাম `provider:model` আকারে। নতুন model মানে env বদলানো। নতুন provider মানে `providers.ts`-এ কয়েক লাইন।
+কোন model উত্তর দেবে, কার key, দিনে কত প্রশ্ন: সব `/admin/settings` → **AI models**-এ। Env বা deploy লাগে না, save করলে পরের প্রশ্ন থেকেই নতুন model।
+
+| কী                  | কোথায় রাখা                                                                                |
+| ------------------- | ----------------------------------------------------------------------------------------- |
+| Company-র তালিকা    | `src/lib/assistant/models.ts`-এর `PROVIDERS`: OpenAI, Anthropic, Google, Groq, OpenRouter |
+| শুরুর model-এর তালিকা | একই file-এর `MODELS`: paid ওপরে, free নিচে                                                |
+| যা বাছা হয়েছে       | `SiteSetting` table, `aiModels` row                                                       |
+| Key                 | `SiteSetting` table, প্রতি company-র এক row, encrypt করা                                   |
+
+Model-এর নাম `provider:model` আকারে, যেমন `google:gemini-3.5-flash-lite`। তালিকায় নেই এমন model-ও চলে: **More models**-এ company-র চালু তালিকা আনো, বা নাম লিখে দাও। নতুন company মানে `providers.ts`-এ কয়েক লাইন।
+
+**সব model সব কিছু পারে না।** কেউ tool নেয় না, কেউ reasoning-এর setting শুনলে error দেয়। `plain-request.ts` তখন ওগুলো বাদ দিয়ে একই প্রশ্ন আবার করে।
+
+**Key কীভাবে রাখি?** `src/server/core/secret-box.ts` AES-256-GCM দিয়ে encrypt করে, চাবি তৈরি হয় `AUTH_SECRET` থেকে। তাই কেউ শুধু database পেলে key পড়তে পারবে না। Save-এর পরে key আর browser-এ আসে না, শুধু শেষ ৪ অক্ষর দেখা যায়। `AUTH_SECRET` বদলালে key আর খোলে না, আবার দিতে হয়।
+
+**Test বোতাম কেন?** Key ভুল, নাম ভুল, quota শেষ: তিনটা দেখতে একই, "উত্তর আসছে না"। বোতামটা আসল model-কে একটা ছোট প্রশ্ন করে কারণটা বলে দেয়।
 
 **কেন ছোট model?** উত্তরের সব তথ্য আমরা হাতে ধরিয়ে দিই, model-কে শুধু গুছিয়ে বলতে হয়। এর জন্য দামি model লাগে না। আগে ছোটটা দিয়ে শুরু করো, eval-এ (ধাপ ১৪) ফেল করলে তবেই বড়টা।
 
 ### Fallback যেভাবে কাজ করে
 
-`fallback.ts` দুটো model-কে একটা model-এর মতো দেখায়:
+`fallback.ts` বাছা সব model-কে (একটা main, দুটো পর্যন্ত backup) একটা model-এর মতো দেখায়:
 
-1. প্রথমে Gemini-কে জিজ্ঞেস করে।
-2. ভুল হলে, বা ৯ সেকেন্ডে শুরু না করলে, একই প্রশ্ন OpenRouter-কে দেয়।
+1. প্রথমে main model-কে জিজ্ঞেস করে।
+2. ভুল হলে, বা ৯ সেকেন্ডে শুরু না করলে, একই প্রশ্ন backup-কে দেয়।
 3. **প্রথম শব্দ visitor-এর কাছে চলে গেলে আর বদলায় না।** নাহলে একটা উত্তরের অর্ধেক একজনের, অর্ধেক আরেকজনের হতো।
 
 তিন নম্বরটা মানুষ প্রায়ই ভুলে যায়। Streaming-এ error আসতে পারে "200 OK"-এর পরেও, তাই `begun()` function প্রথম সত্যিকারের অংশ আসা পর্যন্ত অপেক্ষা করে, তারপর ছাড়ে।
 
-**Embedding-এ fallback নেই কেন?** দুই model-এর সংখ্যা মেলানো যায় না। একজন দৈর্ঘ্য মাপে মিটারে, আরেকজন ফুটে, কিন্তু কেউ একক লেখে না। তাই embedding না পেলে শব্দ মিলিয়ে খুঁজি।
+**Embedding-এ fallback নেই কেন?** দুই model-এর সংখ্যা মেলানো যায় না। একজন দৈর্ঘ্য মাপে মিটারে, আরেকজন ফুটে, কিন্তু কেউ একক লেখে না। তাই embedding সব সময় Google-এর (`gemini-embedding-2`), উত্তর যে model-ই দিক। ওটা না পেলে শব্দ মিলিয়ে খুঁজি।
 
 ---
 
@@ -484,36 +492,36 @@ Screen reader-এর জন্য তালিকাটা `role="log"`, আর 
 
 **File:** `assistant.limits.ts`
 
-| সীমা                   | কত                                   | কেন                              |
-| ---------------------- | ------------------------------------ | -------------------------------- |
-| একজন, এক মিনিটে        | ৬ প্রশ্ন                               | script ঠেকানো                    |
-| একজন, এক দিনে          | ৫০ প্রশ্ন                              | একজন যেন সব শেষ না করে           |
-| **সবাই মিলে, এক দিনে** | `ASSISTANT_DAILY_LIMIT`, না দিলে ৩০০ | bill-এর ছাদ                      |
-| প্রশ্ন                   | ৫০০ অক্ষর                             | লম্বা লেখা দিয়ে খরচ বাড়ানো ঠেকানো |
-| উত্তর                   | ১,৫০০ token, ৪৫ সেকেন্ড               | একটা উত্তরের সর্বোচ্চ খরচ           |
+| সীমা                   | কত                        | কেন                              |
+| ---------------------- | ------------------------- | -------------------------------- |
+| একজন, এক মিনিটে        | ৬ প্রশ্ন                    | script ঠেকানো                    |
+| একজন, এক দিনে          | ৫০ প্রশ্ন                   | একজন যেন সব শেষ না করে           |
+| **সবাই মিলে, এক দিনে** | AI models tab-এ, শুরুতে ৩০০ | bill-এর ছাদ                      |
+| প্রশ্ন                   | ৫০০ অক্ষর                  | লম্বা লেখা দিয়ে খরচ বাড়ানো ঠেকানো |
+| উত্তর                   | ৩,০০০ token, ৪৫ সেকেন্ড    | একটা উত্তরের সর্বোচ্চ খরচ           |
 
 তিন নম্বরটা সবচেয়ে জরুরি। হাজারটা আলাদা ঠিকানা থেকে প্রশ্ন এলেও ওটা থামায়। Provider-এর নিজের billing page-এও একটা সীমা বসাও, দুটো তালা ভালো।
 
 গোনার জন্য visitor-এর IP লাগে, কিন্তু IP রাখি না, রাখি গোপন key দিয়ে বানানো hash (HMAC)।
 
-### Google-এর free tier
+### Free plan
 
-Free tier-এ প্রশ্ন আর লেখা Google তাদের product ভালো করতে ব্যবহার করতে পারে। আমাদের লেখা তো এমনিতেই public, আর privacy page visitor-কে জানায়। **Client-এর ভেতরের তথ্য নিয়ে কাজ হলে free tier কখনো না**, paid নেবে।
+Free plan-এ প্রশ্ন আর লেখা company তাদের product ভালো করতে ব্যবহার করতে পারে। আমাদের লেখা তো এমনিতেই public, আর privacy page visitor-কে জানায়, এখন কোন কোন company প্রশ্ন পায় তার নামসহ। **Client-এর ভেতরের তথ্য নিয়ে কাজ হলে free tier কখনো না**, paid নেবে।
 
 ---
 
 ## ১২. কিছু ভাঙলে কী হয়
 
-| কী ভাঙল                 | Visitor যা দেখে                                   |
-| ----------------------- | ------------------------------------------------- |
-| Key নেই                 | Window খোলে, বলে এখন নেই, email আর WhatsApp দেখায় |
-| Gemini বন্ধ বা quota শেষ | OpenRouter থেকে উত্তর, টেরই পায় না                 |
-| দুটোই বন্ধ                | "Something went wrong… try again", সঙ্গে যোগাযোগ   |
-| Embedding পাওয়া গেল না  | শব্দ দিয়ে খুঁজে উত্তর                                 |
-| pgvector নেই            | একই                                               |
-| প্রশ্ন সম্পূর্ণ করা গেল না   | আগের প্রশ্ন জুড়ে খোঁজা                                |
-| উত্তর save হলো না        | উত্তর ঠিকই পায়, শুধু log-এ থাকে                      |
-| সীমা শেষ                | কারণ আর যোগাযোগের পথ                              |
+| কী ভাঙল                     | Visitor যা দেখে                                   |
+| --------------------------- | ------------------------------------------------- |
+| Key নেই                     | Window খোলে, বলে এখন নেই, email আর WhatsApp দেখায় |
+| Main model বন্ধ বা quota শেষ | Backup থেকে উত্তর, টেরই পায় না                     |
+| সবগুলোই বন্ধ                  | "Something went wrong… try again", সঙ্গে যোগাযোগ   |
+| Embedding পাওয়া গেল না      | শব্দ দিয়ে খুঁজে উত্তর                                 |
+| pgvector নেই                | একই                                               |
+| প্রশ্ন সম্পূর্ণ করা গেল না       | আগের প্রশ্ন জুড়ে খোঁজা                                |
+| উত্তর save হলো না            | উত্তর ঠিকই পায়, শুধু log-এ থাকে                      |
+| সীমা শেষ                    | কারণ আর যোগাযোগের পথ                              |
 
 নিয়মটা হলো: **যে ধাপ শুধু মান বাড়ায়, সে যেন উত্তর আটকাতে না পারে।** খোঁজা একটু খারাপ হোক, উত্তর আসুক।
 
@@ -600,27 +608,28 @@ LangChain নিইনি। কাজটা কয়েকশো লাইন�
 
 `src/server/modules/assistant/`-এ, আলাদা করে লেখা না থাকলে।
 
-| File                         | কাজ                                           |
-| ---------------------------- | --------------------------------------------- |
-| `assistant.sources.ts`       | কী কী জানবে                                   |
-| `html-to-blocks.ts`          | HTML → সাধারণ লেখা                            |
-| `split.ts`                   | টুকরো করা                                      |
-| `assistant.embedding.ts`     | লেখা → সংখ্যা                                  |
-| `assistant.indexing.ts`      | index আপডেট, তালা, hash                       |
-| `assistant.trigger.ts`       | কখন আপডেট হবে                                 |
-| `knowledge.repository.ts`    | index-এর সব SQL, hybrid search সহ             |
-| `assistant.question.ts`      | প্রশ্ন সম্পূর্ণ করা, ভাষা চেনা                     |
-| `assistant.search.ts`        | খোঁজা আর কোটা                                  |
-| `assistant.prompt.ts`        | নিয়ম, prompt, tool                            |
-| `assistant.answer.ts`        | model ডাকা, stream, ফল জোগাড়                  |
-| `assistant.limits.ts`        | সীমা                                          |
-| `assistant.service.ts`       | visitor-এর দিক, সব ধাপ জোড়া                   |
-| `assistant-admin.service.ts` | admin-এর দিক                                  |
-| `assistant.controller.ts`    | `/api/chat` আর cron-এর HTTP, cookie           |
-| `assistant.actions.ts`       | admin-এর Server Action                        |
-| `chat.repository.ts`         | কথোপকথনের query                               |
-| `src/server/core/ai/`        | provider, fallback, কোন model                 |
-| `src/lib/assistant/`         | browser আর server দুজনেরই লাগে: citation, type |
+| File                            | কাজ                                           |
+| ------------------------------- | --------------------------------------------- |
+| `assistant.sources.ts`          | কী কী জানবে                                   |
+| `html-to-blocks.ts`             | HTML → সাধারণ লেখা                            |
+| `split.ts`                      | টুকরো করা                                      |
+| `assistant.embedding.ts`        | লেখা → সংখ্যা                                  |
+| `assistant.indexing.ts`         | index আপডেট, তালা, hash                       |
+| `assistant.trigger.ts`          | কখন আপডেট হবে                                 |
+| `knowledge.repository.ts`       | index-এর সব SQL, hybrid search সহ             |
+| `assistant.question.ts`         | প্রশ্ন সম্পূর্ণ করা, ভাষা চেনা                     |
+| `assistant.search.ts`           | খোঁজা আর কোটা                                  |
+| `assistant.prompt.ts`           | নিয়ম, prompt, tool                            |
+| `assistant.answer.ts`           | model ডাকা, stream, ফল জোগাড়                  |
+| `assistant.limits.ts`           | সীমা                                          |
+| `assistant.service.ts`          | visitor-এর দিক, সব ধাপ জোড়া                   |
+| `assistant-admin.service.ts`    | admin-এর দিক                                  |
+| `assistant.controller.ts`       | `/api/chat` আর cron-এর HTTP, cookie           |
+| `assistant.actions.ts`          | admin-এর Server Action                        |
+| `chat.repository.ts`            | কথোপকথনের query                               |
+| `src/server/modules/ai-models/` | model আর key-র setting                        |
+| `src/server/core/ai/`           | provider, fallback, কোন model                 |
+| `src/lib/assistant/`            | browser আর server দুজনেরই লাগে: citation, type |
 
 **যা করতে চাও:**
 
@@ -629,10 +638,10 @@ LangChain নিইনি। কাজটা কয়েকশো লাইন�
 | নতুন ধরনের লেখা শেখানো | `collectDocuments()`, আর তার tag `CONTENT_TAGS`-এ                        |
 | কথা বলার ধরন বদলানো   | `buildInstructions()`; `PROMPT_VERSION` বাড়াও, eval চালাও                |
 | টুকরোর মাপ বদলানো      | `MAX_PASSAGE`; `assistant.indexing.ts`-এ `VERSION` বাড়াও, সব নতুন করে হবে |
-| অন্য model             | শুধু env                                                                   |
-| অন্য embedding model   | env; মাপ ৭৬৮ না হলে নতুন migration-ও                                      |
+| অন্য model             | Settings › AI models                                                     |
+| অন্য embedding model   | `models.ts`-এর `EMBEDDING_MODEL`; মাপ ৭৬৮ না হলে নতুন migration-ও         |
 | Reranker              | `searchKnowledge()`                                                      |
-| সীমা বদলানো           | `ASSISTANT_DAILY_LIMIT`, বা `assistant.limits.ts`                        |
+| সীমা বদলানো           | দিনের মোট সীমা Settings › AI models-এ, বাকিগুলো `assistant.limits.ts`     |
 
 ---
 

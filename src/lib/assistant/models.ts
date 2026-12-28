@@ -13,36 +13,48 @@ export type ProviderName = (typeof PROVIDERS)[number];
 
 export const PROVIDER_INFO: Record<
   ProviderName,
-  { label: string; maker: string; keyUrl: string; hint: string }
+  {
+    label: string;
+    maker: string;
+    keyUrl: string;
+    /** What it does with what it gets: linked on the privacy page. */
+    policyUrl: string;
+    hint: string;
+  }
 > = {
   openai: {
     label: "OpenAI (ChatGPT)",
     maker: "OpenAI",
     keyUrl: "https://platform.openai.com/api-keys",
+    policyUrl: "https://openai.com/enterprise-privacy/",
     hint: "Paid by use. A ChatGPT subscription doesn't include it.",
   },
   anthropic: {
     label: "Anthropic (Claude)",
     maker: "Anthropic",
     keyUrl: "https://platform.claude.com/settings/keys",
+    policyUrl: "https://www.anthropic.com/legal/privacy",
     hint: "Paid by use. A Claude subscription doesn't include it.",
   },
   google: {
     label: "Google Gemini",
     maker: "Google",
     keyUrl: "https://aistudio.google.com/apikey",
+    policyUrl: "https://ai.google.dev/gemini-api/terms",
     hint: "Has a free quota. Finding pages by meaning also needs this key, whichever model answers.",
   },
   groq: {
     label: "Groq",
     maker: "Groq",
     keyUrl: "https://console.groq.com/keys",
+    policyUrl: "https://groq.com/privacy-policy",
     hint: "Very fast open models, with a free plan.",
   },
   openrouter: {
     label: "OpenRouter",
     maker: "OpenRouter",
     keyUrl: "https://openrouter.ai/settings/keys",
+    policyUrl: "https://openrouter.ai/privacy",
     hint: "One key for hundreds of models, many of them free. Free ones share 50 questions a day.",
   },
 };

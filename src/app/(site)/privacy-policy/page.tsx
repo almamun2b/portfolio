@@ -1,6 +1,9 @@
+import { Fragment } from "react";
 import { LegalPage, LegalSection } from "@/components/layout/legal-page";
+import { PROVIDER_INFO } from "@/lib/assistant/models";
 import { LEGAL_UPDATED } from "@/lib/legal";
 import { pageMetadata } from "@/lib/metadata";
+import { getModelCompanies } from "@/server/modules/ai-models/ai-models.reader";
 import { getProfile } from "@/server/modules/content/profile.service";
 
 export const metadata = pageMetadata({
@@ -14,13 +17,17 @@ export const metadata = pageMetadata({
 // lib/legal.ts) before adding analytics, email notifications, or anything that
 // sets cookies. What a message stores: submitContactMessage() in
 // server/modules/messages. What a question stores: ask() in
-// server/modules/assistant/assistant.service.ts.
+// server/modules/assistant/assistant.service.ts. Who answers it: Settings › AI
+// models, read by getModelCompanies().
 
 // Checked in dev: opening this page never waits (see (site)/layout.tsx).
 export const instant = true;
 
 export default async function PrivacyPage() {
-  const profile = await getProfile();
+  const [profile, companies] = await Promise.all([
+    getProfile(),
+    getModelCompanies(),
+  ]);
   const email = <a href={`mailto:${profile.email}`}>{profile.email}</a>;
   return (
     <LegalPage
@@ -78,26 +85,26 @@ export default async function PrivacyPage() {
         <p>
           Answers are written by an AI model. Your question, the last few
           questions and answers of the conversation, and matching text from this
-          site are sent to Google&apos;s Gemini API. If that is not available,
-          they go through OpenRouter to a model of another company. These
-          companies may use what they get to improve their products, so please
-          don&apos;t write anything private or confidential. See the policies of{" "}
-          <a
-            href="https://ai.google.dev/gemini-api/terms"
-            target="_blank"
-            rel="noreferrer"
-          >
-            the Gemini API
-          </a>{" "}
-          and{" "}
-          <a
-            href="https://openrouter.ai/privacy"
-            target="_blank"
-            rel="noreferrer"
-          >
-            OpenRouter
-          </a>
-          .
+          site are sent to{" "}
+          {companies.length === 0
+            ? "the company whose model answers"
+            : companies.map((provider, i) => (
+                <Fragment key={provider}>
+                  {i === 0 ? null : i === companies.length - 1 ? " and " : ", "}
+                  <a
+                    href={PROVIDER_INFO[provider].policyUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {PROVIDER_INFO[provider].maker}
+                  </a>
+                </Fragment>
+              ))}
+          {companies.includes("openrouter")
+            ? ", and OpenRouter passes them on to the company that runs the model"
+            : null}
+          . Such a company may use what it gets to improve its products, so
+          please don&apos;t write anything private or confidential.
         </p>
         <p>
           Your first question sets one cookie, <code>portfolio-chat</code>. It

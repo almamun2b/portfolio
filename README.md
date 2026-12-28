@@ -36,24 +36,24 @@ Sessions end after 12 hours, or after 60 minutes without activity, and can be re
 
 ## Scripts
 
-| Script                         | What it does                                                                                                                                          |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm dev`                     | Dev server (Turbopack)                                                                                                                                |
-| `pnpm build` / `pnpm start`    | Generate the Prisma client, then a standalone production build (static assets copied in) / run `.next/standalone/server.js`                           |
-| `pnpm typecheck`               | Generate route types (`next typegen`), then `tsc --noEmit`                                                                                            |
-| `pnpm lint` / `lint:fix`       | ESLint (Next.js + typescript-eslint strict, type-aware)                                                                                               |
-| `pnpm format` / `format:check` | Format with Prettier / check formatting (CI)                                                                                                          |
-| `pnpm test`                    | Vitest unit and content tests (`tests/unit`)                                                                                                          |
-| `pnpm test:assistant`          | The assistant's index, search and answers in a real Postgres, with stand-in models; makes and drops its own databases on the server of `DATABASE_URL` |
-| `pnpm assistant:eval`          | The real models answer the exam in `tests/assistant/questions.ts`; needs `GOOGLE_GENERATIVE_AI_API_KEY`, takes about 10 minutes on the free quota     |
-| `pnpm test:e2e`                | Playwright + axe tests; build first or use `E2E_BASE_URL`. Admin tests need both `E2E_ADMIN_*` vars and skip if unset                                 |
-| `pnpm lighthouse`              | Lighthouse on five public pages against the minimum scores in `lighthouserc.json`; build first                                                        |
-| `pnpm db:generate`             | Generate the Prisma client (`pnpm install` does it; rerun after every schema change, then restart the editor's TS and ESLint servers)                 |
-| `pnpm db:migrate`              | Create and apply a migration in development                                                                                                           |
-| `pnpm db:push`                 | Push the schema without a migration (prototyping only)                                                                                                |
-| `pnpm db:seed`                 | Run `prisma/seed.ts` (creates the default admin)                                                                                                      |
-| `pnpm db:deploy`               | Apply pending migrations (the build does it too)                                                                                                      |
-| `pnpm db:studio`               | Browse the database                                                                                                                                   |
+| Script                         | What it does                                                                                                                                           |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm dev`                     | Dev server (Turbopack)                                                                                                                                 |
+| `pnpm build` / `pnpm start`    | Generate the Prisma client, then a standalone production build (static assets copied in) / run `.next/standalone/server.js`                            |
+| `pnpm typecheck`               | Generate route types (`next typegen`), then `tsc --noEmit`                                                                                             |
+| `pnpm lint` / `lint:fix`       | ESLint (Next.js + typescript-eslint strict, type-aware)                                                                                                |
+| `pnpm format` / `format:check` | Format with Prettier / check formatting (CI)                                                                                                           |
+| `pnpm test`                    | Vitest unit and content tests (`tests/unit`)                                                                                                           |
+| `pnpm test:assistant`          | The assistant's index, search and answers in a real Postgres, with stand-in models; makes and drops its own databases on the server of `DATABASE_URL`  |
+| `pnpm assistant:eval`          | The real models answer the exam in `tests/assistant/questions.ts`; needs a key saved in Settings → AI models, takes about 10 minutes on the free quota |
+| `pnpm test:e2e`                | Playwright + axe tests; build first or use `E2E_BASE_URL`. Admin tests need both `E2E_ADMIN_*` vars and skip if unset                                  |
+| `pnpm lighthouse`              | Lighthouse on five public pages against the minimum scores in `lighthouserc.json`; build first                                                         |
+| `pnpm db:generate`             | Generate the Prisma client (`pnpm install` does it; rerun after every schema change, then restart the editor's TS and ESLint servers)                  |
+| `pnpm db:migrate`              | Create and apply a migration in development                                                                                                            |
+| `pnpm db:push`                 | Push the schema without a migration (prototyping only)                                                                                                 |
+| `pnpm db:seed`                 | Run `prisma/seed.ts` (creates the default admin)                                                                                                       |
+| `pnpm db:deploy`               | Apply pending migrations (the build does it too)                                                                                                       |
+| `pnpm db:studio`               | Browse the database                                                                                                                                    |
 
 ## Project layout
 
@@ -81,7 +81,7 @@ See [`.env.example`](.env.example). `DATABASE_URL` is required to build and run 
 
 ### Assistant
 
-Optional. With `GOOGLE_GENERATIVE_AI_API_KEY` ([free key](https://aistudio.google.com/apikey)) the assistant can answer; turn it on in **Settings → Assistant**. `OPENROUTER_API_KEY` adds a second model for when Gemini fails, and `CRON_SECRET` lets the daily update in. The database should allow the `vector` extension (pgvector); without it everything works, but the search goes by words only. On Google's free tier the questions may be used to improve its products (the privacy page says so).
+Optional, and set up in the admin, not in the environment: save an API key in **Settings → AI models** (OpenAI, Anthropic, Google, Groq or OpenRouter; the last three have free models), choose the main model and up to two backups, press **Test**, then turn the assistant on in **Settings → Assistant**. A Google key is worth having with any model, because the search by meaning needs it. Keys are encrypted with `AUTH_SECRET`. `CRON_SECRET` lets the daily update in. The database should allow the `vector` extension (pgvector); without it everything works, but the search goes by words only. On a free plan a company may use the questions to improve its products (the privacy page says so, and names the companies in use).
 
 ### Media storage
 

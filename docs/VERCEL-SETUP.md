@@ -25,13 +25,11 @@
 
 **AI assistant চাইলে**
 
-| Env                            | কেন লাগে                                  | মান কোথা থেকে পাবেন                                                         | না দিলে কী হয়                                             |
-| ------------------------------ | ----------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `GOOGLE_GENERATIVE_AI_API_KEY` | উত্তর লেখা, আর অর্থ মিলিয়ে খোঁজা             | [Google AI Studio](https://aistudio.google.com/apikey) → **Create API key** | assistant উত্তর দেয় না, visitor-কে email আর WhatsApp দেখায় |
-| `OPENROUTER_API_KEY`           | Gemini না চললে বা quota শেষ হলে অন্য model | [OpenRouter](https://openrouter.ai/keys) → **Create key**                   | বিকল্প model থাকে না                                       |
-| `CRON_SECRET`                  | দিনে একবার assistant-এর জ্ঞান মিলিয়ে নেওয়া | নিজে বানাবেন: `openssl rand -hex 32`                                        | দৈনিক কাজটা চলে না; admin-এ save করলে তবু আপডেট হয়         |
+| Env           | কেন লাগে                                  | মান কোথা থেকে পাবেন                  | না দিলে কী হয়                                     |
+| ------------- | ----------------------------------------- | ------------------------------------ | ------------------------------------------------- |
+| `CRON_SECRET` | দিনে একবার assistant-এর জ্ঞান মিলিয়ে নেওয়া | নিজে বানাবেন: `openssl rand -hex 32` | দৈনিক কাজটা চলে না; admin-এ save করলে তবু আপডেট হয় |
 
-বাকি ধাপ [নিচে](#ai-assistant-চালু-করা)।
+Model-এর API key env-এ লাগে না, admin-এর **Settings → AI models**-এ দিতে হয়। বাকি ধাপ [নিচে](#ai-assistant-চালু-করা)।
 
 **Vercel-এ দেবেন না**
 
@@ -282,13 +280,18 @@ pnpm media:copy --from vercel-blob --to cloudinary
 
 ## AI assistant চালু করা
 
-1. উপরের env-গুলো **Production**-এ (চাইলে **Preview**-তেও) বসিয়ে নতুন deploy দিন। Key কখনো chat, commit বা screenshot-এ দেবেন না।
-2. Database-এ `vector` (pgvector) extension লাগে। Neon আর Prisma Postgres-এ এটা আছে, আর build নিজেই চালু করার চেষ্টা করে। না পারলেও build ভাঙে না, assistant তখন শুধু শব্দ মিলিয়ে খোঁজে।
-3. `/admin/settings` → **Assistant** খুলুন। **Knowledge** card-এ **Answers**-এ model-এর নাম দেখালে key ঠিক আছে। **Search**-এ "no pgvector extension" দেখালে database provider-এর SQL editor-এ `CREATE EXTENSION vector;` চালান।
-4. **Update knowledge** চাপুন। Free quota-তে সব লেখা একবারে নাও হতে পারে। কত document বাকি সেটা **Search**-এর লাইনে দেখায়, আর প্রতিদিনের কাজটা বাকিগুলো শেষ করে।
-5. **Show Ask my assistant**-এ টিক দিয়ে save করুন, তারপর সাইটে গিয়ে একটা প্রশ্ন করুন।
+1. নতুন code deploy হওয়ার পরে `/admin/settings` → **AI models** খুলুন। যে company-র model চান তার **Add key** চেপে key দিন (key পাওয়ার link পাশেই আছে)। Key কখনো chat, commit বা screenshot-এ দেবেন না।
+2. **Main model** আর চাইলে backup বাছুন, প্রতিটার পাশের **Test** চাপুন, "It works" দেখলে **Save models**। Google-এর key সাথে দেওয়া ভালো, অর্থ মিলিয়ে খোঁজা ওটা ছাড়া হয় না।
+3. Database-এ `vector` (pgvector) extension লাগে। Neon আর Prisma Postgres-এ এটা আছে, আর build নিজেই চালু করার চেষ্টা করে। না পারলেও build ভাঙে না, assistant তখন শুধু শব্দ মিলিয়ে খোঁজে।
+4. `/admin/settings` → **Assistant** খুলুন। **Search**-এ "no pgvector extension" দেখালে database provider-এর SQL editor-এ `CREATE EXTENSION vector;` চালান।
+5. **Update knowledge** চাপুন। Free quota-তে সব লেখা একবারে নাও হতে পারে। কত document বাকি সেটা **Search**-এর লাইনে দেখায়, আর প্রতিদিনের কাজটা বাকিগুলো শেষ করে।
+6. **Show Ask my assistant**-এ টিক দিয়ে save করুন, তারপর সাইটে গিয়ে একটা প্রশ্ন করুন।
 
-Visitor-রা কী জিজ্ঞেস করছে সেটা দেখা যায় `/admin/assistant`-এ। খরচের সীমা `ASSISTANT_DAILY_LIMIT` (না দিলে দিনে ৩০০ প্রশ্ন)। Google-এর free tier-এ প্রশ্ন আর লেখা Google তাদের product ভালো করতে ব্যবহার করতে পারে; paid tier-এ করে না।
+Visitor-রা কী জিজ্ঞেস করছে সেটা দেখা যায় `/admin/assistant`-এ। দিনে মোট কত প্রশ্ন, সেটা **AI models** tab-এর **Questions a day** (শুরুতে ৩০০)। Free plan-এ প্রশ্ন আর লেখা company তাদের product ভালো করতে ব্যবহার করতে পারে।
+
+- **Preview আর Production-এর database আলাদা হলে** key দুই জায়গার admin-এই দিতে হবে।
+- **`AUTH_SECRET` মুছবেন না, বদলাবেনও না।** Key ওটা দিয়ে encrypt করা; বদলালে সব key আবার দিতে হয় (page নিজেই বলে দেবে)।
+- **আগে env-এ দেওয়া থাকলে** `GOOGLE_GENERATIVE_AI_API_KEY`, `OPENROUTER_API_KEY` আর `ASSISTANT_*` এখন আর পড়া হয় না। Settings-এ key দিয়ে **Test** সফল হওয়ার পরে Vercel থেকে মুছে দিন। `CRON_SECRET` রেখে দিন।
 
 ## যা নিজে থেকে live-এ যাবে না
 
