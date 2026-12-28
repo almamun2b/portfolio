@@ -2,6 +2,8 @@ import path from "node:path";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
+  // next.config.ts does this for the site.
+  define: { __CREDIT__: JSON.stringify("© Owner · https://site.test") },
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "src"),

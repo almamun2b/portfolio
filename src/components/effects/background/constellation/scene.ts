@@ -1,3 +1,5 @@
+// © Md Abdul Mamun
+
 import type { BufferGeometry } from "three";
 import {
   Color,
@@ -145,6 +147,7 @@ function disposeScene(scene: ThreeScene) {
 
 /** The scene moves a step at a time, and is made for this many a second. */
 export const fps = 30;
+export const copyright = `Constellation ${__CREDIT__}`;
 
 export const createScene: CreateScene = (canvas, { narrow }) => {
   const renderer = createRenderer(canvas);

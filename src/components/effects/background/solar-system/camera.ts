@@ -21,6 +21,8 @@ export interface Camera {
   /** How far the plane of the orbits leans toward us, and to the side. */
   tilt: number;
   roll: number;
+  /** How far the page has turned it all around the sun. */
+  spin: number;
 }
 
 export interface OnScreen {
@@ -35,9 +37,10 @@ export interface OnScreen {
 
 export const PLACE = /* glsl */ `
 uniform vec3 uSun;
-uniform vec3 uTilt; // the plane's lean, and its roll
+uniform vec3 uTilt; // the plane's lean, its roll, and how far it has turned
 /** From the plane of the orbits into space. */
 vec3 orbit(vec3 p) {
+  p.xz *= turn(uTilt.z);
   p.yz *= turn(uTilt.x);
   p.xy *= turn(uTilt.y);
   return p + uSun;
@@ -53,96 +56,51 @@ float passing(vec4 at) {
 
 const DISTANCE = 30;
 
-/** One stop of the journey: which planet, and where on the screen, how large. */
-interface Stop {
-  /** Its place in PLANETS; undefined shows the whole system. */
-  planet?: number;
-  /** From -1 to 1. Planets stay at the sides: the text is in the middle. */
-  x: number;
-  y: number;
-  /** Its radius there, in halves of the screen's height. */
-  size: number;
-}
-
-/** A scroll of this many screens leads from one stop to the next. */
-export const STRETCH = 1.15;
-/** What the page passes on its way down. After the last it starts again. */
-export const STOPS: readonly Stop[] = [
-  { x: 0, y: 0, size: 0 },
-  { planet: 5, x: 0.7, y: 0.1, size: 0.17 }, // Saturn
-  { planet: 2, x: -0.74, y: -0.24, size: 0.18 }, // Earth
-  { planet: 4, x: 0.76, y: -0.12, size: 0.27 }, // Jupiter
-  { x: 0, y: 0, size: 0 },
-  { planet: 3, x: -0.72, y: 0.3, size: 0.14 }, // Mars
-  { planet: 7, x: 0.72, y: -0.3, size: 0.17 }, // Neptune
-  { planet: 1, x: -0.76, y: 0.05, size: 0.16 }, // Venus
-  { planet: 6, x: 0.7, y: 0.3, size: 0.16 }, // Uranus
-  { planet: 0, x: 0.74, y: -0.2, size: 0.12 }, // Mercury
-];
-
-/** What createCamera() has to know of a planet: where it is, and how large. */
-export interface Target {
-  /** In the plane of the orbits. */
-  place: Place;
-  radius: number;
-}
-
-const smooth = (t: number) => {
-  const at = Math.min(1, Math.max(0, t));
-  return at * at * (3 - 2 * at);
-};
+/** The highest speed of the glide, in screens a second. */
+const TOP_SPEED = 0.55;
 
 /**
- * The camera for this moment. It flies from planet to planet as the page is
- * scrolled, and stands still when the page does. Between two planets it draws
- * back, so that the way there is seen. In place of the camera it is the sun,
- * and all that circles it, that is moved.
+ * Follows the scrolling of the page the way something heavy would: it sets off
+ * slowly, never goes faster than TOP_SPEED, and comes to rest slowly. A leap to
+ * the end of a page is a long, calm drift here.
  */
-export function createCamera(
-  frame: Frame,
-  aspect: number,
-  planets: readonly Target[],
-): Camera {
+export function createGlide() {
+  let at = 0;
+  let speed = 0;
+  return (target: number, seconds: number): number => {
+    const wanted = (target - at) * 0.75;
+    const most = Math.min(TOP_SPEED, Math.max(-TOP_SPEED, wanted));
+    speed += (most - speed) * (1 - Math.exp(-seconds * 3));
+    at += speed * seconds;
+    return at;
+  };
+}
+
+/**
+ * The camera for this moment. It always sees the whole system, so the eye never
+ * loses its place. As the page is read, the planets turn a little around the
+ * sun, the sun swings slowly from one side to the other, and all of it comes a
+ * little nearer and goes back. In place of the camera it is the sun, and all
+ * that circles it, that is moved.
+ */
+export function createCamera(frame: Frame, aspect: number): Camera {
   const wide = Math.min(1, Math.max(0, (aspect - 0.6) / 0.8));
   const mix = (narrow: number, full: number) => narrow + (full - narrow) * wide;
   const s = Math.max(0, frame.scroll);
-  const lens = mix(2.5, 3.6);
-  const tilt = -0.44 - 0.13 * Math.sin(s * 0.6);
-  const roll = -0.2 + 0.24 * Math.sin(s * 0.45);
-
-  /** Where the sun has to be for the camera to see a stop as it should. */
-  const sunAt = (index: number): Place => {
-    const stop = STOPS[index % STOPS.length];
-    const planet =
-      stop?.planet === undefined ? undefined : planets[stop.planet];
-    if (!stop || !planet)
-      // On a phone the text fills the top, so the sun is below it.
-      return [mix(2.5, index === 0 ? 3 : -4), mix(-7.6, 3.7), 0];
-    const away = (planet.radius * lens) / (stop.size * mix(0.7, 1));
-    const [x, y, z] = lean(planet.place, tilt, roll);
-    return [
-      (stop.x * aspect * away) / lens - x,
-      (stop.y * away) / lens - y,
-      DISTANCE - away - z,
-    ];
-  };
-
-  const way = s / STRETCH;
-  const from = Math.floor(way);
-  // It stays with a planet for a while before it goes on.
-  const t = smooth((way - from - 0.22) / 0.78);
-  const [a, b] = [sunAt(from), sunAt(from + 1)];
-  const between = (i: 0 | 1 | 2) => a[i] + (b[i] - a[i]) * t;
+  // On a phone the text fills the top, so the sun is below it.
+  const x = mix(1.2, 3.6) * Math.cos(s * 0.3) + mix(1.3, -0.6);
+  const y = mix(-7.6, 3.7) - mix(-1.2, 1.4) * Math.sin(s * 0.18) ** 2;
   return {
     aspect,
     wide,
-    lens,
+    lens: mix(2.5, 3.6),
     distance: DISTANCE,
     yaw: frame.eased.x * 0.05,
     pitch: -frame.eased.y * 0.035,
-    sun: [between(0), between(1), between(2) - 26 * t * (1 - t)],
-    tilt,
-    roll,
+    sun: [x, y, 2.6 * Math.sin(s * 0.36)],
+    tilt: -0.44 - 0.1 * Math.sin(s * 0.4),
+    roll: -0.2 + 0.16 * Math.sin(s * 0.33),
+    spin: s * 0.1,
   };
 }
 
@@ -151,17 +109,15 @@ const turned = (a: number, b: number, angle: number): [number, number] => [
   -a * Math.sin(angle) + b * Math.cos(angle),
 ];
 
-/** How the plane of the orbits lies in space. */
-function lean([x, y, z]: Place, tilt: number, roll: number): Place {
-  const [y1, z1] = turned(y, z, tilt);
-  const [x1, y2] = turned(x, y1, roll);
-  return [x1, y2, z1];
-}
-
 /** The same as orbit() in the shader. */
-export function orbit({ sun, tilt, roll }: Camera, place: Place): Place {
-  const [x, y, z] = lean(place, tilt, roll);
-  return [x + sun[0], y + sun[1], z + sun[2]];
+export function orbit(
+  { sun, tilt, roll, spin }: Camera,
+  [x, y, z]: Place,
+): Place {
+  const [x1, z1] = turned(x, z, spin);
+  const [y1, z2] = turned(y, z1, tilt);
+  const [x2, y2] = turned(x1, y1, roll);
+  return [x2 + sun[0], y2 + sun[1], z2 + sun[2]];
 }
 
 /** As the camera sees it: the same as toCamera() in the shader. */
@@ -198,5 +154,5 @@ export function aimProgram(
   program.set("uScreen", camera.aspect, camera.lens, width, height);
   program.set("uView", camera.yaw, camera.pitch, camera.distance);
   program.set("uSun", ...camera.sun);
-  program.set("uTilt", camera.tilt, camera.roll, 0);
+  program.set("uTilt", camera.tilt, camera.roll, camera.spin);
 }

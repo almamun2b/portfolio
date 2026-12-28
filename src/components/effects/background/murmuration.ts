@@ -1,3 +1,5 @@
+// © Md Abdul Mamun
+
 import { duskLayer } from "./dusk";
 import { createLayers, seeds } from "./gl-scene";
 import type { CreateScene } from "./stage";
@@ -134,6 +136,7 @@ const DART = new Float32Array(
 );
 
 export const fps = 60;
+export const copyright = `Murmuration ${__CREDIT__}`;
 
 export const createScene: CreateScene = (canvas, { narrow }) =>
   createLayers(

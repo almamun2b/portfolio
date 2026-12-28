@@ -1,3 +1,5 @@
+// © Md Abdul Mamun
+
 import { createLayers } from "./gl-scene";
 import type { CreateScene } from "./stage";
 
@@ -88,6 +90,7 @@ void main() {
 `;
 
 export const fps = 60;
+export const copyright = `Dot cube ${__CREDIT__}`;
 
 export const createScene: CreateScene = (canvas, { narrow }) =>
   createLayers(

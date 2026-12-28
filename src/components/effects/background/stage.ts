@@ -35,6 +35,11 @@ export interface SceneModule {
   createScene: CreateScene;
   /** Frames per second at most. Phones never get more than 30. */
   fps: number;
+  /**
+   * The scene's name and `__CREDIT__`. It stands in the file of each scene, and
+   * not in one place for all, so that it goes wherever that file goes.
+   */
+  copyright: string;
 }
 
 export interface StageOptions {
@@ -129,13 +134,14 @@ function createGovernor(fps: number, ratio: number) {
 /** Runs a scene on a canvas until the returned function is called. */
 export function runStage(
   canvas: HTMLCanvasElement,
-  { createScene, fps }: SceneModule,
+  { createScene, fps, copyright }: SceneModule,
   { onReady, still = false, framed = false }: StageOptions,
 ): (() => void) | undefined {
   const narrow = canvas.clientWidth < NARROW;
   const created = createScene(canvas, { narrow });
   if (!created) return undefined;
   const scene = created;
+  canvas.dataset.copyright = copyright;
 
   const governor = createGovernor(
     narrow ? Math.min(fps, 30) : fps,

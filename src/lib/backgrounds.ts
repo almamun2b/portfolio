@@ -57,7 +57,7 @@ export const BACKGROUND_INFO: Record<
   "solar-system": {
     label: "Solar system",
     description:
-      "The sun and its planets in front of the Milky Way. Scrolling flies from one planet to the next.",
+      "The sun and its planets in front of the Milky Way. Scrolling turns it slowly and calmly.",
   },
 };
 

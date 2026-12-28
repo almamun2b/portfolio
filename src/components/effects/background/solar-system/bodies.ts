@@ -5,7 +5,6 @@ import {
   type Camera,
   type OnScreen,
   type Place,
-  type Target,
 } from "./camera";
 import { KINDS, type Kind } from "./planet-shader";
 
@@ -150,13 +149,6 @@ export function createBodies() {
   const touched = PLANETS.map(() => 0);
   let last: number | null = null;
 
-  /** Where the planets are, for the camera to find them. */
-  const places = (): Target[] =>
-    PLANETS.map(({ orbit: far, radius }, i) => ({
-      place: onOrbit(far, angles[i] ?? 0),
-      radius,
-    }));
-
   /** Moves the planets on to this frame. Inner ones are faster, as they really are. */
   function advance(frame: Frame) {
     const seconds = Math.min(
@@ -223,7 +215,7 @@ export function createBodies() {
     return all.sort((a, b) => a.z - b.z);
   }
 
-  return { places, advance, balls };
+  return { advance, balls };
 }
 
 /** Counterclockwise, as seen from the north; that half of an orbit is far away. */

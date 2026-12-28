@@ -1,3 +1,5 @@
+// © Md Abdul Mamun
+
 import { createLayers, type Layer } from "./gl-scene";
 import {
   hangingLayers,
@@ -120,6 +122,7 @@ const round = (narrow: boolean): Layer => ({
 });
 
 export const fps = 60;
+export const copyright = `Glass web ${__CREDIT__}`;
 
 export const createScene: CreateScene = (canvas, { narrow }) =>
   createLayers(

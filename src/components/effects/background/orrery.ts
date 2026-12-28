@@ -1,3 +1,5 @@
+// © Md Abdul Mamun
+
 import { band, createLayers, type Layer } from "./gl-scene";
 import type { CreateScene } from "./stage";
 
@@ -203,6 +205,7 @@ const layers = (steps: number): Layer[] => [
 ];
 
 export const fps = 60;
+export const copyright = `Orrery ${__CREDIT__}`;
 
 export const createScene: CreateScene = (canvas, { narrow }) =>
   createLayers(canvas, layers(narrow ? 128 : 220), {

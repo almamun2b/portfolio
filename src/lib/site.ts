@@ -1,11 +1,12 @@
 import "server-only";
 import { env } from "@/env";
+import { OWNER_NAME } from "@/lib/owner";
 
 // Site-wide constants that aren't content (content lives in src/content and
 // is read through the DAL).
 export const site = {
-  name: "Md Abdul Mamun",
-  title: "Md Abdul Mamun · Full-Stack Software Engineer",
+  name: OWNER_NAME,
+  title: `${OWNER_NAME} · Full-Stack Software Engineer`,
   url: env.SITE_URL,
   locale: "en_US",
   twitter: "@almamun2b",
