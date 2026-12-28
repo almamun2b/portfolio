@@ -1,10 +1,11 @@
 "use client";
 
-import { ListPlus } from "lucide-react";
-import { useId, useState, useTransition } from "react";
+import { Plus, RotateCw } from "lucide-react";
+import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, fieldIds } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
+import { SelectMenu } from "@/components/ui/select-menu";
 import {
   isProvider,
   PROVIDER_INFO,
@@ -13,8 +14,27 @@ import {
   type ModelChoice,
   type ProviderName,
 } from "@/lib/assistant/models";
-import { listAiModelsAction } from "@/server/modules/ai-models/ai-models.actions";
-import { OfferedModels } from "./offered-models";
+import { offeredOptions } from "./model-options";
+import { useAddModels } from "./use-add-models";
+import { useCompanyModels, type CompanyModels } from "./use-company-models";
+
+const PLACEHOLDER: Record<CompanyModels["state"], string> = {
+  none: "Choose a company first",
+  "needs-key": "Needs a key",
+  loading: "Getting the models…",
+  ready: "Tick the models you want",
+  failed: "No models",
+};
+
+function hintOf(offer: CompanyModels, provider: ProviderName | null): string {
+  if (offer.state === "needs-key" && provider)
+    return `Save a key for ${PROVIDER_INFO[provider].label} above to see its models.`;
+  if (offer.state === "loading") return "Getting the models…";
+  if (offer.state !== "ready")
+    return "Choose a company to see everything it offers today.";
+  const free = offer.models.filter(({ paid }) => !paid).length;
+  return `${String(offer.models.length)} models, ${free === 0 ? "none" : String(free)} of them free. Search for a name, or for “free” or “paid”.`;
+}
 
 /** Puts models on the list, out of everything a company has today. */
 export function AddModels({
@@ -27,30 +47,18 @@ export function AddModels({
   onAdded: (provider: ProviderName) => void;
 }) {
   const id = useId();
-  const [provider, setProvider] = useState<ProviderName>("openrouter");
-  const [offered, setOffered] = useState<ModelChoice[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, startLoading] = useTransition();
-  const { label, maker } = PROVIDER_INFO[provider];
-  // OpenRouter shows its list to everyone.
-  const needsKey =
-    provider !== "openrouter" &&
-    keys.some((key) => key.provider === provider && key.state !== "saved");
-  const hint = needsKey
-    ? `Save a key for ${label} above to see its models.`
-    : undefined;
-
-  const load = () => {
-    setError(null);
-    startLoading(async () => {
-      const result = await listAiModelsAction(null, { provider }).catch(() => ({
-        ok: false as const,
-        error: "The connection was lost. Try again.",
-      }));
-      if (result.ok) setOffered(result.data);
-      else setError(result.error);
-    });
-  };
+  const companyRef = useRef<HTMLSelectElement>(null);
+  const [provider, setProvider] = useState<ProviderName | null>(null);
+  const [picked, setPicked] = useState<string[]>([]);
+  const offer = useCompanyModels(provider, keys);
+  const { add, adding, error, setError } = useAddModels(() => {
+    setPicked([]);
+    if (provider) onAdded(provider);
+  });
+  const offered = offer.state === "ready" ? offer.models : [];
+  const count = picked.length;
+  const problem = error ?? (offer.state === "failed" ? offer.error : null);
+  const hint = problem ? undefined : hintOf(offer, provider);
 
   return (
     <section
@@ -60,48 +68,107 @@ export function AddModels({
       <h3 id={`${id}-title`} className="font-semibold">
         Add models
       </h3>
-      <Field id={`${id}-company`} label="Company" hint={hint} error={error}>
-        <div className="flex flex-col gap-2 sm:flex-row">
+      <div className="grid gap-x-3 gap-y-4 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_auto] sm:gap-y-2">
+        <Field id={`${id}-company`} label="Company">
           <Select
-            {...fieldIds(`${id}-company`, { hint, error })}
-            value={provider}
-            disabled={loading}
-            onChange={(event) => {
-              if (isProvider(event.target.value))
-                setProvider(event.target.value);
-              setOffered(null);
+            ref={companyRef}
+            id={`${id}-company`}
+            value={provider ?? ""}
+            disabled={adding}
+            onChange={({ target }) => {
+              setProvider(isProvider(target.value) ? target.value : null);
+              setPicked([]);
               setError(null);
             }}
           >
+            <option value="">Choose a company</option>
             {PROVIDERS.map((value) => (
               <option key={value} value={value}>
                 {PROVIDER_INFO[value].label}
               </option>
             ))}
           </Select>
-          <Button
-            variant="outline"
-            className="shrink-0"
-            loading={loading}
-            disabled={needsKey}
-            onClick={load}
-          >
-            {loading ? null : <ListPlus aria-hidden="true" />}
-            {loading ? "Getting the list" : "Get all its models"}
-          </Button>
+        </Field>
+        <Field id={`${id}-models`} label="Models">
+          <SelectMenu
+            {...fieldIds(`${id}-models`, { hint, error: problem })}
+            multiple
+            searchable
+            selectAll
+            // Open to the keyboard while the list is on its way, or Tab skips it.
+            disabled={
+              (offer.state !== "ready" && offer.state !== "loading") || adding
+            }
+            label={
+              provider
+                ? `Models from ${PROVIDER_INFO[provider].maker}`
+                : "Models"
+            }
+            placeholder={PLACEHOLDER[offer.state]}
+            emptyText={
+              offer.state === "ready" ? undefined : PLACEHOLDER[offer.state]
+            }
+            searchPlaceholder="Search by name, free or paid"
+            options={offeredOptions(offered, list)}
+            value={picked}
+            onValueChange={(next) => {
+              setPicked(next);
+              setError(null);
+            }}
+          />
+        </Field>
+        <div className="flex flex-col gap-2 text-sm sm:order-last sm:col-span-full">
+          {hint ? (
+            <p
+              id={`${id}-models-hint`}
+              role="status"
+              className="text-muted-foreground"
+            >
+              {hint}
+            </p>
+          ) : null}
+          {problem ? (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <p
+                id={`${id}-models-error`}
+                role="alert"
+                className="font-medium text-error"
+              >
+                {problem}
+              </p>
+              {offer.state === "failed" ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    // This button goes away, and would take the focus with it.
+                    companyRef.current?.focus();
+                    offer.retry();
+                  }}
+                >
+                  <RotateCw aria-hidden="true" /> Try again
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
         </div>
-      </Field>
-      {offered ? (
-        <OfferedModels
-          key={provider}
-          maker={maker}
-          offered={offered}
-          list={list}
-          onAdded={() => {
-            onAdded(provider);
+        {/* As far down as the fields, which have a label above them. */}
+        <Button
+          className="sm:mt-7"
+          loading={adding}
+          disabled={count === 0}
+          onClick={() => {
+            add(offered.filter((model) => picked.includes(model.id)));
           }}
-        />
-      ) : null}
+        >
+          {adding ? null : <Plus aria-hidden="true" />}
+          {adding
+            ? "Adding"
+            : count === 0
+              ? "Add models"
+              : `Add ${String(count)} ${count === 1 ? "model" : "models"}`}
+        </Button>
+      </div>
     </section>
   );
 }

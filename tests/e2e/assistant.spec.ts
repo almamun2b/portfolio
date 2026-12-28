@@ -351,8 +351,7 @@ test("the owner chooses the model, tests it, and a backup steps in", async ({
   // One the site has never heard of, from the company's own list.
   await removeModel(page, "OpenAI (ChatGPT)", "gpt-fake-new");
   await panel.getByLabel("Company").selectOption("openai");
-  await panel.getByRole("button", { name: "Get all its models" }).click();
-  await panel.getByRole("combobox", { name: "Models from OpenAI" }).click();
+  await panel.getByRole("combobox", { name: "Models", exact: true }).click();
   await expect(
     page.getByRole("option", { name: /^gpt-6.2-sol/ }),
   ).toBeDisabled();
@@ -420,17 +419,57 @@ test("the owner chooses the model, tests it, and a backup steps in", async ({
   await removeModel(page, "OpenAI (ChatGPT)", "gpt-fake-new");
 });
 
-test("a company without a key says what its list needs", async ({ page }) => {
+test("a company's models come as soon as it is chosen", async ({ page }) => {
   await signIn(page);
   const panel = await openModels(page);
-  await panel.getByLabel("Company").selectOption("deepseek");
-  await expect(
-    panel.getByRole("button", { name: "Get all its models" }),
-  ).toBeDisabled();
+  const company = panel.getByLabel("Company");
+  const models = panel.getByRole("combobox", { name: "Models", exact: true });
+  await expect(models).toBeDisabled();
+  await expect(models).toContainText("Choose a company first");
+
+  if (await panel.getByText(/Key saved, ends in 000[67]/).count())
+    await deleteKey(page, "DeepSeek");
+  await company.selectOption("deepseek");
   await expect(
     panel.getByText("Save a key for DeepSeek above to see its models."),
   ).toBeVisible();
+  await expect(models).toBeDisabled();
   await expectAccessible(page);
+
+  // Another key is another try, without choosing the company again.
+  await saveKey(page, "DeepSeek", "a-wrong-key-0006");
+  await expect(
+    panel.getByText(/DeepSeek doesn't accept the key/),
+  ).toBeVisible();
+  await expectAccessible(page);
+  await saveKey(page, "DeepSeek", "e2e-deepseek-key-0007");
+  await expect(panel.getByText(/^1 models?, none of them free/)).toBeVisible();
+  await models.click();
+  await page.getByRole("option", { name: /^deepseek-fake-new/ }).click();
+  await page.keyboard.press("Escape");
+  await expect(
+    panel.getByRole("button", { name: "Add 1 model" }),
+  ).toBeEnabled();
+
+  // What was ticked belongs to its company.
+  await page.route("**/admin/settings", (route) =>
+    route.request().method() === "POST" ? route.abort() : route.fallback(),
+  );
+  await company.selectOption("google");
+  await expect(
+    panel.getByRole("button", { name: "Add models" }),
+  ).toBeDisabled();
+  await expect(panel.getByText("The connection was lost.")).toBeVisible();
+  await page.unroute("**/admin/settings");
+  await panel.getByRole("button", { name: "Try again" }).click();
+  await expect(company).toBeFocused();
+  // Tab never skips the models, even when their list is still on its way.
+  await page.keyboard.press("Tab");
+  await expect(models).toBeFocused();
+  await expect(models).toContainText("Tick the models you want");
+  await page.setViewportSize({ width: 375, height: 700 });
+  await expectAccessible(page);
+  await deleteKey(page, "DeepSeek");
 });
 
 test("nothing is sent to anyone while it is off", async ({ page }) => {
