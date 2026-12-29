@@ -18,6 +18,8 @@ export interface Layer {
   /** What differs from copy to copy: `size` numbers for each. */
   copies: { name: string; size: number; data: Float32Array };
   mode: "triangles" | "strip";
+  /** It hides what lies behind it, among the solid layers of the scene. */
+  solid?: boolean;
 }
 
 /** Builds a scene out of layers, drawn in order. Undefined without WebGL 2. */
@@ -29,7 +31,8 @@ export function createLayers(
   const gl = getContext(canvas);
   if (!gl) return undefined;
 
-  const built = layers.map(({ vertex, fragment, shape, copies, mode }) => {
+  const built = layers.map((layer) => {
+    const { vertex, fragment, shape, copies, mode, solid = false } = layer;
     const vertices = gl.createVertexArray();
     gl.bindVertexArray(vertices);
     attribute(gl, 0, shape.data, shape.size);
@@ -37,6 +40,7 @@ export function createLayers(
     return {
       program: createProgram(gl, vertex, fragment, [shape.name, copies.name]),
       vertices,
+      solid,
       mode: mode === "strip" ? gl.TRIANGLE_STRIP : gl.TRIANGLES,
       points: shape.data.length / shape.size,
       count: copies.data.length / copies.size,
@@ -55,7 +59,9 @@ export function createLayers(
     },
     draw(frame) {
       clear(gl);
-      for (const { program, vertices, mode, points, count } of built) {
+      for (const { program, vertices, solid, mode, points, count } of built) {
+        if (solid) gl.enable(gl.DEPTH_TEST);
+        else gl.disable(gl.DEPTH_TEST);
         program.use();
         program.view(frame, view);
         gl.bindVertexArray(vertices);

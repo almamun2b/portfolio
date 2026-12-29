@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import { env } from "./src/env";
 import { UPLOAD_ORIGINS } from "./src/lib/media/storage-config";
+import { OWNER_NAME } from "./src/lib/owner";
 import { EMBED_HOSTS } from "./src/lib/rich-text/media-url";
 
 const root = import.meta.dirname;
@@ -92,6 +93,8 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: { "/resume.pdf": ["./src/assets/resume.pdf"] },
   turbopack: { root },
   poweredByHeader: false,
+  // The credit in the code of every moving background (src/types/credit.d.ts).
+  compiler: { define: { __CREDIT__: `© ${OWNER_NAME} · ${env.SITE_URL}` } },
   typedRoutes: true,
   // "use cache" + cacheTag/cacheLife replace unstable_cache (Next 16). Reads
   // cached this way are expired by tag from the mutations that change them.

@@ -1,4 +1,6 @@
-import { duskLayer } from "./dusk";
+// © Md Abdul Mamun
+
+import { duskLayers } from "./dusk";
 import { createLayers, seeds } from "./gl-scene";
 import type { CreateScene } from "./stage";
 
@@ -6,7 +8,7 @@ import type { CreateScene } from "./stage";
 // track of the birds. Each one's place is worked out from the time alone, on
 // the graphics card: they all follow one path, each a little later than the
 // one before, and the flock swells, thins and turns over along the way. Three
-// small flocks cross the rest of the sky, over the hills of dusk.ts.
+// small flocks cross the rest of the sky. The land below is in dusk.ts.
 
 const VERTEX = /* glsl */ `
 in vec3 aCorner; // side (-1 or 1), and which corner of the wing
@@ -134,12 +136,13 @@ const DART = new Float32Array(
 );
 
 export const fps = 60;
+export const copyright = `Murmuration ${__CREDIT__}`;
 
 export const createScene: CreateScene = (canvas, { narrow }) =>
   createLayers(
     canvas,
     [
-      duskLayer,
+      ...duskLayers(narrow),
       {
         vertex: VERTEX,
         fragment: FRAGMENT,

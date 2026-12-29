@@ -3,6 +3,7 @@
 
 export const BACKGROUNDS = [
   "constellation",
+  "constellation-2",
   "murmuration",
   "loom",
   "orrery",
@@ -24,10 +25,15 @@ export const BACKGROUND_INFO: Record<
     label: "Constellation",
     description: "Drifting points joined by faint lines, and slow wireframes.",
   },
+  "constellation-2": {
+    label: "Constellation 2",
+    description:
+      "The same points, lines and wireframes, which rise as you scroll while new ones come up from below.",
+  },
   murmuration: {
     label: "Murmuration",
     description:
-      "A flock of folded darts that turns as one over far, misty hills, and parts around the pointer.",
+      "A flock of folded darts that turns as one under rising stars, over folded mountains and still water.",
   },
   loom: {
     label: "Light loom",
@@ -37,7 +43,7 @@ export const BACKGROUND_INFO: Record<
   orrery: {
     label: "Orrery",
     description:
-      "A slow instrument of engraved rings, with small bodies on their orbits.",
+      "A slow instrument of engraved rings, beside a chart of the northern sky with its real constellations.",
   },
   "glass-web": {
     label: "Glass web",
@@ -52,12 +58,12 @@ export const BACKGROUND_INFO: Record<
   "dot-cube": {
     label: "Dot cube",
     description:
-      "A hollow cube of dots that turns, and turns inside out. The dots at the pointer grow.",
+      "A hollow cube of dots that turns, and turns inside out, among small ones that rise with the page. The dots at the pointer grow.",
   },
   "solar-system": {
     label: "Solar system",
     description:
-      "The sun and its planets in front of the Milky Way. Scrolling flies from one planet to the next.",
+      "The sun and its planets in front of the Milky Way. Scrolling turns it slowly and calmly.",
   },
 };
 

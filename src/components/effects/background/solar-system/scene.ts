@@ -1,3 +1,5 @@
+// © Md Abdul Mamun
+
 import {
   attribute,
   clear,
@@ -10,7 +12,14 @@ import {
 import type { Layer } from "../gl-scene";
 import type { CreateScene } from "../stage";
 import { createBodies, PLANETS, type Ball } from "./bodies";
-import { aimProgram, createCamera, project, seen, type Camera } from "./camera";
+import {
+  aimProgram,
+  createCamera,
+  createGlide,
+  project,
+  seen,
+  type Camera,
+} from "./camera";
 import {
   KINDS,
   PLANET_FRAGMENT,
@@ -21,8 +30,8 @@ import { createSky } from "./sky";
 import { smallThings } from "./small-things";
 
 // Solar system: the sun and its eight planets, with the Milky Way behind them.
-// Scrolling flies from one planet to the next. Everything keeps its real colours,
-// but only a little of its light: it is a background.
+// Scrolling turns it slowly, and never faster than is calm. Everything keeps its
+// real colours, but only a little of its light: it is a background.
 
 const SUN = 1.3;
 /** How much of their real light they get: this is a background. */
@@ -78,6 +87,7 @@ function poleOf(camera: Camera, lean: number): [number, number, number] {
 }
 
 export const fps = 60;
+export const copyright = `Solar system ${__CREDIT__}`;
 
 export const createScene: CreateScene = (canvas, { narrow }) => {
   const gl = getContext(canvas);
@@ -103,6 +113,7 @@ export const createScene: CreateScene = (canvas, { narrow }) => {
   ];
 
   const bodies = createBodies();
+  const glide = createGlide();
 
   return {
     ready: Promise.all(programs.map(({ ready }) => ready)).then(
@@ -116,11 +127,12 @@ export const createScene: CreateScene = (canvas, { narrow }) => {
       for (const program of programs) program.recolor(palette);
       sky.renew();
     },
-    draw(frame) {
+    draw(now) {
       const { drawingBufferWidth: width, drawingBufferHeight: height } = gl;
       const aspect = width / height;
-      const seconds = bodies.advance(frame);
-      const camera = createCamera(frame, aspect, bodies.places());
+      const seconds = bodies.advance(now);
+      const frame = { ...now, scroll: glide(now.scroll, seconds) };
+      const camera = createCamera(frame, aspect);
       const aim = (program: Program) => {
         aimProgram(program, frame, camera, { width, height });
       };

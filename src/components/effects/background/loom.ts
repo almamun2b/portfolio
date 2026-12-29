@@ -1,3 +1,5 @@
+// © Md Abdul Mamun
+
 import { band, createLayers } from "./gl-scene";
 import type { CreateScene } from "./stage";
 
@@ -97,6 +99,7 @@ function threads(perSheet: number): Float32Array {
 }
 
 export const fps = 60;
+export const copyright = `Light loom ${__CREDIT__}`;
 
 export const createScene: CreateScene = (canvas, { narrow }) =>
   createLayers(

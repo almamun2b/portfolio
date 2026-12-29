@@ -1,5 +1,11 @@
 import { test, type APIRequestContext, type Page } from "@playwright/test";
-import { BACKGROUNDS, type Background } from "../../src/lib/backgrounds";
+import { env } from "../../src/env-node";
+import {
+  BACKGROUNDS,
+  BACKGROUND_INFO,
+  type Background,
+} from "../../src/lib/backgrounds";
+import { OWNER_NAME } from "../../src/lib/owner";
 import {
   EMAIL,
   PASSWORD,
@@ -73,8 +79,8 @@ test("an admin chooses a background, and every public page has it", async ({
     BACKGROUNDS.length + 1,
   );
   await panel.getByRole("radio", { name: /Constellation \(in use\)/ }).focus();
-  await page.keyboard.press("ArrowRight");
-  await page.keyboard.press("ArrowRight");
+  // Past Constellation 2 and Murmuration.
+  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight");
   await expect(panel.getByRole("radio", { name: /Light loom/ })).toBeChecked();
   await expect(panel.locator("canvas[data-ready]")).toHaveCount(
     BACKGROUNDS.length + 1,
@@ -112,8 +118,20 @@ test("a page loads the code of its own background only", async ({ page }) => {
   expect(await three("orrery")).toBe(false);
 });
 
-// Constellation draws with three.js, which countFrames() doesn't see.
-for (const scene of BACKGROUNDS.filter((id) => id !== "constellation"))
+test("every background names its owner and the site", async ({ page }) => {
+  for (const scene of BACKGROUNDS) {
+    await choose(scene);
+    await page.goto("/contact");
+    await ready(page);
+    await expect(page.locator("canvas[data-scene]"), scene).toHaveAttribute(
+      "data-copyright",
+      `${BACKGROUND_INFO[scene].label} © ${OWNER_NAME} · ${env.SITE_URL}`,
+    );
+  }
+});
+
+// The two Constellations draw with three.js, which countFrames() doesn't see.
+for (const scene of BACKGROUNDS.filter((id) => !id.startsWith("constellation")))
   test(`${scene} moves, and stops when animations are paused`, async ({
     page,
   }) => {
@@ -235,7 +253,12 @@ test("without WebGL the page is the same, minus the background", async ({
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
   });
-  for (const scene of ["constellation", "murmuration", "solar-system"]) {
+  for (const scene of [
+    "constellation",
+    "constellation-2",
+    "murmuration",
+    "solar-system",
+  ]) {
     await choose(scene);
     const code = page.waitForResponse((response) =>
       new URL(response.url()).pathname.endsWith(".js"),

@@ -1,3 +1,5 @@
+// © Md Abdul Mamun
+
 import { createLayers } from "./gl-scene";
 import { hangingLayers, type Hanging } from "./hanging";
 import type { CreateScene } from "./stage";
@@ -26,6 +28,7 @@ const THINGS: readonly Hanging[] = [
 ];
 
 export const fps = 60;
+export const copyright = `Code web ${__CREDIT__}`;
 
 export const createScene: CreateScene = (canvas, { narrow }) =>
   createLayers(

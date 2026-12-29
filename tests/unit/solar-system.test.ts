@@ -5,8 +5,8 @@ import {
 } from "@/components/effects/background/solar-system/bodies";
 import {
   createCamera,
-  STOPS,
-  STRETCH,
+  createGlide,
+  project,
 } from "@/components/effects/background/solar-system/camera";
 import { KINDS } from "@/components/effects/background/solar-system/planet-shader";
 import type { Frame } from "@/components/effects/background/stage";
@@ -32,11 +32,7 @@ function run({ seconds = 3, pointer, scroll = 0 }: Moment = {}) {
       scroll,
     };
     const passed = bodies.advance(frame);
-    return bodies.balls(
-      frame,
-      createCamera(frame, ASPECT, bodies.places()),
-      passed,
-    );
+    return bodies.balls(frame, createCamera(frame, ASPECT), passed);
   };
   for (let time = 0; time < seconds; time += 0.1) draw(time);
   return draw(seconds);
@@ -80,38 +76,48 @@ describe("the solar system", () => {
       expect(find(run({ seconds }), "earth").size).toBeLessThan(0.06);
   });
 
-  it("flies to every planet as the page is scrolled", () => {
-    const visited = STOPS.flatMap(({ planet }) => planet ?? []);
-    expect(visited.sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
-    STOPS.forEach((stop, i) => {
-      if (stop.planet === undefined) return;
-      const kind = PLANETS[stop.planet]?.kind ?? "earth";
-      const there = find(run({ scroll: i * STRETCH }), kind);
-      expect(there.x).toBeCloseTo(stop.x, 2);
-      expect(there.y).toBeCloseTo(stop.y, 2);
-      expect(there.size).toBeCloseTo(stop.size, 2);
-      expect(there.solid).toBeGreaterThan(0.2);
-    });
+  it("moves only a little with every screen that is scrolled", () => {
+    for (let scroll = 0; scroll < 12; scroll += 0.5) {
+      const [here, there] = [run({ scroll }), run({ scroll: scroll + 1 })];
+      for (const { kind } of PLANETS) {
+        const [a, b] = [find(here, kind), find(there, kind)];
+        const moved = Math.hypot((b.x - a.x) * ASPECT, b.y - a.y);
+        expect(moved, `${kind} from ${String(scroll)}`).toBeLessThan(0.45);
+        expect(b.size / a.size).toBeGreaterThan(0.85);
+        expect(b.size / a.size).toBeLessThan(1.15);
+      }
+    }
   });
 
-  it("never jumps on the way, also not where the journey starts again", () => {
-    let last = createCamera(frameAt(0), ASPECT, createBodies().places()).sun;
-    for (let scroll = 0.02; scroll < STRETCH * 21; scroll += 0.02) {
-      const { sun } = createCamera(
-        frameAt(scroll),
-        ASPECT,
-        createBodies().places(),
-      );
-      expect(
-        Math.hypot(...sun.map((at, i) => at - (last[i] ?? 0))),
-      ).toBeLessThan(2.5);
-      last = sun;
+  it("keeps the sun in sight all the way down", () => {
+    for (let scroll = 0; scroll < 20; scroll += 0.25)
+      for (const aspect of [0.46, ASPECT]) {
+        const camera = createCamera(frameAt(scroll), aspect);
+        const { x, y } = project(camera, camera.sun);
+        expect(Math.abs(x)).toBeLessThan(0.7);
+        expect(Math.abs(y)).toBeLessThan(0.85);
+      }
+  });
+
+  it("drifts calmly after a leap down the page, and stops there", () => {
+    const glide = createGlide();
+    let last = 0;
+    let fastest = 0;
+    for (let i = 0; i < 60 * 30; i++) {
+      const at = glide(9, 1 / 60);
+      const step = at - last;
+      if (i === 0) expect(step).toBeLessThan(0.002);
+      fastest = Math.max(fastest, step * 60);
+      expect(at).toBeLessThan(9.05);
+      last = at;
     }
+    expect(fastest).toBeLessThan(0.6);
+    expect(last).toBeCloseTo(9, 1);
   });
 
   it("lets the Moon circle the Earth", () => {
     const angleAt = (seconds: number) => {
-      const balls = run({ seconds, scroll: STRETCH * 2 });
+      const balls = run({ seconds, scroll: 2 });
       const [earth, moon] = [find(balls, "earth"), find(balls, "moon")];
       const away = Math.hypot((moon.x - earth.x) * ASPECT, moon.y - earth.y);
       expect(away).toBeGreaterThan(earth.size * 0.7);
