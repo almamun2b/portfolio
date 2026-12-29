@@ -4,6 +4,7 @@ import type { SceneModule } from "./stage";
 /** Each scene is a file of its own, so a page loads only the one it shows. */
 const LOADERS: Record<Background, () => Promise<SceneModule>> = {
   constellation: () => import("./constellation/scene"),
+  "constellation-2": () => import("./constellation-2/scene"),
   murmuration: () => import("./murmuration"),
   loom: () => import("./loom"),
   orrery: () => import("./orrery"),

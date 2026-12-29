@@ -3,6 +3,7 @@
 
 export const BACKGROUNDS = [
   "constellation",
+  "constellation-2",
   "murmuration",
   "loom",
   "orrery",
@@ -22,8 +23,12 @@ export const BACKGROUND_INFO: Record<
 > = {
   constellation: {
     label: "Constellation",
+    description: "Drifting points joined by faint lines, and slow wireframes.",
+  },
+  "constellation-2": {
+    label: "Constellation 2",
     description:
-      "Points joined by faint lines, and slow outlined shapes, that rise from below as you scroll.",
+      "The same points, lines and wireframes, which rise as you scroll while new ones come up from below.",
   },
   murmuration: {
     label: "Murmuration",

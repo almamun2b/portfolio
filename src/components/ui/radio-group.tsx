@@ -86,7 +86,7 @@ export function RadioGroup({
         className={cn(
           card
             ? options.some((option) => option.preview !== undefined)
-              ? "grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+              ? "grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
               : "grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]"
             : orientation === "horizontal"
               ? "flex flex-wrap gap-x-6 gap-y-2"

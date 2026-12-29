@@ -79,8 +79,8 @@ test("an admin chooses a background, and every public page has it", async ({
     BACKGROUNDS.length + 1,
   );
   await panel.getByRole("radio", { name: /Constellation \(in use\)/ }).focus();
-  await page.keyboard.press("ArrowRight");
-  await page.keyboard.press("ArrowRight");
+  // Past Constellation 2 and Murmuration.
+  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight");
   await expect(panel.getByRole("radio", { name: /Light loom/ })).toBeChecked();
   await expect(panel.locator("canvas[data-ready]")).toHaveCount(
     BACKGROUNDS.length + 1,
@@ -130,8 +130,8 @@ test("every background names its owner and the site", async ({ page }) => {
   }
 });
 
-// Constellation draws with three.js, which countFrames() doesn't see.
-for (const scene of BACKGROUNDS.filter((id) => id !== "constellation"))
+// The two Constellations draw with three.js, which countFrames() doesn't see.
+for (const scene of BACKGROUNDS.filter((id) => !id.startsWith("constellation")))
   test(`${scene} moves, and stops when animations are paused`, async ({
     page,
   }) => {
@@ -253,7 +253,12 @@ test("without WebGL the page is the same, minus the background", async ({
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
   });
-  for (const scene of ["constellation", "murmuration", "solar-system"]) {
+  for (const scene of [
+    "constellation",
+    "constellation-2",
+    "murmuration",
+    "solar-system",
+  ]) {
     await choose(scene);
     const code = page.waitForResponse((response) =>
       new URL(response.url()).pathname.endsWith(".js"),
