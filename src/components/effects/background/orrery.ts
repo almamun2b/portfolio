@@ -217,6 +217,6 @@ export const createScene: CreateScene = (canvas, { narrow }) =>
       distance: 34,
       sway: 0.14,
       travel: 0.7,
-      level: 0.32,
+      level: 0.29,
     },
   );

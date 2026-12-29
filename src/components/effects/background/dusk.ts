@@ -117,15 +117,15 @@ void main() {
   vec3 slope = normalize(cross(dFdx(vPlace), dFdy(vPlace)));
   slope *= sign(slope.y + 0.0001);
   float day = clamp(dot(slope, normalize(vec3(-0.72, 0.42, 0.55))), 0.0, 1.0);
-  float tone = mix(1.05 - day, 0.14 + 0.95 * day * day, uDark);
+  float tone = mix(0.8 - 0.75 * day, 0.05 + 1.75 * day * day * day, uDark);
   // The feet stand in mist, and what is far away is mist for the most part.
   float distance_ = smoothstep(-66.0, -112.0, vSeen.z);
-  float light = tone * mix(0.35, 1.0, smoothstep(0.0, 9.0, vPlace.y)) * mix(0.115, 0.05, distance_);
-  light += 0.008 * exp(-vPlace.y * 0.5);
+  float light = tone * mix(0.25, 1.0, smoothstep(0.0, 9.0, vPlace.y)) * mix(mix(0.085, 0.048, uDark), mix(0.03, 0.022, uDark), distance_);
+  light += 0.004 * exp(-vPlace.y * 0.5);
   if (vSide < 0.0) {
     // The water takes most of it, and more the deeper; slow ripples part it.
     float ripple = sin(vPlace.y * 5.0 + sin(vPlace.x * 0.35 + vTime * 0.3) * 1.4 - vTime * 0.7);
-    light *= 0.8 * exp(-vPlace.y * 0.06) * (0.68 + 0.32 * ripple);
+    light *= 0.8 * exp(-vPlace.y * 0.07) * (0.68 + 0.32 * ripple);
   }
   color = ink(mix(uA, uB, 0.25 + 0.6 * distance_), light * vLevel);
 }
